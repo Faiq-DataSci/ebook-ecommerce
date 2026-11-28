@@ -166,6 +166,26 @@ export class OrderRepository {
       select: orderDetailSelect,
     })
   }
+
+  async cancelOrderTransaction(orderId: string) {
+    return prisma.$transaction(async (tx) => {
+      await tx.payment.updateMany({
+        where: {
+          orderId,
+          status: 'PENDING',
+        },
+        data: {
+          status: 'FAILED',
+        },
+      })
+
+      return tx.order.update({
+        where: { id: orderId },
+        data: { status: 'CANCELLED' },
+        select: orderDetailSelect,
+      })
+    })
+  }
 }
 
 export const orderRepository = new OrderRepository()

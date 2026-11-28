@@ -12,6 +12,10 @@ const pool = new Pool({
   keepAliveInitialDelayMillis: 10_000,
 })
 
+pool.on('error', (err) => {
+  console.error('[DB Pool] Koneksi idle terputus (auto-reconnect):', err.message)
+})
+
 const adapter = new PrismaPg(pool)
 
 export const prisma = new PrismaClient({

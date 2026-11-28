@@ -53,3 +53,20 @@ export async function getOrderByIdController(
     next(err)
   }
 }
+
+export async function cancelOrderController(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    if (!req.user) {
+      throw new AppError(401, 'UNAUTHENTICATED', 'Token autentikasi diperlukan')
+    }
+    const params = req.params as unknown as OrderIdParam
+    const order = await orderService.cancelOrder(req.user, params.id)
+    sendSuccess(res, order, 200, undefined, 'Pesanan berhasil dibatalkan')
+  } catch (err) {
+    next(err)
+  }
+}

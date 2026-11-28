@@ -242,4 +242,75 @@ describe('OrderService Unit Tests', () => {
 
     expect(result.orderNumber).toBe('ORD-OTHER')
   })
+
+  it('cancelOrder cancels a PENDING order owned by customer', async () => {
+    const pendingOrder = {
+      id: 'ord-pending-1',
+      userId: mockDbUser.id,
+      orderNumber: 'ORD-PENDING-1',
+      totalAmount: '50000.00',
+      status: 'PENDING',
+    }
+    const cancelledOrder = {
+      ...pendingOrder,
+      status: 'CANCELLED',
+    }
+    const mockOrderRepo = {
+      findOrderById: vi.fn().mockResolvedValue(pendingOrder),
+      cancelOrderTransaction: vi.fn().mockResolvedValue(cancelledOrder),
+    } as unknown as OrderRepository
+    const mockUserRepo = {
+      findBySupabaseId: vi.fn().mockResolvedValue(mockDbUser),
+    } as unknown as UserRepository
+
+    const service = new OrderService(mockOrderRepo, mockUserRepo)
+    const result = await service.cancelOrder(mockAuthCustomer, 'ord-pending-1')
+
+    expect(result.status).toBe('CANCELLED')
+    expect(mockOrderRepo.cancelOrderTransaction).toHaveBeenCalledWith('ord-pending-1')
+  })
+
+  it('cancelOrder throws 403 when customer tries to cancel another customer order (IDOR)', async () => {
+    const otherOrder = {
+      id: 'ord-other-pending',
+      userId: 'different-user-uuid',
+      orderNumber: 'ORD-OTHER-1',
+      totalAmount: '50000.00',
+      status: 'PENDING',
+    }
+    const mockOrderRepo = {
+      findOrderById: vi.fn().mockResolvedValue(otherOrder),
+    } as unknown as OrderRepository
+    const mockUserRepo = {
+      findBySupabaseId: vi.fn().mockResolvedValue(mockDbUser),
+    } as unknown as UserRepository
+
+    const service = new OrderService(mockOrderRepo, mockUserRepo)
+
+    await expect(service.cancelOrder(mockAuthCustomer, 'ord-other-pending')).rejects.toThrow(
+      'Anda tidak berhak membatalkan pesanan ini',
+    )
+  })
+
+  it('cancelOrder throws 409 when order is not PENDING', async () => {
+    const paidOrder = {
+      id: 'ord-paid-1',
+      userId: mockDbUser.id,
+      orderNumber: 'ORD-PAID-1',
+      totalAmount: '50000.00',
+      status: 'PAID',
+    }
+    const mockOrderRepo = {
+      findOrderById: vi.fn().mockResolvedValue(paidOrder),
+    } as unknown as OrderRepository
+    const mockUserRepo = {
+      findBySupabaseId: vi.fn().mockResolvedValue(mockDbUser),
+    } as unknown as UserRepository
+
+    const service = new OrderService(mockOrderRepo, mockUserRepo)
+
+    await expect(service.cancelOrder(mockAuthCustomer, 'ord-paid-1')).rejects.toThrow(
+      'Hanya pesanan dengan status menunggu pembayaran yang dapat dibatalkan',
+    )
+  })
 })

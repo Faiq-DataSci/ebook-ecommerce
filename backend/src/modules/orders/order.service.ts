@@ -140,6 +140,33 @@ export class OrderService {
 
     return order
   }
+
+  async cancelOrder(authUser: AuthenticatedUser, orderId: string) {
+    const user = await this.userRepo.findBySupabaseId(authUser.id)
+    if (!user) {
+      throw new AppError(404, 'NOT_FOUND', 'Pengguna belum terdaftar di database sistem')
+    }
+
+    const order = await this.orderRepo.findOrderById(orderId)
+    if (!order) {
+      throw new AppError(404, 'NOT_FOUND', 'Pesanan tidak ditemukan')
+    }
+
+    // IDOR protection: only owner or ADMIN can cancel order
+    if (order.userId !== user.id && authUser.role !== 'ADMIN') {
+      throw new AppError(403, 'FORBIDDEN', 'Anda tidak berhak membatalkan pesanan ini')
+    }
+
+    if (order.status !== 'PENDING') {
+      throw new AppError(
+        409,
+        'CONFLICT',
+        'Hanya pesanan dengan status menunggu pembayaran yang dapat dibatalkan',
+      )
+    }
+
+    return this.orderRepo.cancelOrderTransaction(order.id)
+  }
 }
 
 export const orderService = new OrderService()
