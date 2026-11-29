@@ -1,5 +1,6 @@
-import { useState, type CSSProperties } from 'react'
+import { useState } from 'react'
 import {
+  CatalogKpiGrid,
   EmptyState,
   FilterSelect,
   Pagination,
@@ -143,48 +144,43 @@ export function OrdersTablePanel({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      {/* Mini KPI Cards (Neubrutalism Zona C) */}
-      <div className="tf-kpi-grid">
-        <div className="tf-kpi-card" style={{ '--card-accent': 'var(--nb-green)' } as CSSProperties}>
-          <div className="tf-kpi-header">
-            <span className="tf-kpi-title">Pesanan Lunas (PAID)</span>
-          </div>
-          <div className="tf-kpi-value">{paidOrders.length} Pesanan</div>
-          <div className="tf-kpi-footer">
-            <span>Akses PDF aktif di perpustakaan</span>
-          </div>
-        </div>
-
-        <div className="tf-kpi-card" style={{ '--card-accent': 'var(--nb-yellow)' } as CSSProperties}>
-          <div className="tf-kpi-header">
-            <span className="tf-kpi-title">Menunggu Bayar</span>
-          </div>
-          <div className="tf-kpi-value">{pendingOrders.length} Tagihan</div>
-          <div className="tf-kpi-footer">
-            <span>Batas waktu bayar 15–30 menit</span>
-          </div>
-        </div>
-
-        <div className="tf-kpi-card" style={{ '--card-accent': 'var(--nb-blue)' } as CSSProperties}>
-          <div className="tf-kpi-header">
-            <span className="tf-kpi-title">Total Omzet Pesanan</span>
-          </div>
-          <div className="tf-kpi-value">Rp {totalOmzet.toLocaleString('id-ID')}</div>
-          <div className="tf-kpi-footer">
-            <span>Akumulasi transaksi tervalidasi</span>
-          </div>
-        </div>
-
-        <div className="tf-kpi-card" style={{ '--card-accent': 'var(--nb-pink)' } as CSSProperties}>
-          <div className="tf-kpi-header">
-            <span className="tf-kpi-title">Batal / Kedaluwarsa</span>
-          </div>
-          <div className="tf-kpi-value">{failedOrExpiredOrders.length} Pesanan</div>
-          <div className="tf-kpi-footer">
-            <span>Hak akses tidak diterbitkan</span>
-          </div>
-        </div>
-      </div>
+      {/* KPI Cards */}
+      <CatalogKpiGrid
+        ariaLabel="Ringkasan Pesanan"
+        items={[
+          {
+            id: 'ord-paid',
+            label: 'Pesanan Lunas',
+            value: paidOrders.length,
+            unit: 'pesanan',
+            subtext: 'Akses PDF aktif di pustaka',
+            tone: 'green',
+          },
+          {
+            id: 'ord-pending',
+            label: 'Menunggu Bayar',
+            value: pendingOrders.length,
+            unit: 'tagihan',
+            subtext: 'Menunggu pelunasan QRIS',
+            tone: 'yellow',
+          },
+          {
+            id: 'ord-omzet',
+            label: 'Total Omzet',
+            value: `Rp ${totalOmzet.toLocaleString('id-ID')}`,
+            subtext: 'Akumulasi pesanan lunas',
+            tone: 'blue',
+          },
+          {
+            id: 'ord-failed',
+            label: 'Batal / Kedaluwarsa',
+            value: failedOrExpiredOrders.length,
+            unit: 'pesanan',
+            subtext: 'Hak akses tidak diterbitkan',
+            tone: 'pink',
+          },
+        ]}
+      />
 
       {/* Filter Bar with Quick Status Chips */}
       <div className="tf-filter-bar">

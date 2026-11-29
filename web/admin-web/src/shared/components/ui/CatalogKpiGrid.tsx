@@ -4,6 +4,8 @@ export type CatalogKpiTone =
   | 'muted'
   | 'blue'
   | 'orange'
+  | 'pink'
+  | 'lavender'
 
 export interface CatalogKpiItem {
   id: string
@@ -13,6 +15,7 @@ export interface CatalogKpiItem {
   subtext: string
   icon?: string
   tone: CatalogKpiTone
+  title?: string
   isSelected?: boolean
   onClick?: () => void
 }
@@ -78,6 +81,7 @@ export function CatalogKpiGrid({
             <button
               key={item.id}
               type="button"
+              title={item.title}
               className={`catalog-kpi-card is-interactive nb-btn ${
                 item.isSelected ? 'is-selected' : ''
               }`}
@@ -92,6 +96,7 @@ export function CatalogKpiGrid({
         return (
           <article
             key={item.id}
+            title={item.title}
             className="catalog-kpi-card"
             aria-label={item.label}
           >

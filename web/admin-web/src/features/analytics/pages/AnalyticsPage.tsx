@@ -8,11 +8,11 @@ import { AnalyticsConversionPanels } from '../components/AnalyticsConversionPane
 import { AnalyticsKpiCards } from '../components/AnalyticsKpiCards'
 import { AnalyticsTopBooksTable } from '../components/AnalyticsTopBooksTable'
 import { AnalyticsTrendChart } from '../components/AnalyticsTrendChart'
+import { generateAnalyticsCsv } from '../data/analyticsData'
 import {
-  generateAnalyticsCsv,
-  getAnalyticsDataset,
-} from '../data/analyticsData'
-import { fetchAnalyticsDataset } from '../services/analytics.service'
+  createEmptyAnalyticsDataset,
+  fetchAnalyticsDataset,
+} from '../services/analytics.service'
 import type {
   AnalyticsDataset,
   AnalyticsPeriod,
@@ -41,9 +41,9 @@ export function AnalyticsPage({ onNavigate }: AnalyticsPageProps) {
 
   // 4. Loading, Live State & Toasts
   const [isLoading, setIsLoading] = useState<boolean>(false)
-  const [isSimulated, setIsSimulated] = useState<boolean>(true)
+  const [isSimulated, setIsSimulated] = useState<boolean>(false)
   const [dataset, setDataset] = useState<AnalyticsDataset>(() =>
-    getAnalyticsDataset('30D', '2026-11-01', '2026-11-23'),
+    createEmptyAnalyticsDataset('30D'),
   )
   const [toasts, setToasts] = useState<ToastMessage[]>([])
 

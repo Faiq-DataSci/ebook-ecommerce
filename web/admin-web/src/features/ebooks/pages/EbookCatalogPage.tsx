@@ -84,17 +84,6 @@ export function EbookCatalogPage({
             <div className="catalog-title-group">
               <div className="catalog-header-title-row">
                 <h1 className="catalog-page-title">Koleksi E-Book</h1>
-                <span
-                  className="nb-simulation-badge"
-                  style={{
-                    backgroundColor: errorMessage ? 'var(--nb-pink)' : 'var(--nb-green)',
-                    color: 'var(--nb-black)',
-                    borderColor: 'var(--nb-black)',
-                  }}
-                  title="Terhubung langsung dengan backend API PostgreSQL"
-                >
-                  <span>{errorMessage ? 'BACKEND ERROR' : 'API LIVE'}</span>
-                </span>
               </div>
               <p className="catalog-page-subtitle">
                 Inventaris master buku digital, status penjualan, dan manajemen aset bucket privat.

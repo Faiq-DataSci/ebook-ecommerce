@@ -64,14 +64,11 @@ export function CustomersPage() {
       {/* Header Halaman */}
       <header className="sys-page-header">
         <div className="sys-header-copy">
-          <div className="sys-header-meta">
-            <span className="sys-tag">MANAJEMEN SISTEM</span>
-            <span className="sys-tag is-muted">ZONA C: DATA PADAT</span>
-            {source === 'LIVE' && (
-              <span className="sys-tag is-success">DATA BACKEND AKTIF</span>
-            )}
-            {source === 'SIMULATION' && <SimulationBadge compact />}
-          </div>
+          {source === 'SIMULATION' && (
+            <div className="sys-header-meta">
+              <SimulationBadge compact />
+            </div>
+          )}
           <h1 className="sys-page-title">Pelanggan &amp; User</h1>
           <p className="sys-page-desc">
             Kelola informasi akun pelanggan dan pantau aktivitas pengguna yang

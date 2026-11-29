@@ -401,18 +401,11 @@ export function TransactionFinancePage({
       {/* Page Header (Neubrutalism Zona C) */}
       <div className="tf-page-header">
         <div className="tf-title-group">
-          <div className="tf-header-title-row">
-            <span
-              className="tf-badge"
-              style={{ backgroundColor: 'var(--nb-blue)', color: 'var(--nb-white)' }}
-            >
-              OPERASIONAL TRANSAKSI
-            </span>
-            <span className="tf-badge-zone">ZONA C: PADAT DATA</span>
-            {dataSource === 'SIMULATION' && (
+          {dataSource === 'SIMULATION' && (
+            <div className="tf-header-title-row">
               <span className="tf-badge-simulation">DATA SIMULASI</span>
-            )}
-          </div>
+            </div>
+          )}
           <h1 className="tf-page-title">Transaksi &amp; Pemenuhan Pesanan</h1>
           <p className="tf-page-subtitle">
             Pelacakan Pesanan B2C, Hak Akses E-Book Digital (<code>EbookAccess</code>), &amp; Audit Webhook Payment Gateway
@@ -429,16 +422,6 @@ export function TransactionFinancePage({
             title="Segarkan Data Transaksi dari Backend"
           >
             <span>{isLoading ? 'Memuat...' : 'Segarkan'}</span>
-          </button>
-
-          <button
-            type="button"
-            className="tf-action-btn"
-            style={{ minHeight: '40px', padding: '0 16px', backgroundColor: 'var(--nb-white)' }}
-            onClick={() => onNavigate?.('/admin/keuangan/laporan')}
-            title="Buka Modul Keuangan & Pembukuan Kas"
-          >
-            <span>Buka Keuangan &amp; Kas</span>
           </button>
 
           <button

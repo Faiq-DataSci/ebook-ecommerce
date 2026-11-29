@@ -45,15 +45,6 @@ export function WebhookSimulatorCard({
     <div className="tf-simulator-card">
       <div className="tf-simulator-top">
         <div className="tf-simulator-info">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-            <span
-              className="tf-badge"
-              style={{ backgroundColor: 'var(--nb-yellow)', color: 'var(--nb-black)' }}
-            >
-              SANDBOX GATEWAY CONTROLLER
-            </span>
-            <span className="tf-badge-zone">AUDIT WEBHOOK</span>
-          </div>
           <div className="tf-simulator-title">
             <span>Simulator Interaktif Webhook Payment Gateway (Xendit QRIS Callback)</span>
           </div>

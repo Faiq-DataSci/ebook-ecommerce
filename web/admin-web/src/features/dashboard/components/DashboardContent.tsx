@@ -1,9 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import {
-  KPI_STATS_BY_PERIOD,
-  RECENT_TRANSACTIONS,
-  WEEKLY_SALES_SERIES,
-} from '../data/dashboardData'
 import type {
   BestsellingBookItem,
   DailySalesPoint,
@@ -44,6 +39,24 @@ const PERIOD_OPTIONS: DashboardPeriod[] = [
 
 const PAGE_SIZE = 5
 const RANK_COLORS = ['#FFE135', '#74C0FC', '#51CF66', '#FF8787', '#B8A9FA']
+const EMPTY_WEEKLY_SALES: DailySalesPoint[] = [
+  'SEN',
+  'SEL',
+  'RAB',
+  'KAM',
+  'JUM',
+  'SAB',
+  'MIN',
+].map((day) => ({
+  day,
+  totalLabel: '0',
+  totalNumeric: 0,
+  heightPercent: 0,
+  regulerPercent: 0,
+  bundlingPercent: 0,
+  regulerTooltip: 'Rp 0',
+  bundlingTooltip: 'Rp 0',
+}))
 
 function mapOrderStatusToTxStatus(
   status: 'PENDING' | 'PAID' | 'FAILED' | 'EXPIRED' | 'CANCELLED',
@@ -63,12 +76,10 @@ export function DashboardContent({
   const [currentPage, setCurrentPage] = useState<number>(1)
   const [liveSummary, setLiveSummary] =
     useState<DashboardSummaryData | null>(null)
-  const [liveTransactions, setLiveTransactions] = useState<
-    TransactionRecord[] | null
-  >(null)
-  const [liveTopBooks, setLiveTopBooks] = useState<
-    BestsellingBookItem[] | undefined
-  >(undefined)
+  const [liveTransactions, setLiveTransactions] = useState<TransactionRecord[]>(
+    [],
+  )
+  const [liveTopBooks, setLiveTopBooks] = useState<BestsellingBookItem[]>([])
   const [isSyncing, setIsSyncing] = useState<boolean>(false)
   const [lastSyncTime, setLastSyncTime] = useState<Date | null>(null)
 
@@ -154,13 +165,9 @@ export function DashboardContent({
       }
     }
 
-    // 1. Initial Fetch
     safeSync()
 
-    // 2. Real-time Subscription via Supabase WebSocket (orders & transactions)
     const unsubscribe = subscribeToRealtimeSalesUpdates(safeSync)
-
-    // 3. Heartbeat Auto-Polling interval setiap 30 detik
     const pollInterval = window.setInterval(safeSync, 30000)
 
     return () => {
@@ -171,56 +178,70 @@ export function DashboardContent({
   }, [loadAllDashboardData])
 
   const kpiCards: KpiStatItem[] = useMemo(() => {
-    const baseCards = KPI_STATS_BY_PERIOD[selectedPeriod]
-    if (!liveSummary) return baseCards
-
-    const totalOrders = liveSummary.ordersCount.total
-    const paidOrders = liveSummary.ordersCount.PAID
-    const pendingOrders = liveSummary.ordersCount.PENDING
+    const totalRevenue = liveSummary?.totalRevenue ?? 0
+    const totalOrders = liveSummary?.ordersCount.total ?? 0
+    const paidOrders = liveSummary?.ordersCount.PAID ?? 0
+    const pendingOrders = liveSummary?.ordersCount.PENDING ?? 0
+    const activeEbooks = liveSummary?.activeEbooksCount ?? 0
+    const activeCustomers = liveSummary?.activeCustomersCount ?? 0
     const paidRatio =
       totalOrders > 0 ? Math.round((paidOrders / totalOrders) * 100) : 0
 
-    return baseCards.map((card, index) => {
-      if (index === 0) {
-        return {
-          ...card,
-          value: formatRupiah(liveSummary.totalRevenue),
-          deltaBadgeText: 'LIVE DB',
-          deltaLabel: 'akumulasi transaksi terverifikasi',
-          footerLeftText: `Lunas: ${paidOrders} order`,
-          footerRightText: `Pending: ${pendingOrders}`,
-        }
-      }
-      if (index === 1) {
-        return {
-          ...card,
-          value: String(totalOrders),
-          deltaBadgeText: `${paidRatio}% LUNAS`,
-          deltaLabel: 'rasio pelunasan order',
-          footerLeftText: `Berhasil: ${paidOrders}`,
-          footerRightText: `Menunggu: ${pendingOrders}`,
-        }
-      }
-      if (index === 2) {
-        return {
-          ...card,
-          value: String(liveSummary.activeEbooksCount),
-          deltaBadgeText: 'KATALOG',
-          deltaLabel: 'e-book aktif di database',
-          footerLeftText: 'Storage PDF Privat',
-          footerRightText: 'Signed URL Aktif',
-        }
-      }
-      return {
-        ...card,
-        value: String(liveSummary.activeCustomersCount),
-        deltaBadgeText: 'XENDIT QRIS',
-        deltaLabel: 'pelanggan aktif terdaftar',
+    return [
+      {
+        id: 'kpi-revenue',
+        title: 'Total Pendapatan',
+        headerBg: '#51CF66',
+        value: formatRupiah(totalRevenue),
+        deltaBadgeText: 'LIVE DB',
+        deltaBadgeBg: '#000000',
+        deltaBadgeColor: '#FFFFFF',
+        deltaLabel: `${paidOrders} pesanan lunas`,
+        footerLeftText: `Lunas: ${paidOrders}`,
+        footerRightText: `Pending: ${pendingOrders}`,
+        segments: [{ widthPercent: 100, bgColor: '#51CF66' }],
+      },
+      {
+        id: 'kpi-orders',
+        title: 'Total Pesanan',
+        headerBg: '#FFE135',
+        value: String(totalOrders),
+        deltaBadgeText: `${paidRatio}% LUNAS`,
+        deltaBadgeBg: '#000000',
+        deltaBadgeColor: '#FFFFFF',
+        deltaLabel: `${paidOrders} lunas · ${pendingOrders} menunggu`,
+        footerLeftText: `Berhasil: ${paidOrders}`,
+        footerRightText: `Menunggu: ${pendingOrders}`,
+        segments: [{ widthPercent: 100, bgColor: '#FFE135' }],
+      },
+      {
+        id: 'kpi-ebooks',
+        title: 'E-Book Aktif',
+        headerBg: '#74C0FC',
+        value: String(activeEbooks),
+        deltaBadgeText: 'KATALOG',
+        deltaBadgeBg: '#000000',
+        deltaBadgeColor: '#FFFFFF',
+        deltaLabel: 'Tersedia di katalog digital',
+        footerLeftText: 'Storage PDF Privat',
+        footerRightText: 'Signed URL Aktif',
+        segments: [{ widthPercent: 100, bgColor: '#74C0FC' }],
+      },
+      {
+        id: 'kpi-customers',
+        title: 'Pelanggan Aktif',
+        headerBg: '#B8A9FA',
+        value: String(activeCustomers),
+        deltaBadgeText: 'AKTIF',
+        deltaBadgeBg: '#000000',
+        deltaBadgeColor: '#FFFFFF',
+        deltaLabel: 'Akun pelanggan terdaftar',
         footerLeftText: 'Supabase Auth',
         footerRightText: 'RBAC Aktif',
-      }
-    })
-  }, [liveSummary, selectedPeriod])
+        segments: [{ widthPercent: 100, bgColor: '#B8A9FA' }],
+      },
+    ]
+  }, [liveSummary])
 
   const chartSeries: DailySalesPoint[] = useMemo(() => {
     if (liveSummary?.weeklySales && liveSummary.weeklySales.length === 7) {
@@ -238,7 +259,7 @@ export function DashboardContent({
         peakBadge: d.peakBadge,
       }))
     }
-    return WEEKLY_SALES_SERIES
+    return EMPTY_WEEKLY_SALES
   }, [liveSummary])
 
   const weeklyTotalFormatted = useMemo(() => {
@@ -246,28 +267,24 @@ export function DashboardContent({
       (acc, curr) => acc + (curr.totalNumeric || 0),
       0,
     )
-    if (sum > 0) {
-      if (sum >= 1_000_000) {
-        return `Total: Rp ${(sum / 1_000_000).toFixed(2)}M`
-      }
-      return `Total: ${formatRupiah(sum)}`
+    if (sum >= 1_000_000) {
+      return `Total: Rp ${(sum / 1_000_000).toFixed(2)}M`
     }
-    return 'Total: Rp 0'
+    return `Total: ${formatRupiah(sum)}`
   }, [chartSeries])
 
   const yAxisLabels = useMemo(() => {
     if (liveSummary?.yAxisTicks && liveSummary.yAxisTicks.length === 5) {
       return liveSummary.yAxisTicks
     }
-    return ['10.0M', '7.5M', '5.0M', '2.5M', '0']
+    return ['100k', '75k', '50k', '25k', '0']
   }, [liveSummary])
 
   const peakPoint = useMemo(() => {
     return (
       chartSeries.find((p) => p.isPeak) ||
-      chartSeries[5] ||
       chartSeries[0] || {
-        day: 'SAB',
+        day: 'SEN',
         totalLabel: '0',
       }
     )
@@ -278,25 +295,19 @@ export function DashboardContent({
       (acc, curr) => acc + (curr.totalNumeric || 0),
       0,
     )
-    if (sum > 0) {
-      const avg = Math.round(sum / chartSeries.length)
-      if (avg >= 1_000_000) {
-        return `Rp ${(avg / 1_000_000).toFixed(2)}M / hari`
-      }
-      return `${formatRupiah(avg)} / hari`
+    const avg = Math.round(sum / Math.max(1, chartSeries.length))
+    if (avg >= 1_000_000) {
+      return `Rp ${(avg / 1_000_000).toFixed(2)}M / hari`
     }
-    return 'Rp 0 / hari'
+    return `${formatRupiah(avg)} / hari`
   }, [chartSeries])
 
-  const sourceTransactions = liveTransactions ?? RECENT_TRANSACTIONS
-  const totalRecordCount = liveTransactions
-    ? liveTransactions.length
-    : RECENT_TRANSACTIONS.length
+  const totalRecordCount = liveTransactions.length
 
   const filteredTransactions = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
-    if (!q) return sourceTransactions
-    return sourceTransactions.filter(
+    if (!q) return liveTransactions
+    return liveTransactions.filter(
       (item) =>
         item.code.toLowerCase().includes(q) ||
         item.bookTitle.toLowerCase().includes(q) ||
@@ -305,7 +316,7 @@ export function DashboardContent({
         item.paymentMethod.toLowerCase().includes(q) ||
         item.status.toLowerCase().includes(q),
     )
-  }, [searchQuery, sourceTransactions])
+  }, [searchQuery, liveTransactions])
 
   const totalPages = Math.max(
     1,
@@ -360,7 +371,6 @@ export function DashboardContent({
 
   return (
     <>
-      {/* 1. WELCOME BANNER & ACTION HEADER */}
       <DashboardWelcomeBanner
         selectedPeriod={selectedPeriod}
         periodOptions={PERIOD_OPTIONS}
@@ -368,12 +378,9 @@ export function DashboardContent({
         onDownloadCsv={handleDownloadCsv}
       />
 
-      {/* 2. 4 KPI STAT CARDS */}
       <DashboardKpiCards cards={kpiCards} />
 
-      {/* 3. 2-COLUMN MAIN GRID */}
       <section className="dashboard-main-grid">
-        {/* LEFT COLUMN (8 COLS): Monitoring Penjualan + Transaksi Table */}
         <div className="dashboard-col-left">
           <DashboardSalesChart
             chartSeries={chartSeries}
@@ -397,13 +404,13 @@ export function DashboardContent({
           />
         </div>
 
-        {/* RIGHT COLUMN (4 COLS): Quick Shortcuts + Top Bestseller */}
         <div className="dashboard-col-right">
-          <DashboardQuickShortcuts onNavigate={onNavigate} />
-          <DashboardTopEbooks
-            books={liveTopBooks}
-            isLive={Boolean(liveSummary)}
+          <DashboardQuickShortcuts
+            onNavigate={onNavigate}
+            activeEbooksCount={liveSummary?.activeEbooksCount ?? 0}
+            activeCustomersCount={liveSummary?.activeCustomersCount ?? 0}
           />
+          <DashboardTopEbooks books={liveTopBooks} isLive />
         </div>
       </section>
     </>

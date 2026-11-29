@@ -1,5 +1,5 @@
-import { useState, type CSSProperties } from 'react';
-import { EmptyState } from '../../../shared/components/ui';
+import { useState } from 'react';
+import { CatalogKpiGrid, EmptyState } from '../../../shared/components/ui';
 import type {
   SawLiveMatrixCandidate,
   SawMatrixAuditData,
@@ -88,51 +88,45 @@ export function SawLiveMatrixAuditor({
 
       {candidates.length > 0 && (
         <>
-          <div className="tf-kpi-grid">
-            <div className="tf-kpi-card" style={{ '--card-accent': 'var(--nb-lavender)' } as CSSProperties}>
-              <div className="tf-kpi-header">
-                <span className="tf-kpi-title">Alternatif E-Book</span>
-              </div>
-              <div className="tf-kpi-value">{auditData.totalAlternatives} Buku</div>
-              <div className="tf-kpi-footer">
-                <span>Kandidat e-book aktif dianalisis</span>
-              </div>
-            </div>
-
-            <div className="tf-kpi-card" style={{ '--card-accent': 'var(--nb-yellow)' } as CSSProperties}>
-              <div className="tf-kpi-header">
-                <span className="tf-kpi-title">Kriteria Aktif</span>
-              </div>
-              <div className="tf-kpi-value">{auditData.activeCriteriaCount} Kriteria</div>
-              <div className="tf-kpi-footer">
-                <span>{criteria.map((c) => c.id).join(', ')}</span>
-              </div>
-            </div>
-
-            <div className="tf-kpi-card" style={{ '--card-accent': 'var(--nb-green)' } as CSSProperties}>
-              <div className="tf-kpi-header">
-                <span className="tf-kpi-title">Integritas Bobot</span>
-              </div>
-              <div className="tf-kpi-value">{auditData.totalWeight.toFixed(2)} / 1.00</div>
-              <div className="tf-kpi-footer">
-                <span>{auditData.isWeightValid ? 'Akumulasi bobot valid' : 'Bobot belum seimbang'}</span>
-              </div>
-            </div>
-
-            <div className="tf-kpi-card" style={{ '--card-accent': 'var(--nb-blue)' } as CSSProperties}>
-              <div className="tf-kpi-header">
-                <span className="tf-kpi-title">Skor Tertinggi (V1)</span>
-              </div>
-              <div className="tf-kpi-value">{topScore.toFixed(4)}</div>
-              <div className="tf-kpi-footer">
-                <span>
-                  {candidates[0]
-                    ? `${candidateCodeMap.get(candidates[0].id)} · ${candidates[0].title.slice(0, 26)}...`
-                    : '-'}
-                </span>
-              </div>
-            </div>
-          </div>
+          <CatalogKpiGrid
+            ariaLabel="Ringkasan Matriks SPK SAW"
+            items={[
+              {
+                id: 'saw-alt',
+                label: 'Alternatif E-Book',
+                value: auditData.totalAlternatives,
+                unit: 'buku',
+                subtext: 'Kandidat aktif dianalisis',
+                tone: 'lavender',
+              },
+              {
+                id: 'saw-crit',
+                label: 'Kriteria Aktif',
+                value: auditData.activeCriteriaCount,
+                unit: 'kriteria',
+                subtext: criteria.map((c) => c.id).join(', '),
+                tone: 'yellow',
+              },
+              {
+                id: 'saw-weight',
+                label: 'Integritas Bobot',
+                value: `${auditData.totalWeight.toFixed(2)} / 1.00`,
+                subtext: auditData.isWeightValid
+                  ? 'Akumulasi bobot valid'
+                  : 'Bobot belum seimbang',
+                tone: 'green',
+              },
+              {
+                id: 'saw-top',
+                label: 'Skor Tertinggi (V1)',
+                value: topScore.toFixed(4),
+                subtext: candidates[0]
+                  ? `${candidateCodeMap.get(candidates[0].id)} · ${candidates[0].title.slice(0, 26)}...`
+                  : '-',
+                tone: 'blue',
+              },
+            ]}
+          />
 
           <section aria-label="Referensi Kriteria dan Nilai Ekstrem">
             <div className="saw-criteria-ref-grid">

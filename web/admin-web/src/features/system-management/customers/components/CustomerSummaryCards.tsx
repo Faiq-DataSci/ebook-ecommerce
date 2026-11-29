@@ -1,3 +1,4 @@
+import { CatalogKpiGrid } from '../../../../shared/components/ui'
 import type {
   CustomerStatusFilter,
   CustomerSummaryMetrics,
@@ -22,120 +23,81 @@ export function CustomerSummaryCards({
 }: CustomerSummaryCardsProps) {
   if (isLoading) {
     return (
-      <section
-        className="sys-kpi-grid"
-        aria-label="Memuat ringkasan pelanggan"
-        aria-busy="true"
-      >
-        {[0, 1, 2, 3].map((idx) => (
-          <div key={idx} className="sys-kpi-card">
-            <div className="nb-skeleton-block" style={{ height: 16, width: '55%' }} />
-            <div className="nb-skeleton-block is-delay-1" style={{ height: 32, width: '40%' }} />
-            <div className="nb-skeleton-block is-delay-2" style={{ height: 14, width: '80%' }} />
-          </div>
-        ))}
-      </section>
+      <CatalogKpiGrid
+        ariaLabel="Ringkasan statistik pelanggan"
+        isLoading
+        items={[]}
+      />
     )
   }
 
-  // Jika daftar pelanggan belum tersedia dari backend, hanya tampilkan metrik yang benar-benar tersedia
   if (!summary) {
     if (liveDashboardActiveCount === null) {
       return null
     }
 
     return (
-      <section
-        className="sys-kpi-grid"
-        aria-label="Ringkasan pelanggan dari backend"
-      >
-        <article className="sys-kpi-card">
-          <span className="sys-kpi-label">Pelanggan Aktif (Backend)</span>
-          <span className="sys-kpi-value">{liveDashboardActiveCount}</span>
-          <span className="sys-kpi-subtext">
-            Sumber nyata: GET /api/v1/admin/dashboard
-          </span>
-        </article>
-      </section>
+      <CatalogKpiGrid
+        ariaLabel="Ringkasan pelanggan dari backend"
+        items={[
+          {
+            id: 'active-backend',
+            label: 'Pelanggan Aktif',
+            value: liveDashboardActiveCount,
+            unit: 'akun',
+            subtext: 'Sumber: GET /api/v1/admin/dashboard',
+            tone: 'green',
+          },
+        ]}
+      />
     )
   }
 
-  const cards: Array<{
-    id: string
-    label: string
-    value: number
-    subtext: string
-    filterTarget?: CustomerStatusFilter
-  }> = [
-    {
-      id: 'total',
-      label: 'Total Pengguna',
-      value: summary.totalCustomers,
-      subtext: isSimulation
-        ? 'DATA SIMULASI — seluruh akun terdaftar'
-        : 'Seluruh akun terdaftar pada sistem',
-      filterTarget: 'ALL',
-    },
-    {
-      id: 'active',
-      label: 'Akun Aktif',
-      value: summary.activeCustomers,
-      subtext: isSimulation
-        ? 'DATA SIMULASI — dapat masuk & bertransaksi'
-        : 'Akun dengan status aktif (isActive = true)',
-      filterTarget: 'ACTIVE',
-    },
-    {
-      id: 'inactive',
-      label: 'Akun Nonaktif',
-      value: summary.inactiveCustomers,
-      subtext: isSimulation
-        ? 'DATA SIMULASI — akses masuk ditangguhkan'
-        : 'Akun dengan status nonaktif (isActive = false)',
-      filterTarget: 'INACTIVE',
-    },
-    {
-      id: 'new-30d',
-      label: 'Bergabung 30 Hari Terakhir',
-      value: summary.newCustomersLast30Days,
-      subtext: isSimulation
-        ? 'DATA SIMULASI — pendaftaran terbaru'
-        : 'Pendaftaran akun dalam 30 hari terakhir',
-    },
-  ]
-
   return (
-    <section className="sys-kpi-grid" aria-label="Ringkasan statistik pelanggan">
-      {cards.map((card) => {
-        const isSelected =
-          card.filterTarget !== undefined && activeStatus === card.filterTarget
-
-        if (card.filterTarget) {
-          return (
-            <button
-              key={card.id}
-              type="button"
-              className={`sys-kpi-card is-interactive nb-btn ${
-                isSelected ? 'is-selected' : ''
-              }`}
-              aria-pressed={isSelected}
-              onClick={() => onSelectStatus(card.filterTarget!)}
-            >
-              <span className="sys-kpi-label">{card.label}</span>
-              <span className="sys-kpi-value">{card.value}</span>
-              <span className="sys-kpi-subtext">{card.subtext}</span>
-            </button>
-          )
-        }
-
-        return (
-          <article key={card.id} className="sys-kpi-card">
-            <span className="sys-kpi-label">{card.label}</span>
-            <span className="sys-kpi-value">{card.value}</span>
-            <span className="sys-kpi-subtext">{card.subtext}</span>
-          </article>
-        )
-      })}
-    </section>
+    <CatalogKpiGrid
+      ariaLabel="Ringkasan statistik pelanggan"
+      items={[
+        {
+          id: 'total',
+          label: 'Total Pengguna',
+          value: summary.totalCustomers,
+          unit: 'akun',
+          subtext: isSimulation
+            ? 'DATA SIMULASI · seluruh akun terdaftar'
+            : 'Seluruh akun terdaftar',
+          tone: 'yellow',
+          isSelected: activeStatus === 'ALL',
+          onClick: () => onSelectStatus('ALL'),
+        },
+        {
+          id: 'active',
+          label: 'Akun Aktif',
+          value: summary.activeCustomers,
+          unit: 'akun',
+          subtext: 'Dapat masuk & bertransaksi',
+          tone: 'green',
+          isSelected: activeStatus === 'ACTIVE',
+          onClick: () => onSelectStatus('ACTIVE'),
+        },
+        {
+          id: 'inactive',
+          label: 'Akun Nonaktif',
+          value: summary.inactiveCustomers,
+          unit: 'akun',
+          subtext: 'Akses masuk ditangguhkan',
+          tone: 'muted',
+          isSelected: activeStatus === 'INACTIVE',
+          onClick: () => onSelectStatus('INACTIVE'),
+        },
+        {
+          id: 'new-30d',
+          label: 'Baru 30 Hari',
+          value: summary.newCustomersLast30Days,
+          unit: 'akun',
+          subtext: 'Pendaftaran 30 hari terakhir',
+          tone: 'blue',
+        },
+      ]}
+    />
   )
 }

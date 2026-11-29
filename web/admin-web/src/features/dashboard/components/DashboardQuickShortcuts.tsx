@@ -1,30 +1,63 @@
-import { QUICK_ACTIONS } from '../data/dashboardData'
-
 interface DashboardQuickShortcutsProps {
   onNavigate: (path: string) => void
+  activeEbooksCount?: number
+  activeCustomersCount?: number
 }
 
-export function DashboardQuickShortcuts({ onNavigate }: DashboardQuickShortcutsProps) {
+export function DashboardQuickShortcuts({
+  onNavigate,
+  activeEbooksCount = 0,
+  activeCustomersCount = 0,
+}: DashboardQuickShortcutsProps) {
+  const shortcuts = [
+    {
+      id: 'qa-ebooks',
+      label: 'Katalog E-Book',
+      description: `${activeEbooksCount} judul aktif · harga & arsip PDF`,
+      targetPath: '/admin/katalog/ebook',
+    },
+    {
+      id: 'qa-webhook',
+      label: 'Verifikasi & Webhook',
+      description: 'Audit callback Xendit QRIS & hak akses PDF',
+      targetPath: '/admin/transaksi/verifikasi',
+    },
+    {
+      id: 'qa-finance',
+      label: 'Keuangan & Kas',
+      description: 'Laporan omzet, MDR QRIS, & settlement',
+      targetPath: '/admin/keuangan/laporan',
+    },
+    {
+      id: 'qa-saw',
+      label: 'Matriks SPK (SAW)',
+      description: 'Kelola bobot kriteria & peringkat rekomendasi',
+      targetPath: '/admin/spk/matriks',
+    },
+    {
+      id: 'qa-categories',
+      label: 'Kategori & Penulis',
+      description: 'Kelola kategori & direktori penulis',
+      targetPath: '/admin/katalog/kategori',
+    },
+    {
+      id: 'qa-customers',
+      label: 'Pelanggan & User',
+      description: `${activeCustomersCount} akun aktif · pantau status akses`,
+      targetPath: '/admin/sistem/pelanggan',
+    },
+  ]
+
   return (
     <div className="quick-actions-card" role="region" aria-label="Pintasan Cepat Admin">
       <div className="widget-header">
         <div className="widget-title-row">
           <h2 className="widget-heading">Pintasan Cepat Admin</h2>
         </div>
-        <span
-          className="widget-tag"
-          style={{ backgroundColor: 'var(--nb-yellow)', color: 'var(--nb-black)' }}
-        >
-          6 MODUL OPERASIONAL
-        </span>
       </div>
 
-      <p className="quick-actions-desc">
-        Akses cepat modul inventaris buku, audit verifikasi webhook payment, laporan omzet kas, dan evaluasi rekomendasi SPK.
-      </p>
-
       <div className="quick-shortcuts-grid">
-        {QUICK_ACTIONS.map((action) => (
+        {shortcuts.map((action) => (
           <button
             key={action.id}
             type="button"
@@ -34,20 +67,10 @@ export function DashboardQuickShortcuts({ onNavigate }: DashboardQuickShortcutsP
           >
             <div className="quick-shortcut-top">
               <span className="quick-shortcut-title">{action.label}</span>
-              {action.badgeText && (
-                <span
-                  className="quick-shortcut-badge"
-                  style={{ backgroundColor: action.bgColor, color: 'var(--nb-black)' }}
-                >
-                  {action.badgeText}
-                </span>
-              )}
             </div>
 
             <div className="quick-shortcut-body">
-              {action.description && (
-                <span className="quick-shortcut-text">{action.description}</span>
-              )}
+              <span className="quick-shortcut-text">{action.description}</span>
             </div>
           </button>
         ))}

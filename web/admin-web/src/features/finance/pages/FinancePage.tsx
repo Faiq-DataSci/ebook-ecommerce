@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { SETTLEMENT_RECORDS_DATA } from '../../transactions/data/transactionFinanceData'
+import { useEffect, useMemo, useState } from 'react'
+import { formatRupiah } from '../../../shared/utils/formatters'
 import {
   fetchAdminOfficialTransactions,
   fetchAdminSalesReport,
@@ -34,12 +34,35 @@ export function FinancePage({
   }
 
   // State: Settlement & Live Finance Report
-  const [settlements] = useState<SettlementRecord[]>(SETTLEMENT_RECORDS_DATA)
   const [settlementFilter, setSettlementFilter] = useState<'ALL' | 'SETTLED' | 'PROCESSING'>('ALL')
   const [selectedSettlement, setSelectedSettlement] = useState<SettlementRecord | null>(null)
   const [salesReport, setSalesReport] = useState<AdminSalesReportResponse | null>(null)
   const [officialTransactions, setOfficialTransactions] = useState<AdminOfficialTransactionRecord[]>([])
-  const [isSimulated, setIsSimulated] = useState<boolean>(true)
+  const [isSimulated, setIsSimulated] = useState<boolean>(false)
+
+  const settlements: SettlementRecord[] = useMemo(() => {
+    if (officialTransactions.length === 0) return []
+    const totalGross = officialTransactions.reduce((sum, t) => sum + t.amount, 0)
+    const mdrFee = Math.round(totalGross * 0.007)
+    const netPayout = Math.max(0, totalGross - mdrFee)
+    return [
+      {
+        id: 'stl-live-1',
+        batchReference: `STL-XENDIT-${officialTransactions[0]?.transactionCode || 'LIVE'}`,
+        date: officialTransactions[0]?.paidAt || '-',
+        totalGross,
+        totalGrossFormatted: formatRupiah(totalGross),
+        gatewayMdrFee: mdrFee,
+        gatewayMdrFeeFormatted: formatRupiah(mdrFee),
+        netPayout,
+        netPayoutFormatted: formatRupiah(netPayout),
+        orderCount: officialTransactions.length,
+        destinationBank: 'Xendit QRIS Settlement',
+        bankAccountNumber: 'Tersinkronisasi',
+        status: 'SETTLED',
+      },
+    ]
+  }, [officialTransactions])
 
   useEffect(() => {
     let cancelled = false
@@ -116,19 +139,13 @@ export function FinancePage({
       {/* Page Header */}
       <div className="tf-page-header">
         <div className="tf-title-group">
-          <div className="tf-header-title-row">
-            <span
-              className="tf-badge"
-              style={{ backgroundColor: 'var(--nb-yellow)', color: '#000000' }}
-            >
-              KEUANGAN &amp; PEMBUKUAN
-            </span>
-            {isSimulated && (
+          {isSimulated && (
+            <div className="tf-header-title-row">
               <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--nb-text-muted)' }}>
                 DATA SIMULASI
               </span>
-            )}
-          </div>
+            </div>
+          )}
           <h1 className="tf-page-title">Keuangan &amp; Pembukuan Toko E-Book</h1>
           <p className="tf-page-subtitle">
             Rekonsiliasi Omzet (GMV), Potongan MDR Payment Gateway, Laba Bersih, &amp; Riwayat Settlement ke Rekening Giro
@@ -136,16 +153,6 @@ export function FinancePage({
         </div>
 
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className="tf-action-btn"
-            style={{ height: '40px', padding: '0 16px', backgroundColor: 'var(--nb-white)' }}
-            onClick={() => onNavigate?.('/admin/transaksi/pesanan')}
-            title="Beralih ke Operasional Transaksi"
-          >
-            <span>Buka Transaksi Pesanan</span>
-          </button>
-
           <button
             type="button"
             className="tf-action-btn"

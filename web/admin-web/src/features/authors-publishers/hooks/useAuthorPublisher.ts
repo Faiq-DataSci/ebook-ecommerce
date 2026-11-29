@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { apiClient } from '../../../services/api/apiClient'
 import type { ToastMessage } from '../../../shared/components/ui'
-import { MOCK_AUTHORS, MOCK_PUBLISHERS } from '../data/authorPublisherData'
 import type {
   ActiveTab,
   AuthorFormData,
@@ -32,7 +31,7 @@ const INITIAL_PUBLISHER_FORM: PublisherFormData = {
 export function useAuthorPublisher() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('AUTHORS')
 
-  const [authors, setAuthors] = useState<AuthorListItem[]>(MOCK_AUTHORS)
+  const [authors, setAuthors] = useState<AuthorListItem[]>([])
   const [authorFilters, setAuthorFilters] = useState<AuthorTableFilters>({
     search: '',
     status: 'ALL',
@@ -42,7 +41,7 @@ export function useAuthorPublisher() {
     limit: 5,
   })
 
-  const [publishers, setPublishers] = useState<PublisherListItem[]>(MOCK_PUBLISHERS)
+  const [publishers, setPublishers] = useState<PublisherListItem[]>([])
   const [publisherFilters, setPublisherFilters] = useState<PublisherTableFilters>({
     search: '',
     status: 'ALL',
@@ -272,7 +271,7 @@ export function useAuthorPublisher() {
     setEditingAuthor(null)
     setAuthorFormData({
       ...INITIAL_AUTHOR_FORM,
-      name: 'DATA SIMULASI — ',
+      name: '',
     })
     setAuthorErrors({})
     setIsAuthorModalOpen(true)
@@ -362,7 +361,7 @@ export function useAuthorPublisher() {
     setEditingPublisher(null)
     setPublisherFormData({
       ...INITIAL_PUBLISHER_FORM,
-      name: 'DATA SIMULASI — ',
+      name: '',
     })
     setPublisherErrors({})
     setIsPublisherModalOpen(true)

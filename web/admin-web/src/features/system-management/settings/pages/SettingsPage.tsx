@@ -84,18 +84,6 @@ export function SettingsPage({ onNavigate }: SettingsPageProps) {
       {/* Page Header — konsisten dengan halaman admin lain */}
       <div className="tf-page-header">
         <div className="tf-title-group">
-          <div className="tf-header-title-row">
-            <span
-              className="tf-badge"
-              style={{
-                backgroundColor: 'var(--nb-green)',
-                color: 'var(--nb-black)',
-              }}
-            >
-              MANAJEMEN SISTEM
-            </span>
-            <span className="tf-badge-zone">ZONA C: KONFIGURASI</span>
-          </div>
           <h1 className="tf-page-title">Pengaturan Sistem</h1>
           <p className="tf-page-subtitle">
             Konfigurasi profil akun administrator, pemantauan konektivitas

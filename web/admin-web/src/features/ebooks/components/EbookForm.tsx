@@ -74,21 +74,7 @@ export function EbookForm({
             <h1 className="catalog-page-title">
               {editingEbook ? 'Ubah Data E-Book' : 'Tambah E-Book Baru'}
             </h1>
-            {isSimulationData ? (
-              <SimulationBadge />
-            ) : (
-              <span
-                className="nb-simulation-badge"
-                style={{
-                  backgroundColor: '#D1FAE5',
-                  color: '#065F46',
-                  borderColor: '#065F46',
-                }}
-                title="Terhubung langsung dengan backend API PostgreSQL"
-              >
-                <span>API LIVE</span>
-              </span>
-            )}
+            {isSimulationData && <SimulationBadge />}
           </div>
           <p className="catalog-page-subtitle">
             Isi rincian buku, unggah sampul publik, dan simpan berkas naskah PDF ke bucket privat.

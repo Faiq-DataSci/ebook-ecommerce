@@ -1,5 +1,6 @@
-import { useState, type CSSProperties } from 'react'
+import { useState } from 'react'
 import {
+  CatalogKpiGrid,
   EmptyState,
   FilterSelect,
   SearchInput,
@@ -94,38 +95,35 @@ export function PaymentsTablePanel({
         onFireWebhook={onSimulateWebhook}
       />
 
-      {/* Mini KPI Cards for Webhook & Payments */}
-      <div className="tf-kpi-grid">
-        <div className="tf-kpi-card" style={{ '--card-accent': '#6C5CE7' } as CSSProperties}>
-          <div className="tf-kpi-header">
-            <span className="tf-kpi-title">Total Log Webhook</span>
-          </div>
-          <div className="tf-kpi-value">{payments.length} Callback</div>
-          <div className="tf-kpi-footer">
-            <span>Tercatat pada tabel audit sistem</span>
-          </div>
-        </div>
-
-        <div className="tf-kpi-card" style={{ '--card-accent': 'var(--nb-green)' } as CSSProperties}>
-          <div className="tf-kpi-header">
-            <span className="tf-kpi-title">Integritas Signature</span>
-          </div>
-          <div className="tf-kpi-value">{verifiedCount} / {payments.length} Valid</div>
-          <div className="tf-kpi-footer">
-            <span>100% Lolos anti-spoofing HMAC</span>
-          </div>
-        </div>
-
-        <div className="tf-kpi-card" style={{ '--card-accent': 'var(--nb-yellow)' } as CSSProperties}>
-          <div className="tf-kpi-header">
-            <span className="tf-kpi-title">Menunggu Callback</span>
-          </div>
-          <div className="tf-kpi-value">{pendingCount} Transaksi</div>
-          <div className="tf-kpi-footer">
-            <span>Menunggu pembayaran pelanggan</span>
-          </div>
-        </div>
-      </div>
+      {/* KPI Cards for Webhook & Payments */}
+      <CatalogKpiGrid
+        ariaLabel="Ringkasan Audit Pembayaran dan Webhook"
+        items={[
+          {
+            id: 'pay-total',
+            label: 'Total Log Pembayaran',
+            value: payments.length,
+            unit: 'callback',
+            subtext: 'Tercatat di database',
+            tone: 'lavender',
+          },
+          {
+            id: 'pay-verified',
+            label: 'Terverifikasi',
+            value: `${verifiedCount} / ${payments.length}`,
+            subtext: 'Lolos verifikasi webhook',
+            tone: 'green',
+          },
+          {
+            id: 'pay-pending',
+            label: 'Menunggu Callback',
+            value: pendingCount,
+            unit: 'transaksi',
+            subtext: 'Menunggu pembayaran QRIS',
+            tone: 'yellow',
+          },
+        ]}
+      />
 
       {/* Filter Bar with Quick Status Chips */}
       <div className="tf-filter-bar">

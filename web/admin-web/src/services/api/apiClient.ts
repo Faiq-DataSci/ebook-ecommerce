@@ -68,36 +68,53 @@ export async function requestApi<T>(
     ...((options.headers as Record<string, string>) || {}),
   }
 
-  try {
-    const res = await fetch(url, {
-      ...options,
-      headers,
-    })
+  const method = (options.method || 'GET').toUpperCase()
+  const maxAttempts = method === 'GET' ? 2 : 1
 
-    const json = (await res.json().catch(() => null)) as ApiResponse<T> | null
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const res = await fetch(url, {
+        ...options,
+        headers,
+      })
 
-    if (!res.ok) {
-      const errorMsg =
-        (json as unknown as { error?: { message?: string } })?.error?.message ||
-        json?.message ||
-        `Permintaan API gagal dengan status ${res.status}`
-      const errorCode = (json as unknown as { error?: { code?: string } })?.error?.code
-      const errorDetails = (json as unknown as { error?: { details?: unknown } })?.error?.details
-      throw new ApiError(errorMsg, res.status, errorCode, errorDetails)
+      const json = (await res.json().catch(() => null)) as ApiResponse<T> | null
+
+      if (!res.ok) {
+        const isTransientStatus = [502, 503, 504].includes(res.status)
+        if (isTransientStatus && attempt < maxAttempts) {
+          await new Promise((resolve) => window.setTimeout(resolve, 400))
+          continue
+        }
+
+        const errorMsg =
+          (json as unknown as { error?: { message?: string } })?.error?.message ||
+          json?.message ||
+          `Permintaan API gagal dengan status ${res.status}`
+        const errorCode = (json as unknown as { error?: { code?: string } })?.error?.code
+        const errorDetails = (json as unknown as { error?: { details?: unknown } })?.error?.details
+        throw new ApiError(errorMsg, res.status, errorCode, errorDetails)
+      }
+
+      if (!json) {
+        throw new ApiError('Format respon server tidak valid', res.status)
+      }
+
+      return json
+    } catch (err) {
+      if (err instanceof ApiError) {
+        throw err
+      }
+      if (attempt < maxAttempts) {
+        await new Promise((resolve) => window.setTimeout(resolve, 400))
+        continue
+      }
+      const message = err instanceof Error ? err.message : 'Koneksi ke server backend gagal'
+      throw new ApiError(message, 0, 'NETWORK_ERROR')
     }
-
-    if (!json) {
-      throw new ApiError('Format respon server tidak valid', res.status)
-    }
-
-    return json
-  } catch (err) {
-    if (err instanceof ApiError) {
-      throw err
-    }
-    const message = err instanceof Error ? err.message : 'Koneksi ke server backend gagal'
-    throw new ApiError(message, 0, 'NETWORK_ERROR')
   }
+
+  throw new ApiError('Koneksi ke server backend gagal', 0, 'NETWORK_ERROR')
 }
 
 export const apiClient = {

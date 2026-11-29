@@ -183,16 +183,11 @@ export function SpkRecommendationPage({
       {/* Page Header (Neubrutalism Zona C) */}
       <div className="tf-page-header">
         <div className="tf-title-group">
-          <div className="tf-header-title-row">
-            <span
-              className="tf-badge"
-              style={{ backgroundColor: 'var(--nb-lavender)', color: 'var(--nb-black)' }}
-            >
-              SPK &amp; REKOMENDASI
-            </span>
-            <span className="tf-badge-zone">ZONA C: PADAT DATA</span>
-            {isSimulation && <span className="tf-badge-simulation">DATA SIMULASI</span>}
-          </div>
+          {isSimulation && (
+            <div className="tf-header-title-row">
+              <span className="tf-badge-simulation">DATA SIMULASI</span>
+            </div>
+          )}
           <h1 className="tf-page-title">Sistem Pendukung Keputusan (Metode SAW)</h1>
           <p className="tf-page-subtitle">
             Pengelolaan Bobot Kriteria Simple Additive Weighting &amp; Live Matrix Auditor Transparansi Rekomendasi E-Book
