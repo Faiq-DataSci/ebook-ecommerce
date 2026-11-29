@@ -6,8 +6,8 @@ Direktori ini memuat 3 dokumen desain native **FigCraft (`.figcraft`)** hasil re
 
 | Platform | File FigCraft | Halaman | Preview PNG | Dokumentasi |
 | :--- | :--- | :---: | :---: | :--- |
-| **Admin Web** (`web/admin-web`) | [admin-web.figcraft](./admin-web/admin-web.figcraft) | 16 | `admin-web/previews/01`–`16` | [README](./admin-web/README.md) |
-| **Web Pengunjung** (`web/pengunjung-web`) | [pengunjung-web.figcraft](./pengunjung-web/pengunjung-web.figcraft) | 11 | `pengunjung-web/previews/01`–`11` | [README](./pengunjung-web/README.md) |
-| **Mobile Flutter** (`mobile/ebook_store`) | [ebook-store-mobile.figcraft](./mobile-app/ebook-store-mobile.figcraft) | 16 | `mobile-app/previews/01`–`16` | [README](./mobile-app/README.md) |
+| **Admin Web** (`web/admin-web`) | [admin-web.figcraft](./admin-web/admin-web.figcraft) | 21 (+ Gabungan) | `admin-web/previews/01`–`21` | [README](./admin-web/README.md) |
+| **Web Pengunjung** (`web/pengunjung-web`) | [pengunjung-web.figcraft](./pengunjung-web/pengunjung-web.figcraft) | 18 (+ Gabungan) | `pengunjung-web/previews/01`–`18` | [README](./pengunjung-web/README.md) |
+| **Mobile Flutter** (`mobile/ebook_store`) | [ebook-store-mobile.figcraft](./mobile-app/ebook-store-mobile.figcraft) | 20 (+ Gabungan) | `mobile-app/previews/01`–`20` | [README](./mobile-app/README.md) |
 
-Total: **43 halaman terverifikasi secara visual** dengan sistem desain **Neubrutalism Newsprint** (`#FFFDF5`, `#FFFFFF`, `#000000`, `#FFD23F`, `#B8A9FA`, `#FF6B6B`, `#74B9FF`, `#88D498`, `#FFA552`, `border-radius: 0px`, hard offset shadow).
+Total: **59 halaman terverifikasi secara visual** (di luar kanvas `00 — Gabungan`) dengan sistem desain **Neubrutalism Newsprint** (`#FFFDF5`, `#FFFFFF`, `#000000`, `#FFD23F`, `#B8A9FA`, `#FF6B6B`, `#74B9FF`, `#88D498`, `#FFA552`, `border-radius: 0px`, hard offset shadow).
