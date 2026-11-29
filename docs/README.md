@@ -5,7 +5,7 @@
 - **Apa proyek ini:** Sistem informasi e-commerce penjualan buku elektronik (`e-book`) berbasis *single-seller B2C* yang dilengkapi Sistem Pendukung Keputusan (`SPK SAW`) untuk rekomendasi `e-book`.
 - **Tujuan sistem:** Mempermudah **Pelanggan** menemukan, membeli, dan membaca `e-book` secara aman di dalam aplikasi, serta membantu **Admin** mengelola katalog, transaksi, laporan penjualan, dan bobot rekomendasi secara terpusat.
 - **Pengguna utama:** **Pelanggan** (`mobile/ebook_store` dan `web/pengunjung-web`) serta **Admin** (`web/admin-web`).
-- **Status umum proyek:** Sebagian besar `[ADA]` (fondasi `backend/`, REST API inti katalog/pesanan/transaksi/webhook/signed URL/rekomendasi SAW, skema & migrasi Prisma yang sudah terdeploy ke PostgreSQL Supabase live, skrip seeding berlabel `"DATA SIMULASI"`, bucket privat Supabase Storage live, 16 file Vitest dengan 104 test lulus, antarmuka `web/admin-web` Neo-Brutalism, etalase `web/pengunjung-web` 9 layar, serta modul `mobile/ebook_store` [Splash, Auth, Katalog, Beranda, Keranjang, Checkout, Library/PDF Reader, Profil & Transaksi, Ulasan, Peringkat SAW] dengan 23 file test dan 151 skenario Flutter, 150 lulus / 1 gagal). Sebagian `[RENCANA]` (koneksi REST API penuh pada `pengunjung-web`, aktivasi default remote pada `mobile/ebook_store`, submenu operasional admin-web, dan deployment hosting).
+- **Status umum proyek:** Sebagian besar `[ADA]` (fondasi `backend/`, REST API inti & Admin CRUD lengkap dengan **19 file Vitest / 158 test lulus**, skema 10 model & 2 migrasi Prisma di PostgreSQL Supabase, skrip seeding `"DATA SIMULASI"`, Xendit Dynamic QRIS, bucket privat Supabase Storage, antarmuka `web/admin-web` Neo-Brutalism dengan **19 test lulus**, etalase `web/pengunjung-web` **10 rute** termasuk `/recommendations`, modul `mobile/ebook_store` 9 fitur dengan **20 file test**, serta **59 halaman** desain visual FigCraft di `design/`). Sebagian `[RENCANA]` (uji E2E live lintas platform penuh, aktivasi default remote pada `mobile/ebook_store`, dan deployment hosting).
 - **Sumber kebenaran utama:** [`docs-proyek-ebook-ecommerce.md`](./docs-proyek-ebook-ecommerce.md).
 
 ---
@@ -91,13 +91,14 @@ docs/
 
 | Area | Teknologi | Status Berdasarkan Bukti |
 |---|---|---|
-| **Backend** | Node.js, Express, TypeScript, Zod, Prisma 7 (ESM) | `[ADA]` di `backend/package.json`, `src/`, dan 16 file test Vitest (104 test lulus); endpoint bisnis inti `[ADA]`, endpoint admin lanjutan `[RENCANA]` |
-| **Database** | PostgreSQL Supabase | `[ADA]` skema di `backend/prisma/schema.prisma`, migrasi `20261116000000_init/`, skrip `seed.ts` & fixtures `seed-data.ts`; migrasi & seeding live terverifikasi via `npm run test:cloud` |
+| **Backend** | Node.js, Express 5, TypeScript, Zod, Prisma 7 (ESM) | `[ADA]` di `backend/package.json`, `src/`, dan **19 file test Vitest (158/158 test lulus)**; endpoint bisnis inti, Xendit QRIS, TTL cache, dan Admin CRUD lengkap `[ADA]` |
+| **Database** | PostgreSQL Supabase | `[ADA]` skema 10 model di `backend/prisma/schema.prisma`, 2 migrasi (`20261116000000_init/`, `20261126000000_add_saw_criteria/`), skrip `seed.ts` & fixtures `seed-data.ts` |
 | **Storage** | Supabase Storage privat (`signed URL`) | `[ADA]` helper di `backend/src/integrations/storage/`; bucket `ebooks-private` live (`public: false`) & endpoint signed URL terverifikasi (TTL 60 detik) |
-| **Admin Web** | React, TypeScript, Vite (Neo-Brutalism) | `[ADA]` konsol admin Neo-Brutalism di `web/admin-web/src/` (`AdminLayout`, `AdminSidebar`, `DashboardPage`, halaman katalog/transaksi/keuangan/analitik berlabel `"DATA SIMULASI"`; `lint` & `tsc` PASS); integrasi API dashboard/SAW `[ADA]`, submenu operasional live `[RENCANA]` |
-| **Pengunjung Web** | React, TypeScript, Vite (Neubrutalism) | `[ADA]` etalase pelanggan 9 layar di `web/pengunjung-web/src/` berlabel `"DATA SIMULASI"` (`lint` & `typecheck` PASS); koneksi REST API backend penuh `[RENCANA]` (baru health check) |
-| **Mobile** | Flutter, Riverpod, Dio (Android) | `[ADA]` modul Splash, Auth, Katalog, Beranda, Keranjang, Checkout, Library/PDF Reader, Profil & Transaksi, Ulasan, Peringkat SAW di `mobile/ebook_store/lib/`; 23 file test / 151 skenario (150 lulus, 1 gagal); remote datasource `[ADA]` via flag, default masih mock |
-| **SPK** | Metode SAW di `backend/` | `[ADA]` kalkulator SAW (`saw.service.ts`), endpoint rekomendasi & bobot admin, dataset uji cocok `perhitungan-manual.md`; bobot aktif masih in-memory (persistensi DB `[RENCANA]`) |
+| **Admin Web** | React 19, TypeScript 6, Vite 8 (Neo-Brutalism) | `[ADA]` konsol admin Neo-Brutalism lengkap di `web/admin-web/src/` (Login RBAC, Dashboard, Katalog, Kategori, Penulis/Penerbit, Transaksi/Webhook, Keuangan, Analitik, SPK SAW, Pelanggan, Pengaturan); `lint`, `tsc`, & `npm test` (19/19) PASS; fallback `"DATA SIMULASI"` otomatis aktif jika backend offline |
+| **Pengunjung Web** | React 19, TypeScript 6, Vite 8 (Neubrutalism) | `[ADA]` etalase pelanggan **10 rute** di `web/pengunjung-web/src/` termasuk `/recommendations` (`lint` & `typecheck` PASS); layanan API backend tersedia dengan fallback `"DATA SIMULASI"` |
+| **Mobile** | Flutter, Riverpod, Dio, `pdfrx` (Android) | `[ADA]` 9 modul fitur (`splash`, `auth`, `home`, `catalog`, `recommendations`, `cart`, `checkout`, `library` + In-App PDF Reader, `profile_transactions`) di `mobile/ebook_store/lib/` & **20 file test** di `test/`; remote datasource `[ADA]` via flag, default masih mock |
+| **SPK** | Metode SAW di `backend/` | `[ADA]` kalkulator SAW (`saw.service.ts`), persistensi kriteria & bobot di tabel `saw_criteria`, endpoint rekomendasi & bobot admin, dataset uji cocok `perhitungan-manual.md` |
+| **Desain Visual** | FigCraft (`.figcraft`) | `[ADA]` 3 dokumen native di `design/` (`admin-web`: 21 hal, `pengunjung-web`: 18 hal, `mobile-app`: 20 hal — total **59 halaman** + snapshot PNG) |
 
 ---
 

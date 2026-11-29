@@ -2,7 +2,9 @@
 
 Aplikasi web administrasi (`web/admin-web`) untuk pengelolaan toko e-book B2C (*single-seller*) dan pemantauan Sistem Pendukung Keputusan (SPK) rekomendasi e-book menggunakan metode *Simple Additive Weighting* (SAW).
 
-Aplikasi dibangun dengan **React 19 + TypeScript 6 + Vite 8**, mengusung arsitektur berbasis fitur (**Feature-Based Modular Architecture**), serta menerapkan desain sistem **Neo-Brutalism (3 Zona Intensitas)** sesuai spesifikasi [`design.md`](file:///D:/Semester%203/Sistem%20Informasi/Project/ebook-ecommerce/docs/01-design/ui-ux/design.md).
+Aplikasi dibangun dengan **React 19 + TypeScript 6 + Vite 8 + `@supabase/supabase-js`**, mengusung arsitektur berbasis fitur (**Feature-Based Modular Architecture**), serta menerapkan desain sistem **Neo-Brutalism (3 Zona Intensitas)** sesuai spesifikasi [`design.md`](../../docs/01-design/ui-ux/design.md).
+
+> **Status:** `[ADA]` — Konsol admin lengkap (Login Supabase + RBAC backend, Dashboard KPI, Katalog E-Book tabel/grid + upload PDF/sampul, Kategori, Penulis & Penerbit, Transaksi & Audit Webhook Xendit QRIS, Keuangan, Analitik, SPK SAW Kriteria/Bobot/Matriks, Pelanggan, dan Pengaturan Sistem), terhubung ke REST API backend dengan fallback otomatis berlabel `"DATA SIMULASI"`. Pengujian skrip `npm test` (19/19 skenario), `npm run lint`, dan `tsc --noEmit` lulus. Uji E2E live penuh masih `[RENCANA]`.
 
 ---
 
@@ -24,78 +26,53 @@ web/admin-web/
 │   │   │       └── SidebarMenuItem.tsx # Item menu tunggal
 │   │   ├── navigation/              # Definisi rute, menu, breadcrumb resolver
 │   │   │   └── adminNavigation.ts   # Skema menu grup & resolver navigasi
-│   │   └── hooks/                   # Hooks infrastruktur shell
-│   │       └── useSidebar.ts        # State management collapse, drawer, & history router
+│   │   ├── hooks/                   # Hooks infrastruktur shell
+│   │   │   └── useSidebar.ts        # State management collapse, drawer, & history router
+│   │   ├── providers/
+│   │   │   └── AuthProvider.tsx     # Context sesi autentikasi admin Supabase + RBAC
+│   │   └── router/
+│   │       └── ProtectedRoute.tsx   # Guard rute khusus ADMIN
 │   │
 │   ├── features/                    # Modul bisnis independen per domain
-│   │   ├── dashboard/               # Fitur: Dashboard & Ringkasan Penjualan
-│   │   │   ├── components/          # DashboardContent, grafik penjualan, aktivitas
-│   │   │   ├── data/                # dashboardData.ts (KPI simulation dataset)
-│   │   │   ├── types/               # dashboard.ts (Domain models)
-│   │   │   └── pages/               # DashboardPage.tsx
-│   │   │
-│   │   ├── ebooks/                  # Fitur: Manajemen Katalog E-Book
-│   │   │   ├── components/          # PrivateAssetUploader (upload PDF bucket privat)
-│   │   │   ├── data/                # catalogData.ts
-│   │   │   ├── types/               # catalog.ts
-│   │   │   └── pages/               # EbookCatalogPage.tsx
-│   │   │
-│   │   ├── categories/              # Fitur: Kategori & Tag Katalog
-│   │   │   └── pages/               # CategoryCatalogPage.tsx
-│   │   │
-│   │   ├── authors-publishers/      # Fitur: Penulis & Penerbit E-Book
-│   │   │   ├── data/                # authorPublisherData.ts
-│   │   │   ├── types/               # authorPublisher.ts
-│   │   │   └── pages/               # AuthorPublisherPage.tsx
-│   │   │
-│   │   ├── transactions/            # Fitur: Operasional Transaksi & Webhook
-│   │   │   ├── components/          # OrderWebhookTimeline, EbookAccessControlPanel,
-│   │   │   │                        # OrderDetailModal, RawWebhookModal
-│   │   │   ├── data/                # transactionFinanceData.ts (Orders & Payment audit)
-│   │   │   ├── types/               # transactionFinance.ts
-│   │   │   └── pages/               # TransactionFinancePage.tsx
-│   │   │
-│   │   ├── finance/                 # Fitur: Akuntansi, Omzet, & Settlement Kas
-│   │   │   ├── components/          # SettlementBatchModal
-│   │   │   └── pages/               # FinancePage.tsx
-│   │   │
-│   │   └── analytics/               # Fitur: Analitik Bisnis & Konversi SAW
-│   │       ├── data/                # analyticsData.ts
-│   │       ├── types/               # analytics.ts
-│   │       └── pages/               # AnalyticsPage.tsx
+│   │   ├── authentication/          # Login Admin, validasi, & hook useAuth
+│   │   ├── dashboard/               # Dashboard & Ringkasan KPI Penjualan
+│   │   ├── ebooks/                  # Manajemen Katalog E-Book (tabel, grid, form, upload sampul/PDF)
+│   │   ├── categories/              # Kategori & Tag Katalog
+│   │   ├── authors-publishers/      # Direktori Penulis & Mitra Penerbit
+│   │   ├── transactions/            # Operasional Pesanan & Verifikasi Webhook Xendit QRIS
+│   │   ├── finance/                 # Akuntansi, Omzet, & Settlement Kas
+│   │   ├── analytics/               # Analitik Bisnis & Konversi SAW
+│   │   ├── spk-recommendations/     # Kriteria, Bobot, & Matriks Perhitungan SPK SAW
+│   │   └── system-management/       # Manajemen Pelanggan (`customers/`) & Pengaturan Sistem (`settings/`)
+│   │
+│   ├── services/                    # Lapisan integrasi API & Supabase Auth
+│   │   ├── api/apiClient.ts         # HTTP client terpusat ke backend Express (`/api/v1`)
+│   │   └── supabase/client.ts       # Inisialisasi Supabase client publik (anon key)
 │   │
 │   ├── shared/                      # Komponen & utilitas bersama lintas modul
-│   │   ├── components/
-│   │   │   └── ui/                  # Komponen antarmuka Neo-Brutalism reusable
-│   │   │       ├── ConfirmDialog.tsx # Dialog konfirmasi tindakan destruktif/kritis
-│   │   │       ├── EmptyState.tsx   # Tampilan kosong informatif
-│   │   │       ├── FilterChipGroup.tsx # Filter pil horizontal
-│   │   │       ├── FilterSelect.tsx # Dropdown filter kustom
-│   │   │       ├── Pagination.tsx   # Navigasi paginasi tabel
-│   │   │       ├── SearchInput.tsx  # Input pencarian terpadu
-│   │   │       ├── SimulationBadge.tsx # Label identifikasi data simulasi
-│   │   │       ├── StatusBadge.tsx  # Badge status transaksi/katalog
-│   │   │       ├── TableSkeleton.tsx # Skeleton loader tabel Zona C
-│   │   │       ├── Toast.tsx        # Notifikasi feedback sistem
-│   │   │       ├── ToggleSwitch.tsx # Sakelar status aktif/non-aktif
-│   │   │       └── index.ts         # Barrel export shared UI components
-│   │   ├── types/                   # Tipe data bersama (navigation.ts, dll)
-│   │   └── utils/                   # Fungsi murni (formatRupiah, formatPercent)
-│   │       └── formatters.ts
+│   │   ├── components/ui/           # Komponen antarmuka Neo-Brutalism reusable
+│   │   ├── types/                   # Tipe data bersama
+│   │   └── utils/formatters.ts      # Fungsi murni (formatRupiah, formatPercent)
 │   │
 │   ├── styles/                      # Desain token & stylesheet Neo-Brutalism
 │   │   ├── tokens.css               # Variabel CSS (warna, border 2px-3px, shadow 3px-4px)
-│   │   ├── admin-layout.css         # Styling grid layout utama
-│   │   ├── admin-sidebar.css        # Styling sidebar & akordeon menu
-│   │   ├── dashboard.css            # Styling KPI & chart dashboard
-│   │   ├── catalog.css              # Styling katalog e-book & form
-│   │   ├── transaction-finance.css  # Styling Zona C (tabel transaksi, timeline, ledger)
-│   │   └── analytics.css            # Styling grafik metrik analitik
+│   │   ├── admin-layout.css
+│   │   ├── admin-sidebar.css
+│   │   ├── dashboard.css
+│   │   ├── catalog.css
+│   │   ├── transaction-finance.css
+│   │   ├── analytics.css
+│   │   ├── system-management.css
+│   │   └── spk-matrix.css
 │   │
 │   ├── App.tsx                      # Root component pengatur router halaman
 │   ├── main.tsx                     # React application entry point
 │   ├── index.css                    # Pemuatan token global
 │   └── vite-env.d.ts                # TypeScript definition untuk Vite client
+│
+├── scripts/                         # Skrip pengujian unit/service
+│   ├── test-auth.mjs                # 10 skenario validasi login & integritas RBAC
+│   └── test-catalog-service.mjs     # 9 skenario pemetaan data & payload katalog admin
 │
 ├── index.html                       # HTML Template & Web Fonts
 ├── package.json                     # Konfigurasi dependensi dan skrip proyek
@@ -159,12 +136,13 @@ web/admin-web/
    import { ConfirmDialog, StatusBadge } from '../../../shared/components/ui'
    ```
 
-### C. Cara Menambahkan Service API / Integrasi Backend
+### C. Integrasi Service API & Backend (`[ADA]`)
 
-Ketika mengintegrasikan endpoint backend Express atau Supabase:
-1. Buat folder `src/services/api/` untuk menyimpan HTTP client terpusat.
-2. Buat file service per domain di dalam folder fitur masing-masing (misal: `src/features/ebooks/services/ebookService.ts`).
-3. Selalu simpan token otentikasi di storage yang aman dan jangan pernah menaruh credential sensitif / *service role key* di kode frontend.
+Integrasi ke backend Express (`/api/v1`) dan Supabase Auth tersedia di:
+1. `src/services/api/apiClient.ts` — HTTP client terpusat dengan injeksi *bearer token* sesi admin.
+2. `src/services/supabase/client.ts` — Klien Supabase publik untuk autentikasi admin.
+3. File service per domain di dalam masing-masing folder fitur (`src/features/<domain>/services/`).
+4. Jangan pernah menaruh `SUPABASE_SERVICE_ROLE_KEY` atau secret server di variabel `VITE_*`.
 
 ---
 
@@ -172,20 +150,23 @@ Ketika mengintegrasikan endpoint backend Express atau Supabase:
 
 Pastikan Node.js (v20+ disarankan) telah terinstal.
 
-```bash
+```powershell
 # 1. Masuk ke direktori admin-web
 cd web/admin-web
 
 # 2. Menjalankan server pengembangan (Hot Module Replacement)
 npm run dev
 
-# 3. Menjalankan pemeriksaan typecheck TypeScript & build produksi Vite
-npm run build
+# 3. Menjalankan pengujian unit/service (19 skenario: auth + catalog service)
+npm test
 
 # 4. Menjalankan pemeriksaan linting kode (ESLint)
 npm run lint
 
-# 5. Pratinjau hasil build produksi secara lokal
+# 5. Menjalankan pemeriksaan typecheck TypeScript & build produksi Vite
+npm run build
+
+# 6. Pratinjau hasil build produksi secara lokal
 npm run preview
 ```
 

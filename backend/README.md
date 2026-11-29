@@ -1,167 +1,148 @@
-# Backend (Node.js + Express)
+# Backend API (`backend/`) — E-Book E-Commerce & SPK (Metode SAW)
 
-## Overview
-The **backend** is the core of the e‑book e‑commerce system. It exposes a **RESTful API** that powers the mobile app, the admin web UI, and performs **Simple Additive Weighting (SAW)** calculations for recommendation scores. All business logic, authentication, and data persistence live here.
+Layanan REST API inti untuk **Sistem Informasi E-Commerce E-Book & SPK (Metode SAW)** yang melayani `web/admin-web`, `web/pengunjung-web`, dan `mobile/ebook_store`.
+
+> **Status:** `[ADA]` — Seluruh modul bisnis inti, Admin CRUD, integrasi Supabase Auth & Storage privat, adapter pembayaran Xendit Dynamic QRIS, TTL cache, serta mesin perhitungan SPK SAW telah diimplementasikan dan teruji (**19 file suite Vitest, 158/158 skenario lulus**).
+
+---
+
+## 1. Technology Stack (`[ADA]`)
+- **Runtime & Bahasa:** Node.js (ESM, `"type": "module"`), TypeScript `^7.0.2`
+- **Framework HTTP:** Express `^5.3.0`, `helmet`, `cors`, `express-rate-limit`, `multer`
+- **Validasi:** Zod `^4.6.7`
+- **ORM & Database:** Prisma `^7.10.x` (`@prisma/client`, `@prisma/adapter-pg`, `pg`) dengan PostgreSQL Supabase
+- **Autentikasi & Storage:** `@supabase/supabase-js` (verifikasi token Supabase Auth & *signed URL* bucket privat `ebooks-private`)
+- **Pengujian:** Vitest `^5.1.0` & Supertest `^7.3.2`
 
 ---
 
----
-## Tech Stack
-- **Node.js (ESM)** – runtime
-- **Express** – HTTP server & router
-- **TypeScript** – static typing, strict mode
-- **Zod** – schema validation for request bodies & query params
-- **Prisma 7** – ORM for PostgreSQL (Supabase)
-- **PostgreSQL (Supabase)** – relational data store
-- **Supabase Storage** – private bucket for PDF files (access via signed URLs)
-- **Vitest** – unit & integration testing framework
-- **Swagger (OpenAPI)** – auto‑generated API documentation
+## 2. Struktur Direktori Aktual (`[ADA]`)
 
----
-## Project Structure
-```
+```text
 backend/
-├─ src/                     # Source code (ESM modules)
-│   ├─ api/                # Express routers per domain
-│   │   ├─ auth.ts
-│   │   ├─ books.ts
-│   │   ├─ orders.ts
-│   │   └─ saw.ts
-│   ├─ controllers/        # Handler functions – thin, delegating to services
-│   ├─ services/           # Business logic (auth, books, orders, SAW)
-│   ├─ middleware/         # Auth, error handling, logging
-│   ├─ utils/              # Helpers (jwt, validation, supabase client)
-│   └─ index.ts            # App bootstrap
-├─ prisma/                  # Prisma schema + migration files
-│   ├─ schema.prisma
-│   └─ migrations/
-├─ tests/                   # Vitest test suites
-│   ├─ unit/
-│   └─ integration/
-├─ .env.example            # Template for environment variables
-├─ README.md                # This document
-├─ package.json
-├─ tsconfig.json
-└─ vitest.config.ts
+├── prisma/
+│   ├── schema.prisma               # 10 model: User, Category, Ebook, Order, OrderItem, Payment, Transaction, EbookAccess, AuditLog, SawCriterion
+│   ├── migrations/
+│   │   ├── 20261116000000_init/
+│   │   └── 20261126000000_add_saw_criteria/
+│   ├── seed.ts                     # Seeding data simulasi (diblokir di production)
+│   └── seed-data.ts                # Dataset simulasi berlabel "DATA SIMULASI"
+├── scripts/
+│   └── verify-cloud-live.ts        # Verifikasi konektivitas live Supabase & Xendit
+├── src/
+│   ├── app.ts                      # Konfigurasi Express, security middleware, & mounting router
+│   ├── server.ts                   # Entry point HTTP server
+│   ├── config/                     # env.ts, prisma.ts, supabase.ts
+│   ├── generated/prisma/           # Prisma Client hasil generate
+│   ├── integrations/
+│   │   ├── payment/xendit.client.ts
+│   │   └── storage/supabase-storage.ts
+│   ├── middlewares/                # auth, error, not-found, rate-limit, security, upload, validate
+│   ├── modules/
+│   │   ├── admin/                  # CRUD e-book, kategori, pelanggan, pesanan, pembayaran, transaksi, laporan, akses, SAW, dashboard
+│   │   ├── auth/                   # Sinkronisasi pengguna Supabase Auth (/api/v1/auth/sync)
+│   │   ├── catalog/                # Katalog publik kategori & e-book
+│   │   ├── ebook-access/           # Validasi kepemilikan & penerbitan signed URL PDF privat
+│   │   ├── orders/                 # Pembuatan & pelacakan pesanan pelanggan
+│   │   ├── payments/               # Webhook pembayaran (Xendit x-callback-token & HMAC-SHA512)
+│   │   ├── recommendations/        # Endpoint rekomendasi SPK SAW
+│   │   ├── transactions/           # Riwayat transaksi pelanggan
+│   │   └── users/                  # Profil pengguna (/api/v1/users/me)
+│   ├── services/
+│   │   └── saw.service.ts          # Engine perhitungan Simple Additive Weighting (backend-only)
+│   └── utils/                      # app-error.ts, audit-logger.ts, response.ts, ttl-cache.ts
+├── tests/
+│   ├── health.test.ts
+│   ├── unit/                       # 12 file unit test (saw, order, payment, catalog, user, ebook-access, xendit, ttl-cache, dll.)
+│   └── integration/                # 6 file integration test Supertest (admin, catalog, order-payment, saw, transaction, user-auth)
+├── .env.example
+├── prisma.config.ts
+├── package.json
+├── tsconfig.json
+└── vitest.config.ts
 ```
----
-## Environment Variables
-| Variable | Description | Example |
-|---|---|---|
-| `DATABASE_URL` | PostgreSQL connection string (Supabase) | `postgresql://user:password@db.supabase.co:5432/dbname` |
-| `SUPABASE_URL` | Supabase REST endpoint | `https://xyz.supabase.co` |
-| `SUPABASE_SERVICE_ROLE_KEY` | Service‑role key with full storage access | `service_role_key` |
-| `JWT_SECRET` | Secret for signing JWTs | `super‑secret‑key` |
-| `PORT` | Port the API listens on (default 3000) | `3000` |
-| `SAW_WEIGHTS` | JSON string of SAW attribute weights (backend‑only) | `{"price":0.4,"rating":0.3,"popularity":0.3}` |
-> **NOTE**: Never commit `.env` or any secret value to the repository.
+
+> **Konvensi ESM:** Semua import relatif di dalam file `.ts` wajib menggunakan ekstensi `.js`.
 
 ---
-## Setup & Development Workflow
-1. **Copy environment file**
-   ```powershell
-   cp .env.example .env
-   # edit .env with your Supabase credentials and JWT secret
-   ```
-2. **Install dependencies**
-   ```powershell
-   npm ci   # reproducible install based on lockfile
-   ```
-3. **Generate Prisma client & run migrations**
-   ```powershell
-   npx prisma generate
-   npx prisma migrate dev --name init   # creates tables in the dev DB
-   ```
-4. **Run the development server** (hot‑reload)
-   ```powershell
-   npm run dev   # starts `node --watch src/index.js`
-   ```
-   API available at `http://localhost:3000`.
-5. **Testing**
-   ```powershell
-   npm test   # runs Vitest unit + integration suites
-   ```
-6. **Lint & type‑check**
-   ```powershell
-   npm run lint
-   npm run typecheck
-   ```
-7. **Generate API docs**
-   ```powershell
-   npm run docs   # serves Swagger UI at /api-docs
-   ```
----
-## Selected API Endpoints
-| Method | Path | Description |
-|---|---|---|
-| `POST` | `/api/auth/login` | Authenticate user, return JWT |
-| `POST` | `/api/auth/register` | Register new user (admin only) |
-| `GET`  | `/api/books` | List books with optional filters |
-| `GET`  | `/api/books/:id` | Get single book details |
-| `POST` | `/api/books` | Create a new book (admin) |
-| `PUT`  | `/api/books/:id` | Update book (admin) |
-| `DELETE`| `/api/books/:id` | Delete book (admin) |
-| `GET`  | `/api/orders` | List orders for authenticated user |
-| `POST` | `/api/orders` | Create a new order |
-| `GET`  | `/api/saw/recommendations/:userId` | **Backend‑only** – compute SAW scores for a user |
----
-## Authentication & Authorization
-- **JWT** signed with `JWT_SECRET`. Tokens contain `sub` (user id) and `role` (`admin`, `user`).
-- **Role‑based middleware** protects admin routes.
-- UI may hide menu items, but **server‑side checks** are mandatory (project rule 5).
----
-## SAW (Simple Additive Weighting) Engine
-The SAW calculation is performed **exclusively on the backend** to prevent client manipulation of weights (rule 4). The engine:
-1. Retrieves candidate books.
-2. Normalises each attribute (price, rating, popularity).
-3. Applies weights defined in `SAW_WEIGHTS`.
-4. Returns a sorted list of recommendations.
 
-The algorithm is implemented in `src/services/saw.ts` and covered by unit tests.
+## 3. Variabel Lingkungan (`.env.example`)
+
+Salin `.env.example` menjadi `.env` (jangan pernah commit `.env`):
+
+| Variabel | Keterangan |
+| :--- | :--- |
+| `PORT` | Port HTTP server (default `3000`) |
+| `NODE_ENV` | Lingkungan eksekusi (`development` / `test` / `production`) |
+| `CORS_ORIGINS` | Daftar origin yang diizinkan dipisahkan koma (contoh: `http://localhost:5173,http://localhost:5174`) |
+| `DATABASE_URL` | Koneksi PostgreSQL Supabase (transaction pooler port `6543`) |
+| `DIRECT_URL` | Koneksi PostgreSQL langsung untuk migrasi Prisma (port `5432`) |
+| `SUPABASE_URL` | URL proyek Supabase |
+| `SUPABASE_ANON_KEY` | Public anon key Supabase |
+| `SUPABASE_SERVICE_ROLE_KEY` | Service role key Supabase (**HANYA di backend**, dilarang diekspos ke klien) |
+| `SUPABASE_EBOOK_BUCKET` | Nama bucket privat penyimpanan PDF (default `ebooks-private`) |
+| `PAYMENT_GATEWAY_PROVIDER` | Provider gateway pembayaran (`xendit` / `midtrans`) |
+| `PAYMENT_GATEWAY_IS_PRODUCTION` | `false` untuk sandbox/test mode, `true` untuk produksi |
+| `PAYMENT_GATEWAY_BASE_URL` | Base URL API payment gateway |
+| `PAYMENT_GATEWAY_SERVER_KEY` | Secret / API key server payment gateway |
+| `PAYMENT_GATEWAY_WEBHOOK_SECRET` | Secret verifikasi webhook (`x-callback-token` / HMAC) |
+
 ---
-## Testing Strategy
-- **Unit tests** (`tests/unit/**/*.test.ts`) for services and utilities.
-- **Integration tests** (`tests/integration/**/*.test.ts`) spin up an in‑memory SQLite database via Prisma to verify end‑to‑end request handling.
-- **API contract tests** using the generated OpenAPI spec.
-- Coverage threshold enforced at **90%**.
+
+## 4. Ringkasan Endpoint API (`/api/v1`) `[ADA]`
+
+Spesifikasi OpenAPI 3.1 lengkap tersedia di [`docs/02-api/api-spec.yaml`](../docs/02-api/api-spec.yaml).
+
+| Grup | Endpoint Utama | Akses |
+| :--- | :--- | :--- |
+| **Health** | `GET /api/v1/health` | Publik |
+| **Auth & User** | `POST /api/v1/auth/sync`, `GET /api/v1/users/me`, `PUT /api/v1/users/me` | Authenticated |
+| **Katalog Publik** | `GET /api/v1/categories`, `GET /api/v1/ebooks`, `GET /api/v1/ebooks/:id` | Publik |
+| **Akses E-Book Privat** | `GET /api/v1/ebooks/:id/access-url` | Authenticated (`EbookAccess` aktif / `ADMIN`) |
+| **Pesanan & Transaksi** | `POST /api/v1/orders`, `GET /api/v1/orders/me`, `GET /api/v1/orders/:id`, `GET /api/v1/transactions/my` | `CUSTOMER` |
+| **Webhook Pembayaran** | `POST /api/v1/payments/webhook` | Terverifikasi signature / `x-callback-token` |
+| **Rekomendasi SPK SAW** | `GET /api/v1/recommendations/saw` | Publik (dihitung eksklusif di backend) |
+| **Admin** | `/api/v1/admin/ping`, `/dashboard`, `/saw/weights`, `/ebooks*`, `/categories*`, `/customers*`, `/orders*`, `/payments`, `/transactions`, `/reports/sales`, `/accesses/:id` | `ADMIN` (`authenticate` + `authorize('ADMIN')`) |
+
 ---
-## CI / CD (GitHub Actions)
-```yaml
-name: CI
-on: [push, pull_request]
-jobs:
-  build-test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-node@v3
-        with:
-          node-version: '20'
-      - run: npm ci
-      - run: npx prisma generate
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm test -- --coverage
+
+## 5. Setup & Perintah Pengembangan
+
+Jalankan dari direktori `backend/` (atau gunakan `npm --prefix backend ...` dari root):
+
+```powershell
+# 1. Salin template environment
+Copy-Item .env.example .env
+
+# 2. Pasang dependensi
+npm install
+
+# 3. Validasi & generate Prisma Client
+npm run prisma:validate
+npm run prisma:generate
+
+# 4. Terapkan migrasi & seeding data simulasi (opsional untuk DB lokal/dev)
+npm run prisma:migrate:deploy
+npm run prisma:seed
+
+# 5. Jalankan server development (hot-reload via tsx)
+npm run dev
 ```
-The workflow runs lint, type‑check, and test suites on every PR.
+
+### Pengujian & Build
+
+```powershell
+npm run typecheck    # tsc --noEmit
+npm test             # vitest run (19 file, 158 skenario)
+npm run build        # kompilasi TypeScript ke dist/
+npm run start        # jalankan hasil build (node dist/server.js)
+npm run test:cloud   # verifikasi konektivitas live Supabase & Xendit
+```
+
 ---
-## Security Considerations
-- **Never expose** `.env` or any secret in the repo.
-- All endpoints validate input **via Zod** to prevent injection attacks.
-- Rate limiting middleware (e.g., `express-rate-limit`) is configured in `src/middleware/rateLimiter.ts`.
-- Uploaded PDFs are stored in a **private Supabase bucket**; signed URLs are short‑lived (max 5 min).
----
-## Contribution Guidelines
-1. Fork the repository.
-2. Create a feature branch (`git checkout -b feat/your-feature`).
-3. Follow the **coding style** defined in `.eslintrc.cjs` and run `npm run lint -- --fix` before committing.
-4. Write unit tests for any new logic; ensure coverage does not drop.
-5. Open a Pull Request with a clear description and link to the related issue.
----
-## Troubleshooting
-- **Database connection errors** – verify `DATABASE_URL` points to a reachable Supabase instance and that the service role key has the required permissions.
-- **JWT verification fails** – ensure the same `JWT_SECRET` is used both in dev and production environments.
-- **SAW results seem off** – check the `SAW_WEIGHTS` JSON in the environment; weights must sum to `1`.
----
-## License
-MIT License – see `LICENSE` file.
+
+## 6. Prinsip Keamanan & SPK SAW
+- **SAW Backend-Only:** Normalisasi *Benefit*/*Cost*, validasi jumlah bobot ($\sum w_j = 1$), dan pemeringkatan e-book dikunci di `src/services/saw.service.ts` dengan kriteria tersimpan di tabel `saw_criteria`. Bobot dari klien tidak dipercaya.
+- **Autentikasi & RBAC:** Token diverifikasi via `supabase.auth.getUser(token)` di `src/middlewares/auth.middleware.ts`; seluruh rute `/api/v1/admin/*` dilindungi `authenticate` dan `authorize('ADMIN')`.
+- **Storage Privat:** File PDF disimpan di bucket privat (`public: false`) dan hanya diakses lewat *signed URL* berdurasi singkat.
+- **Hardening HTTP:** Menggunakan `helmet`, validasi CORS, sanitasi body (`sanitizeRequestBody`), `noStoreCacheHeaders` untuk rute sensitif, dan *rate limiting* (`apiRateLimiter`, `sensitiveEndpointLimiter`).

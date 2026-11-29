@@ -1,76 +1,30 @@
-# Web Admin (React)
+# Aplikasi Web (`web/`) — E-Book E-Commerce & SPK (Metode SAW)
 
-The **web admin** interface of the e‑book e‑commerce project is a single‑page application built with **React**, **TypeScript**, and **Vite**. It follows a neo‑brutalist design language (three intensity zones) and communicates with the backend API for data management.
+Direktori `web/` memuat **dua aplikasi web independen** berbasis **React 19 + TypeScript 6 + Vite 8** sesuai arsitektur proyek ([ADR-0007](../docs/adr/0007-pengunjung-web-dipertahankan.md)):
 
-## Tech Stack
-- **React** – UI library
-- **TypeScript** – static typing
-- **Vite** – fast development server & bundler
-- **Zod** – schema validation for form data
-- **React Router** – client‑side routing
-- **Axios** – HTTP client (wrapped with JWT handling)
-- **Tailwind CSS** – utility‑first styling (used to implement neo‑brutalism)
-
-## Architecture Diagram
-```mermaid
-flowchart LR
-    UI[React UI] -->|HTTPS| API[API Gateway]
-    API --> Auth[Auth Service]
-    API --> Books[Books Service]
-    API --> Orders[Orders Service]
-    API --> SAW[SAW Engine]
-    Auth --> DB[(PostgreSQL)]
-    Books --> DB
-    Orders --> DB
-    SAW --> DB
-    Books --> PDF[PDF Bucket]
-    Orders --> PDF
-```
-
-## Project Structure
-```
-web/
-├─ src/                 # Source files
-│   ├─ components/     # Reusable UI components (buttons, cards, etc.)
-│   ├─ pages/          # Route pages (Dashboard, Products, Orders, ...)
-│   ├─ hooks/          # Custom React hooks (auth, data fetching)
-│   ├─ utils/          # Helpers like API client, validation
-│   ├─ App.tsx         # Root component
-│   └─ main.tsx        # Entry point, Vite bootstrap
-├─ public/               # Static assets (favicon, logo)
-├─ index.html            # HTML template used by Vite
-├─ vite.config.ts        # Vite configuration (ESM, plugins)
-├─ tsconfig.json        # TypeScript configuration
-├─ tailwind.config.ts    # Tailwind configuration
-└─ README.md            # <‑ you are reading this
-```
-
-## Setup
-1. **Install dependencies**
-   ```powershell
-   cd web
-   npm ci
-   ```
-2. **Start development server**
-   ```powershell
-   npm run dev
-   ```
-   The app will be available at `http://localhost:5173` and proxies API requests to the backend (configured in `vite.config.ts`).
-3. **Build for production**
-   ```powershell
-   npm run build
-   ```
-   The compiled assets are placed in `dist/` and can be served by any static file server.
-
-## Testing
-```powershell
-npm test   # runs Vitest tests for React components
-```
-
-## Design Guidelines (Neo‑Brutalism)
-- **Three intensity zones**: low‑contrast background, medium‑contrast cards, high‑contrast call‑to‑action elements.
-- Use solid colors, sharp edges, and minimal shadows.
-- Typography follows a bold‑sans style with large headings.
+| Aplikasi | Direktori | Aktor | Desain Visual | Status | Dokumentasi |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Admin Web** | `web/admin-web/` | Admin (`ADMIN`) | Neo-Brutalism (3 Zona Intensitas) | `[ADA]` (UI, integrasi API, 19 test lulus) | [admin-web/README.md](./admin-web/README.md) |
+| **Pengunjung Web** | `web/pengunjung-web/` | Pengunjung & Pelanggan (`CUSTOMER`) | Modern Neubrutalism | `[ADA]` (10 rute, layanan API + fallback simulasi) | [pengunjung-web/README.md](./pengunjung-web/README.md) |
 
 ---
-*All admin UI actions are protected by JWT‑based role checks enforced by the backend; the UI only hides or shows menu items but never bypasses server‑side authorization.*
+
+## Perintah Cepat dari Root Monorepo
+
+```powershell
+# Admin Web
+npm --prefix web/admin-web install
+npm --prefix web/admin-web run dev
+npm --prefix web/admin-web run lint
+npm --prefix web/admin-web test
+npm --prefix web/admin-web run build
+
+# Pengunjung Web
+npm --prefix web/pengunjung-web install
+npm --prefix web/pengunjung-web run dev
+npm --prefix web/pengunjung-web run lint
+npm --prefix web/pengunjung-web run typecheck
+npm --prefix web/pengunjung-web run build
+```
+
+> **Aturan Keamanan:** Dilarang menaruh `SUPABASE_SERVICE_ROLE_KEY`, secret webhook, atau kunci server payment gateway ke variabel `VITE_*`. Otorisasi peran (`ADMIN` / `CUSTOMER`) dan perhitungan SPK SAW tetap ditegakkan di sisi `backend/`.
