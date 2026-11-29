@@ -3,9 +3,7 @@ import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
 
 class AboutAppSection extends StatelessWidget {
-  final bool isSimulated;
-
-  const AboutAppSection({super.key, this.isSimulated = false});
+  const AboutAppSection({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +54,7 @@ class AboutAppSection extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           const Text(
-            'BukuKita — Platform Toko E-Book & Sistem Rekomendasi SAW (Simple Additive Weighting).',
+            'BukuKita — Platform Toko E-Book & Perpustakaan Digital.',
             style: TextStyle(
               fontFamily: 'Inter',
               fontSize: 12,
@@ -64,35 +62,6 @@ class AboutAppSection extends StatelessWidget {
               height: 1.35,
             ),
           ),
-          if (isSimulated) ...<Widget>[
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: AppTheme.brutalBox(
-                color: AppColors.nbOrange,
-                borderColor: AppColors.nbBlack,
-                borderWidth: 1.5,
-                shadowOffset: 0,
-              ),
-              child: const Row(
-                children: <Widget>[
-                  Icon(Icons.info_outline, size: 16, color: AppColors.nbBlack),
-                  SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      'DATA SIMULASI: Backend belum tersambung atau dalam mode demonstrasi.',
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.nbBlack,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
         ],
       ),
     );

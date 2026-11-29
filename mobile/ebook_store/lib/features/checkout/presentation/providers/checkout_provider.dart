@@ -1,9 +1,7 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/config/api_config.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../cart/domain/entities/cart_item.dart';
-import '../../data/datasources/checkout_mock_datasource.dart';
 import '../../data/datasources/checkout_remote_datasource.dart';
 import '../../data/repositories/checkout_repository_impl.dart';
 import '../../domain/entities/checkout_failure.dart';
@@ -18,26 +16,16 @@ final checkoutRemoteDataSourceProvider = Provider<CheckoutRemoteDataSource>((
   return CheckoutRemoteDataSourceImpl(dio: dio);
 });
 
-final checkoutMockDataSourceProvider = Provider<CheckoutMockDataSource>((ref) {
-  return CheckoutMockDataSourceImpl();
-});
-
 final checkoutRepositoryProvider = Provider<CheckoutRepository>((ref) {
   final remote = ref.watch(checkoutRemoteDataSourceProvider);
-  final mock = ref.watch(checkoutMockDataSourceProvider);
-  return CheckoutRepositoryImpl(
-    remoteDataSource: remote,
-    mockDataSource: mock,
-    useRemote: ApiConfig.useRemoteCatalog,
-  );
+  return CheckoutRepositoryImpl(remoteDataSource: remote);
 });
 
 class CheckoutNotifier extends StateNotifier<CheckoutState> {
   final CheckoutRepository repository;
   Timer? _statusPollingTimer;
 
-  CheckoutNotifier({required this.repository, bool isMock = true})
-    : super(CheckoutState(isMock: isMock));
+  CheckoutNotifier({required this.repository}) : super(const CheckoutState());
 
   @override
   void dispose() {
@@ -54,6 +42,7 @@ class CheckoutNotifier extends StateNotifier<CheckoutState> {
       final order = state.currentOrder;
       if (order == null ||
           order.isPaid ||
+          order.status == OrderStatusEnum.failed ||
           order.status == OrderStatusEnum.cancelled ||
           order.status == OrderStatusEnum.expired) {
         stopPollingOrderStatus();
@@ -61,7 +50,18 @@ class CheckoutNotifier extends StateNotifier<CheckoutState> {
       }
       try {
         final updated = await repository.getOrderById(order.id);
+        if (!mounted) return;
         if (updated.isPaid) {
+          stopPollingOrderStatus();
+          state = state.copyWith(
+            currentOrder: updated,
+            currentStep: CheckoutStep.completed,
+            status: CheckoutStatus.completed,
+            isSubmitting: false,
+          );
+        } else if (updated.status == OrderStatusEnum.failed ||
+            updated.status == OrderStatusEnum.expired ||
+            updated.status == OrderStatusEnum.cancelled) {
           stopPollingOrderStatus();
           state = state.copyWith(
             currentOrder: updated,
@@ -90,6 +90,7 @@ class CheckoutNotifier extends StateNotifier<CheckoutState> {
       items: items,
       currentStep: CheckoutStep.review,
       status: CheckoutStatus.initial,
+      isSubmitting: false,
       clearErrorMessage: true,
       clearCurrentOrder: true,
     );
@@ -99,8 +100,12 @@ class CheckoutNotifier extends StateNotifier<CheckoutState> {
     state = state.copyWith(
       items: const <CartItem>[],
       currentOrder: order,
-      currentStep: CheckoutStep.payment,
-      status: CheckoutStatus.orderCreated,
+      currentStep: order.isPending
+          ? CheckoutStep.payment
+          : CheckoutStep.completed,
+      status: order.isPending
+          ? CheckoutStatus.orderCreated
+          : CheckoutStatus.completed,
       isSubmitting: false,
       clearErrorMessage: true,
     );
@@ -120,7 +125,11 @@ class CheckoutNotifier extends StateNotifier<CheckoutState> {
     state = state.copyWith(currentStep: step, clearErrorMessage: true);
   }
 
+  /// Membuat pesanan baru di backend (`POST /api/v1/orders`).
+  /// Dilindungi guard `isSubmitting` agar tombol berulang tidak membuat pesanan ganda.
   Future<void> proceedToPaymentStep() async {
+    if (state.isSubmitting) return;
+
     if (state.items.isEmpty) {
       state = state.copyWith(
         errorMessage: 'Tidak ada e-book yang dipilih untuk di-checkout.',
@@ -135,9 +144,10 @@ class CheckoutNotifier extends StateNotifier<CheckoutState> {
     );
 
     try {
-      final ebookIds = state.items.map((e) => e.id).toList();
+      final ebookIds = state.items.map((e) => e.id).toSet().toList();
       final order = await repository.createOrder(ebookIds);
 
+      if (!mounted) return;
       state = state.copyWith(
         currentOrder: order,
         currentStep: CheckoutStep.payment,
@@ -149,12 +159,14 @@ class CheckoutNotifier extends StateNotifier<CheckoutState> {
         startPollingOrderStatus();
       }
     } on CheckoutFailure catch (f) {
+      if (!mounted) return;
       state = state.copyWith(
         status: CheckoutStatus.error,
         errorMessage: f.message,
         isSubmitting: false,
       );
     } catch (e) {
+      if (!mounted) return;
       state = state.copyWith(
         status: CheckoutStatus.error,
         errorMessage: 'Gagal membuat pesanan: $e',
@@ -163,6 +175,8 @@ class CheckoutNotifier extends StateNotifier<CheckoutState> {
     }
   }
 
+  /// Memeriksa status verifikasi pembayaran ke backend (`GET /api/v1/orders/:id`).
+  /// Klien tidak pernah menentukan status lunas secara lokal.
   Future<void> confirmPayment() async {
     if (state.isSubmitting) return;
 
@@ -179,22 +193,12 @@ class CheckoutNotifier extends StateNotifier<CheckoutState> {
     );
 
     try {
-      // In simulation mode, immediately simulate payment or move to Step 3
-      if (state.isMock) {
-        final paidOrder = await repository.simulatePaymentSuccess(order.id);
-        stopPollingOrderStatus();
-        state = state.copyWith(
-          currentOrder: paidOrder,
-          currentStep: CheckoutStep.completed,
-          status: CheckoutStatus.completed,
-          isSubmitting: false,
-        );
-        return;
-      }
-
-      // In live remote mode, payment is pending gateway webhook confirmation
       final latestOrder = await repository.getOrderById(order.id);
-      if (latestOrder.isPaid) {
+      if (!mounted) return;
+      if (latestOrder.isPaid ||
+          latestOrder.status == OrderStatusEnum.failed ||
+          latestOrder.status == OrderStatusEnum.expired ||
+          latestOrder.status == OrderStatusEnum.cancelled) {
         stopPollingOrderStatus();
         state = state.copyWith(
           currentOrder: latestOrder,
@@ -203,25 +207,33 @@ class CheckoutNotifier extends StateNotifier<CheckoutState> {
           isSubmitting: false,
         );
       } else {
-        state = state.copyWith(currentOrder: latestOrder, isSubmitting: false);
+        state = state.copyWith(
+          currentOrder: latestOrder,
+          currentStep: CheckoutStep.completed,
+          status: CheckoutStatus.orderCreated,
+          isSubmitting: false,
+        );
         startPollingOrderStatus();
       }
     } on CheckoutFailure catch (f) {
+      if (!mounted) return;
       state = state.copyWith(
         status: CheckoutStatus.error,
         errorMessage: f.message,
         isSubmitting: false,
       );
     } catch (e) {
+      if (!mounted) return;
       state = state.copyWith(
         status: CheckoutStatus.error,
-        errorMessage: 'Gagal memproses pembayaran: $e',
+        errorMessage: 'Gagal memeriksa status pembayaran: $e',
         isSubmitting: false,
       );
     }
   }
 
   Future<void> refreshOrderStatus() async {
+    if (state.isSubmitting) return;
     final order = state.currentOrder;
     if (order == null) return;
 
@@ -229,7 +241,11 @@ class CheckoutNotifier extends StateNotifier<CheckoutState> {
 
     try {
       final updated = await repository.getOrderById(order.id);
-      if (updated.isPaid) {
+      if (!mounted) return;
+      if (updated.isPaid ||
+          updated.status == OrderStatusEnum.failed ||
+          updated.status == OrderStatusEnum.expired ||
+          updated.status == OrderStatusEnum.cancelled) {
         stopPollingOrderStatus();
         state = state.copyWith(
           currentOrder: updated,
@@ -241,8 +257,10 @@ class CheckoutNotifier extends StateNotifier<CheckoutState> {
         state = state.copyWith(currentOrder: updated, isSubmitting: false);
       }
     } on CheckoutFailure catch (f) {
+      if (!mounted) return;
       state = state.copyWith(errorMessage: f.message, isSubmitting: false);
     } catch (e) {
+      if (!mounted) return;
       state = state.copyWith(
         errorMessage: 'Gagal memeriksa status pesanan: $e',
         isSubmitting: false,
@@ -250,25 +268,37 @@ class CheckoutNotifier extends StateNotifier<CheckoutState> {
     }
   }
 
-  Future<void> simulatePaymentVerification() async {
+  /// Membatalkan pesanan yang masih berstatus `PENDING` ke backend (`POST /api/v1/orders/:id/cancel`).
+  Future<bool> cancelCurrentOrder() async {
+    if (state.isSubmitting) return false;
     final order = state.currentOrder;
-    if (order == null) return;
+    if (order == null || !order.isPending) return false;
 
-    state = state.copyWith(isSubmitting: true);
+    state = state.copyWith(isSubmitting: true, clearErrorMessage: true);
+
     try {
-      final paid = await repository.simulatePaymentSuccess(order.id);
+      final cancelled = await repository.cancelOrder(order.id);
+      if (!mounted) return false;
       stopPollingOrderStatus();
       state = state.copyWith(
-        currentOrder: paid,
+        currentOrder: cancelled,
         currentStep: CheckoutStep.completed,
         status: CheckoutStatus.completed,
         isSubmitting: false,
+        clearErrorMessage: true,
       );
+      return true;
+    } on CheckoutFailure catch (f) {
+      if (!mounted) return false;
+      state = state.copyWith(errorMessage: f.message, isSubmitting: false);
+      return false;
     } catch (e) {
+      if (!mounted) return false;
       state = state.copyWith(
-        errorMessage: 'Gagal simulasi verifikasi: $e',
+        errorMessage: 'Gagal membatalkan pesanan: $e',
         isSubmitting: false,
       );
+      return false;
     }
   }
 }
@@ -276,9 +306,6 @@ class CheckoutNotifier extends StateNotifier<CheckoutState> {
 final checkoutProvider = StateNotifierProvider<CheckoutNotifier, CheckoutState>(
   (ref) {
     final repository = ref.watch(checkoutRepositoryProvider);
-    return CheckoutNotifier(
-      repository: repository,
-      isMock: !ApiConfig.useRemoteCatalog,
-    );
+    return CheckoutNotifier(repository: repository);
   },
 );

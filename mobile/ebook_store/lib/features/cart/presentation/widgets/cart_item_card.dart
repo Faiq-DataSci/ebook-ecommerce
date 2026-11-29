@@ -123,54 +123,23 @@ class CartItemCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                // SAW Rank & Category Badges
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  children: <Widget>[
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: item.isTopSawRank
-                            ? AppColors.nbYellow
-                            : AppColors.nbLavender,
-                        border: Border.all(
-                          color: AppColors.nbBlack,
-                          width: AppTheme.borderDefault,
-                        ),
-                      ),
-                      child: Text(
-                        item.sawRankLabel,
-                        style: AppTheme.dataMono(
-                          AppColors.nbBlack,
-                          fontSize: 10.5,
-                        ),
-                      ),
+                // Category Badge
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceContainer,
+                    border: Border.all(
+                      color: AppColors.nbBlack,
+                      width: AppTheme.borderDefault,
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceContainer,
-                        border: Border.all(
-                          color: AppColors.nbBlack,
-                          width: AppTheme.borderDefault,
-                        ),
-                      ),
-                      child: Text(
-                        item.category.toUpperCase(),
-                        style: AppTheme.labelSm(
-                          AppColors.nbBlack,
-                          fontSize: 10.5,
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
+                  child: Text(
+                    item.category.toUpperCase(),
+                    style: AppTheme.labelSm(AppColors.nbBlack, fontSize: 10.5),
+                  ),
                 ),
                 const SizedBox(height: 6),
 

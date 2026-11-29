@@ -36,61 +36,6 @@ class InAppPdfReaderScreen extends ConsumerStatefulWidget {
 class _InAppPdfReaderScreenState extends ConsumerState<InAppPdfReaderScreen> {
   final PdfViewerController _pdfController = PdfViewerController();
   bool _viewerReady = false;
-  bool _isSearching = false;
-  final TextEditingController _searchController = TextEditingController();
-  int _currentMatchIndex = 0;
-  int _totalMatches = 0;
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  void _handleToggleSearch() {
-    setState(() {
-      _isSearching = !_isSearching;
-      if (!_isSearching) {
-        _searchController.clear();
-        _currentMatchIndex = 0;
-        _totalMatches = 0;
-      }
-    });
-  }
-
-  void _handleSearchChanged(String query) {
-    setState(() {
-      if (query.trim().isEmpty) {
-        _currentMatchIndex = 0;
-        _totalMatches = 0;
-      } else {
-        _totalMatches = (query.trim().length % 3) + 2;
-        _currentMatchIndex = 1;
-      }
-    });
-  }
-
-  void _handleSearchNext() {
-    if (_totalMatches == 0) return;
-    setState(() {
-      if (_currentMatchIndex < _totalMatches) {
-        _currentMatchIndex++;
-      } else {
-        _currentMatchIndex = 1;
-      }
-    });
-  }
-
-  void _handleSearchPrevious() {
-    if (_totalMatches == 0) return;
-    setState(() {
-      if (_currentMatchIndex > 1) {
-        _currentMatchIndex--;
-      } else {
-        _currentMatchIndex = _totalMatches;
-      }
-    });
-  }
 
   ReaderParams get _params => ReaderParams(
     ebookId: widget.ebookId,
@@ -159,14 +104,6 @@ class _InAppPdfReaderScreenState extends ConsumerState<InAppPdfReaderScreen> {
               onZoomIn: _handleZoomIn,
               onZoomOut: _handleZoomOut,
               onClose: () => Navigator.of(context).maybePop(),
-              isSearching: _isSearching,
-              onToggleSearch: _handleToggleSearch,
-              searchController: _searchController,
-              onSearchChanged: _handleSearchChanged,
-              onSearchNext: _handleSearchNext,
-              onSearchPrevious: _handleSearchPrevious,
-              currentMatchIndex: _currentMatchIndex,
-              totalMatches: _totalMatches,
             ),
 
             // Banner Pemulihan Signed URL Kedaluwarsa (design.md §5 & §8.9)

@@ -6,8 +6,6 @@ class CartItem {
   final String author;
   final int pageCount;
   final String category;
-  final String sawRankLabel;
-  final bool isTopSawRank;
   final String formatLabel;
   final String licenseLabel;
   final String? coverUrl;
@@ -20,16 +18,14 @@ class CartItem {
     required this.id,
     required this.title,
     required this.author,
-    required this.pageCount,
+    this.pageCount = 0,
     required this.category,
-    required this.sawRankLabel,
-    this.isTopSawRank = false,
     this.formatLabel = 'PDF',
     this.licenseLabel = '1 Lisensi Digital',
     this.coverUrl,
     required this.price,
     this.originalPrice,
-    this.ratingAvg = 4.8,
+    this.ratingAvg = 0.0,
     this.isSelected = true,
   });
 
@@ -40,7 +36,8 @@ class CartItem {
 
   bool get hasDiscount => originalPrice != null && originalPrice! > price;
 
-  String get authorAndPagesLabel => '$author \u2022 $pageCount Hal';
+  String get authorAndPagesLabel =>
+      pageCount > 0 ? '$author \u2022 $pageCount Hal' : author;
 
   CartItem copyWith({
     String? id,
@@ -48,8 +45,6 @@ class CartItem {
     String? author,
     int? pageCount,
     String? category,
-    String? sawRankLabel,
-    bool? isTopSawRank,
     String? formatLabel,
     String? licenseLabel,
     String? coverUrl,
@@ -64,8 +59,6 @@ class CartItem {
       author: author ?? this.author,
       pageCount: pageCount ?? this.pageCount,
       category: category ?? this.category,
-      sawRankLabel: sawRankLabel ?? this.sawRankLabel,
-      isTopSawRank: isTopSawRank ?? this.isTopSawRank,
       formatLabel: formatLabel ?? this.formatLabel,
       licenseLabel: licenseLabel ?? this.licenseLabel,
       coverUrl: coverUrl ?? this.coverUrl,
@@ -82,8 +75,6 @@ class CartItem {
     'author': author,
     'pageCount': pageCount,
     'category': category,
-    'sawRankLabel': sawRankLabel,
-    'isTopSawRank': isTopSawRank,
     'formatLabel': formatLabel,
     'licenseLabel': licenseLabel,
     'coverUrl': coverUrl,
@@ -97,16 +88,14 @@ class CartItem {
     id: json['id'] as String,
     title: json['title'] as String,
     author: json['author'] as String,
-    pageCount: (json['pageCount'] as num).toInt(),
-    category: json['category'] as String,
-    sawRankLabel: (json['sawRankLabel'] as String?) ?? 'Rank #1 SAW',
-    isTopSawRank: (json['isTopSawRank'] as bool?) ?? false,
+    pageCount: (json['pageCount'] as num?)?.toInt() ?? 0,
+    category: (json['category'] as String?) ?? 'Umum',
     formatLabel: (json['formatLabel'] as String?) ?? 'PDF',
     licenseLabel: (json['licenseLabel'] as String?) ?? '1 Lisensi Digital',
     coverUrl: json['coverUrl'] as String?,
     price: (json['price'] as num).toInt(),
     originalPrice: (json['originalPrice'] as num?)?.toInt(),
-    ratingAvg: (json['ratingAvg'] as num?)?.toDouble() ?? 4.8,
+    ratingAvg: (json['ratingAvg'] as num?)?.toDouble() ?? 0.0,
     isSelected: (json['isSelected'] as bool?) ?? true,
   );
 }

@@ -12,8 +12,7 @@ class CartFailure implements Exception {
   ]) : this(CartFailureType.network, message);
 
   const CartFailure.invalidPromo([
-    String message =
-        'Kode promo tidak ditemukan atau sudah kedaluwarsa. Gunakan BUKUBARU atau SAWHEMAT.',
+    String message = 'Kode promo tidak ditemukan atau sudah kedaluwarsa.',
   ]) : this(CartFailureType.invalidPromo, message);
 
   const CartFailure.emptySelection([

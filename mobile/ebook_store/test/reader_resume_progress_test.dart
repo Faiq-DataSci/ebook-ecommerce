@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ebook_store/core/network/dio_client.dart';
-import 'package:ebook_store/features/library/data/datasources/library_mock_datasource.dart';
 import 'package:ebook_store/features/library/data/datasources/reader_local_datasource.dart';
 import 'package:ebook_store/features/library/data/repositories/library_repository_impl.dart';
 import 'package:ebook_store/features/library/domain/usecases/get_signed_access_url_usecase.dart';
@@ -11,6 +10,7 @@ import 'package:ebook_store/features/library/presentation/pages/in_app_pdf_reade
 import 'package:ebook_store/features/library/presentation/providers/library_provider.dart';
 import 'package:ebook_store/features/library/presentation/providers/reader_provider.dart';
 import 'package:ebook_store/features/library/presentation/widgets/pdf_document_view.dart';
+import 'helpers/test_fakes.dart';
 
 class FakeReaderLocalDataSource implements ReaderLocalDataSource {
   final Map<String, int> store = {};
@@ -41,7 +41,7 @@ void main() {
         final fakeLocal = FakeReaderLocalDataSource();
         fakeLocal.store[testEbookId] = 14;
 
-        final ds = LibraryMockDataSource();
+        final ds = TestLibraryRemoteDataSource();
         final repo = LibraryRepositoryImpl(remoteDataSource: ds);
         final useCase = GetSignedAccessUrlUseCase(repo);
 
@@ -81,14 +81,13 @@ void main() {
         final fakeLocal = FakeReaderLocalDataSource();
         fakeLocal.store[testEbookId] = 22;
 
-        final ds = LibraryMockDataSource();
+        final ds = TestLibraryRemoteDataSource();
         final repo = LibraryRepositoryImpl(remoteDataSource: ds);
         final useCase = GetSignedAccessUrlUseCase(repo);
 
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
-              libraryMockDataSourceProvider.overrideWithValue(ds),
               libraryRemoteDataSourceProvider.overrideWithValue(ds),
               libraryRepositoryProvider.overrideWithValue(repo),
               getSignedAccessUrlUseCaseProvider.overrideWithValue(useCase),
@@ -138,14 +137,13 @@ void main() {
         final fakeLocal = FakeReaderLocalDataSource();
         fakeLocal.store[testEbookId] = 17;
 
-        final ds = LibraryMockDataSource();
+        final ds = TestLibraryRemoteDataSource();
         final repo = LibraryRepositoryImpl(remoteDataSource: ds);
         final useCase = GetSignedAccessUrlUseCase(repo);
 
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
-              libraryMockDataSourceProvider.overrideWithValue(ds),
               libraryRemoteDataSourceProvider.overrideWithValue(ds),
               libraryRepositoryProvider.overrideWithValue(repo),
               getSignedAccessUrlUseCaseProvider.overrideWithValue(useCase),

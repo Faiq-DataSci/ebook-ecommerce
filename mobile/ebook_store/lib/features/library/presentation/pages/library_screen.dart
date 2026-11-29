@@ -295,28 +295,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         key: const Key('library_books_list_view'),
         padding: const EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 24.0),
         children: [
-          // Banner Simulasi (Aturan Integritas design.md §17)
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 10.0,
-              vertical: 6.0,
-            ),
-            margin: const EdgeInsets.only(bottom: 12.0),
-            decoration: BoxDecoration(
-              color: AppColors.nbPaper,
-              border: Border.all(color: AppColors.nbBlack, width: 1.5),
-            ),
-            child: const Text(
-              '[ DATA SIMULASI ] KOLEKSI PUSTAKA PRIBADI // BUCKET PRIVAT',
-              style: TextStyle(
-                fontFamily: AppTheme.fontMono,
-                fontSize: 9.5,
-                fontWeight: FontWeight.w700,
-                color: AppColors.nbTextMuted,
-              ),
-            ),
-          ),
-
           // Header Rak Koleksi Buku Digital (Ditampilkan pada mode embed navigasi utama)
           if (widget.isEmbedded) ...[
             Container(

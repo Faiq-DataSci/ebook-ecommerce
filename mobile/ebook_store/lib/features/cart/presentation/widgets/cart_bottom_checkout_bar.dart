@@ -5,20 +5,14 @@ import '../../../../theme/app_theme.dart';
 class CartBottomCheckoutBar extends StatelessWidget {
   final int selectedCount;
   final String formattedTotalPayable;
-  final int appliedDiscount;
-  final String formattedDiscount;
   final VoidCallback onCheckoutTap;
 
   const CartBottomCheckoutBar({
     super.key,
     required this.selectedCount,
     required this.formattedTotalPayable,
-    required this.appliedDiscount,
-    required this.formattedDiscount,
     required this.onCheckoutTap,
   });
-
-  static const Color _stitchErrorColor = Color(0xFFBA1A1A);
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +44,7 @@ class CartBottomCheckoutBar extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
-                    'TOTAL BAYAR',
+                    'TOTAL ESTIMASI',
                     style: AppTheme.labelSm(
                       AppColors.nbTextMuted,
                       fontSize: 11.5,
@@ -62,14 +56,6 @@ class CartBottomCheckoutBar extends StatelessWidget {
                     key: const Key('cart_bottom_total_payable'),
                     style: AppTheme.dataMono(AppColors.nbBlack, fontSize: 18),
                   ),
-                  if (appliedDiscount > 0) ...<Widget>[
-                    const SizedBox(height: 2),
-                    Text(
-                      'Hemat $formattedDiscount',
-                      key: const Key('cart_bottom_savings_label'),
-                      style: AppTheme.dataMono(_stitchErrorColor, fontSize: 11),
-                    ),
-                  ],
                 ],
               ),
             ),

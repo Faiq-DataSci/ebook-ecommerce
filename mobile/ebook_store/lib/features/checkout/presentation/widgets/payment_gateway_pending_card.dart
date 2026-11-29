@@ -3,22 +3,23 @@ import 'package:flutter/services.dart';
 import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
 import '../../domain/entities/order_entity.dart';
+import 'nb_checkout_button.dart';
 import 'order_status_badge.dart';
 
+/// Kartu status menunggu verifikasi webhook payment gateway (Zona C)
+/// sesuai `design.md` §5.9 & §8.7.
 class PaymentGatewayPendingCard extends StatelessWidget {
   final OrderEntity order;
   final bool isCheckingStatus;
   final VoidCallback onCheckStatus;
-  final VoidCallback? onSimulatePay;
-  final bool isMock;
+  final VoidCallback? onCancelOrder;
 
   const PaymentGatewayPendingCard({
     super.key,
     required this.order,
     required this.isCheckingStatus,
     required this.onCheckStatus,
-    this.onSimulatePay,
-    this.isMock = true,
+    this.onCancelOrder,
   });
 
   @override
@@ -26,23 +27,17 @@ class PaymentGatewayPendingCard extends StatelessWidget {
     final payment = order.latestPayment;
     final hasQrisString =
         payment?.qrString != null && payment!.qrString!.trim().isNotEmpty;
-    final isQris = (payment?.isQris ?? false) || !isMock;
     final providerLabel = (payment?.provider ?? 'xendit').toUpperCase();
-    final paymentMethod = isQris
+    final paymentMethod = (payment?.isQris ?? false)
         ? 'QRIS Dinamis ($providerLabel)'
-        : (payment?.paymentMethod ?? 'QRIS Dinamis (XENDIT)');
-    final externalRef = payment?.externalRef ?? 'PAY-${order.orderNumber}';
-    final vaNumber = hasQrisString
-        ? payment.qrString!
-        : '88012${order.orderNumber.replaceAll(RegExp(r'[^0-9]'), '')}'
-              .padRight(16, '0');
+        : (payment?.paymentMethod ?? 'Payment Gateway ($providerLabel)');
+    final externalRef = payment?.externalRef ?? order.orderNumber;
     final qrImageUrl = hasQrisString
         ? 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=${Uri.encodeComponent(payment.qrString!)}'
         : null;
 
     return Container(
       key: const Key('payment_gateway_pending_card'),
-      padding: const EdgeInsets.all(16),
       decoration: AppTheme.brutalBox(
         color: AppColors.nbWhite,
         borderColor: AppColors.nbBlack,
@@ -52,352 +47,398 @@ class PaymentGatewayPendingCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: <Widget>[
-              const Flexible(
-                child: OrderStatusBadge(orderStatus: OrderStatusEnum.pending),
-              ),
-              if (isMock) ...[
-                const SizedBox(width: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  decoration: AppTheme.brutalBox(
-                    color: AppColors.nbOrange,
-                    borderColor: AppColors.nbBlack,
-                    borderWidth: AppTheme.borderThin,
-                    shadowOffset: 1,
-                  ),
-                  child: Text(
-                    'DATA SIMULASI',
-                    style: AppTheme.dataMono(AppColors.nbBlack, fontSize: 10),
-                  ),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Menunggu Verifikasi Pembayaran',
-            style: AppTheme.headlineSmMobile(AppColors.nbBlack),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Selesaikan pembayaran sebelum batas waktu berakhir. Sistem backend akan memverifikasi otomatis melalui webhook payment gateway.',
-            style: AppTheme.bodySm(AppColors.nbTextMuted, fontSize: 12),
-          ),
-          const SizedBox(height: 12),
-
-          // Box Informasi VA / Tagihan
+          // Header strip status tertunda (`nb-orange`)
           Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.nbPaper,
-              border: Border.all(
-                color: AppColors.nbBlack,
-                width: AppTheme.borderThin,
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: const BoxDecoration(
+              color: AppColors.nbOrange,
+              border: Border(
+                bottom: BorderSide(
+                  color: AppColors.nbBlack,
+                  width: AppTheme.borderDefault,
+                ),
               ),
             ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    order.orderNumber,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.dataMono(AppColors.nbBlack, fontSize: 13),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const OrderStatusBadge(orderStatus: OrderStatusEnum.pending),
+              ],
+            ),
+          ),
+
+          Padding(
+            padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  'KANAL: $paymentMethod',
-                  style: AppTheme.dataMono(AppColors.nbTextMuted, fontSize: 11),
+                  'Menunggu Verifikasi Pembayaran',
+                  style: AppTheme.headlineSmMobile(AppColors.nbBlack),
                 ),
-                if (qrImageUrl != null) ...[
-                  const SizedBox(height: 10),
-                  Center(
-                    child: Container(
-                      key: const Key('pending_qris_image_box'),
-                      padding: const EdgeInsets.all(8),
-                      decoration: AppTheme.brutalBox(
-                        color: AppColors.nbWhite,
-                        borderColor: AppColors.nbBlack,
-                        borderWidth: AppTheme.borderDefault,
-                        shadowOffset: 2,
-                      ),
-                      child: Image.network(
-                        qrImageUrl,
-                        width: 180,
-                        height: 180,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => SizedBox(
-                          width: 180,
-                          height: 180,
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: <Widget>[
-                              const Icon(
-                                Icons.qr_code_2,
-                                size: 64,
-                                color: AppColors.nbBlack,
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                'QRIS AKTIF',
-                                style: AppTheme.dataMono(
-                                  AppColors.nbBlack,
-                                  fontSize: 11,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+                const SizedBox(height: 6),
+                Text(
+                  'Selesaikan pembayaran sebelum batas waktu berakhir. Sistem backend akan memverifikasi otomatis melalui webhook payment gateway.',
+                  style: AppTheme.bodySm(AppColors.nbTextMuted, fontSize: 13),
+                ),
+                const SizedBox(height: 16),
+
+                // Box Informasi Pembayaran dari Backend
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppColors.nbPaper,
+                    border: Border.all(
+                      color: AppColors.nbBlack,
+                      width: AppTheme.borderDefault,
                     ),
                   ),
-                  const SizedBox(height: 8),
-                ],
-                const SizedBox(height: 6),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: <Widget>[
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            hasQrisString
-                                ? 'STRING QRIS DINAMIS'
-                                : 'NOMOR VIRTUAL ACCOUNT',
-                            style: AppTheme.labelSm(
-                              AppColors.nbTextMuted,
-                              fontSize: 10,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          SelectableText(
-                            vaNumber,
-                            key: const Key('pending_va_number_text'),
-                            maxLines: hasQrisString ? 2 : 1,
-                            style: AppTheme.dataMono(
-                              AppColors.nbBlack,
-                              fontSize: hasQrisString ? 11 : 14,
-                            ),
-                          ),
-                        ],
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        'KANAL: $paymentMethod',
+                        style: AppTheme.dataMono(
+                          AppColors.nbTextMuted,
+                          fontSize: 11.5,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    InkWell(
-                      key: const Key('copy_va_number_button'),
-                      onTap: () {
-                        Clipboard.setData(ClipboardData(text: vaNumber));
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            backgroundColor: AppColors.nbYellow,
-                            content: Text(
-                              hasQrisString
-                                  ? 'String QRIS berhasil disalin!'
-                                  : 'Nomor Virtual Account disalin!',
-                              style: AppTheme.labelSm(AppColors.nbBlack),
+                      if (qrImageUrl != null) ...[
+                        const SizedBox(height: 14),
+                        Center(
+                          child: Container(
+                            key: const Key('pending_qris_image_box'),
+                            padding: const EdgeInsets.all(10),
+                            decoration: AppTheme.brutalBox(
+                              color: AppColors.nbWhite,
+                              borderColor: AppColors.nbBlack,
+                              borderWidth: AppTheme.borderDefault,
+                              shadowOffset: 3,
+                            ),
+                            child: Image.network(
+                              qrImageUrl,
+                              width: 190,
+                              height: 190,
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, _, _) => SizedBox(
+                                width: 190,
+                                height: 190,
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: <Widget>[
+                                    const Icon(
+                                      Icons.qr_code_2,
+                                      size: 64,
+                                      color: AppColors.nbBlack,
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      'QRIS AKTIF',
+                                      style: AppTheme.dataMono(
+                                        AppColors.nbBlack,
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
-                        );
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
                         ),
-                        decoration: AppTheme.brutalBox(
-                          color: AppColors.nbWhite,
-                          borderColor: AppColors.nbBlack,
-                          borderWidth: AppTheme.borderThin,
-                          shadowOffset: 1,
-                        ),
-                        child: Row(
+                        const SizedBox(height: 14),
+                      ],
+                      if (hasQrisString) ...[
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: <Widget>[
-                            const Icon(
-                              Icons.copy,
-                              size: 12,
-                              color: AppColors.nbBlack,
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Text(
+                                    'STRING QRIS DINAMIS',
+                                    style: AppTheme.labelSm(
+                                      AppColors.nbTextMuted,
+                                      fontSize: 10,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  SelectableText(
+                                    payment.qrString!,
+                                    key: const Key('pending_va_number_text'),
+                                    maxLines: 2,
+                                    style: AppTheme.dataMono(
+                                      AppColors.nbBlack,
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                            const SizedBox(width: 4),
-                            Text(
-                              'SALIN',
-                              style: AppTheme.dataMono(
-                                AppColors.nbBlack,
-                                fontSize: 11,
+                            const SizedBox(width: 10),
+                            NbCheckoutButton(
+                              key: const Key('copy_va_number_button'),
+                              color: AppColors.nbWhite,
+                              height: 40,
+                              shadowOffset: 2,
+                              semanticLabel: 'Salin string QRIS',
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                              ),
+                              onPressed: () {
+                                Clipboard.setData(
+                                  ClipboardData(text: payment.qrString!),
+                                );
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    backgroundColor: Colors.transparent,
+                                    elevation: 0,
+                                    content: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 10,
+                                      ),
+                                      decoration: AppTheme.brutalBox(
+                                        color: AppColors.nbYellow,
+                                        borderColor: AppColors.nbBlack,
+                                        borderWidth: AppTheme.borderDefault,
+                                        shadowOffset: 3,
+                                      ),
+                                      child: Row(
+                                        children: <Widget>[
+                                          const Icon(
+                                            Icons.check,
+                                            size: 18,
+                                            color: AppColors.nbBlack,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              'String QRIS berhasil disalin!',
+                                              style: AppTheme.labelSm(
+                                                AppColors.nbBlack,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  const Icon(
+                                    Icons.copy,
+                                    size: 14,
+                                    color: AppColors.nbBlack,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'SALIN',
+                                    style: AppTheme.dataMono(
+                                      AppColors.nbBlack,
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
                         ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                const Divider(color: AppColors.nbBlack, thickness: 1),
-                const SizedBox(height: 6),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: <Widget>[
-                    Text(
-                      'TOTAL TAGIHAN:',
-                      style: AppTheme.labelSm(AppColors.nbBlack, fontSize: 11),
-                    ),
-                    Text(
-                      order.formattedTotalAmount,
-                      key: const Key('pending_total_amount_text'),
-                      style: AppTheme.dataMono(AppColors.nbBlack, fontSize: 14),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: <Widget>[
-                    Text(
-                      'REF PEMBAYARAN:',
-                      style: AppTheme.bodySm(
-                        AppColors.nbTextMuted,
-                        fontSize: 10,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        externalRef,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.dataMono(
-                          AppColors.nbTextMuted,
-                          fontSize: 10,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // P1.3 Indikator Auto-Polling Status Pembayaran
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: AppColors.nbPaper,
-              border: Border.all(
-                color: AppColors.nbBlack,
-                width: AppTheme.borderThin,
-              ),
-            ),
-            child: Row(
-              children: <Widget>[
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: const BoxDecoration(
-                    color: AppColors.nbGreen,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Auto-polling aktif: memantau konfirmasi pelunasan...',
-                    style: AppTheme.dataMono(AppColors.nbBlack, fontSize: 10.5),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          // Tombol Cek Status Pembayaran (Manual Refresh)
-          InkWell(
-            key: const Key('check_payment_status_button'),
-            onTap: isCheckingStatus ? null : onCheckStatus,
-            child: Container(
-              height: 48,
-              alignment: Alignment.center,
-              decoration: AppTheme.brutalBox(
-                color: isCheckingStatus
-                    ? AppColors.nbMuted
-                    : AppColors.nbYellow,
-                borderColor: AppColors.nbBlack,
-                borderWidth: AppTheme.borderDefault,
-                shadowOffset: isCheckingStatus ? 0 : 3,
-              ),
-              child: isCheckingStatus
-                  ? Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: <Widget>[
-                        const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: AppColors.nbBlack,
+                      ],
+                      const SizedBox(height: 12),
+                      Container(height: 2, color: AppColors.nbBlack),
+                      const SizedBox(height: 10),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: <Widget>[
+                          Text(
+                            'TOTAL TAGIHAN',
+                            style: AppTheme.labelSm(
+                              AppColors.nbBlack,
+                              fontSize: 12,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'MEMERIKSA STATUS KE SERVER...',
-                          style: AppTheme.labelSm(AppColors.nbBlack),
-                        ),
-                      ],
-                    )
-                  : Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: <Widget>[
-                        const Icon(
-                          Icons.refresh,
-                          size: 16,
-                          color: AppColors.nbBlack,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          'CEK STATUS PEMBAYARAN',
-                          style: AppTheme.labelMd(AppColors.nbBlack),
-                        ),
-                      ],
-                    ),
-            ),
-          ),
-
-          // Mode simulasi bayar langsung
-          if (isMock && onSimulatePay != null) ...[
-            const SizedBox(height: 10),
-            InkWell(
-              key: const Key('simulate_pay_button'),
-              onTap: onSimulatePay,
-              child: Container(
-                height: 44,
-                alignment: Alignment.center,
-                decoration: AppTheme.brutalBox(
-                  color: AppColors.nbGreen,
-                  borderColor: AppColors.nbBlack,
-                  borderWidth: AppTheme.borderDefault,
-                  shadowOffset: 2,
-                ),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: <Widget>[
-                      const Icon(
-                        Icons.check_circle_outline,
-                        size: 16,
-                        color: AppColors.nbBlack,
+                          Text(
+                            order.formattedTotalAmount,
+                            key: const Key('pending_total_amount_text'),
+                            style: AppTheme.dataMono(
+                              AppColors.nbBlack,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 6),
-                      Text(
-                        'BAYAR SEKARANG (SIMULASI)',
-                        style: AppTheme.labelMd(AppColors.nbBlack),
+                      const SizedBox(height: 6),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: <Widget>[
+                          Text(
+                            'REF PEMBAYARAN',
+                            style: AppTheme.bodySm(
+                              AppColors.nbTextMuted,
+                              fontSize: 11,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              externalRef,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTheme.dataMono(
+                                AppColors.nbTextMuted,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
                 ),
-              ),
+                const SizedBox(height: 14),
+
+                // Indikator Auto-Polling Status Pembayaran
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.nbPaper,
+                    border: Border.all(
+                      color: AppColors.nbBlack,
+                      width: AppTheme.borderDefault,
+                    ),
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: AppColors.nbGreen,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: AppColors.nbBlack,
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Auto-polling aktif: memantau konfirmasi pelunasan...',
+                          style: AppTheme.dataMono(
+                            AppColors.nbBlack,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // Tombol Cek Status Pembayaran (Manual Refresh)
+                NbCheckoutButton(
+                  key: const Key('check_payment_status_button'),
+                  color: AppColors.nbYellow,
+                  height: 50,
+                  shadowOffset: 4,
+                  semanticLabel: 'Cek status pembayaran ke server',
+                  onPressed: isCheckingStatus ? null : onCheckStatus,
+                  child: isCheckingStatus
+                      ? Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: <Widget>[
+                            const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppColors.nbBlack,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                'MEMERIKSA STATUS KE SERVER...',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTheme.labelSm(AppColors.nbBlack),
+                              ),
+                            ),
+                          ],
+                        )
+                      : Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: <Widget>[
+                            const Icon(
+                              Icons.refresh,
+                              size: 18,
+                              color: AppColors.nbBlack,
+                            ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                'CEK STATUS PEMBAYARAN',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTheme.labelMd(AppColors.nbBlack),
+                              ),
+                            ),
+                          ],
+                        ),
+                ),
+                if (onCancelOrder != null) ...[
+                  const SizedBox(height: 10),
+                  NbCheckoutButton(
+                    key: const Key('cancel_pending_order_button'),
+                    color: AppColors.nbPink,
+                    height: 48,
+                    shadowOffset: 3,
+                    semanticLabel: 'Batalkan pesanan yang menunggu pembayaran',
+                    onPressed: isCheckingStatus ? null : onCancelOrder,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: <Widget>[
+                        const Icon(
+                          Icons.cancel_outlined,
+                          size: 18,
+                          color: AppColors.nbBlack,
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            'BATALKAN PESANAN',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTheme.labelMd(AppColors.nbBlack),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
             ),
-          ],
+          ),
         ],
       ),
     );

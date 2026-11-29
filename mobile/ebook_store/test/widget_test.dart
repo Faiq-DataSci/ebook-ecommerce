@@ -1,12 +1,15 @@
-import 'package:device_preview/device_preview.dart';
-import 'package:ebook_store/main.dart';
-import 'package:ebook_store/features/home/presentation/providers/home_provider.dart';
 import 'package:ebook_store/features/home/presentation/pages/home_screen.dart';
+import 'package:ebook_store/features/recommendations/presentation/pages/best_recommendations_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'helpers/test_fakes.dart';
 
-Future<void> _pumpAtViewport(WidgetTester tester, Size size) async {
+Future<void> _pumpHome(
+  WidgetTester tester, {
+  Size size = const Size(390, 884),
+  List<Override>? overrides,
+}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(() {
@@ -14,54 +17,40 @@ Future<void> _pumpAtViewport(WidgetTester tester, Size size) async {
     tester.view.resetDevicePixelRatio();
   });
 
-  await tester.pumpWidget(const MyApp(initialScreen: HomeScreen()));
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: overrides ?? buildTestProviderOverrides(),
+      child: const MaterialApp(home: HomeScreen()),
+    ),
+  );
   await tester.pumpAndSettle();
 }
 
 void main() {
-  group('Beranda Mobile (Neubrutalism) - Stitch Fidelity & Responsive Tests', () {
+  group('Beranda Mobile (Neubrutalism) - Backend-Driven & Responsive Tests', () {
     testWidgets(
-      'Renders all Google Stitch sections without overflow at 390x884 reference viewport',
+      'Renders Rekomendasi E-Book Terbaik without SPK SAW, Tingkat Kecocokan, or Skor at 390x884',
       (WidgetTester tester) async {
-        await _pumpAtViewport(tester, const Size(390, 884));
+        await _pumpHome(tester);
 
-        // Header & Greeting
         expect(find.text('BUKUKITA'), findsOneWidget);
-        expect(find.byKey(const Key('cart_badge_text')), findsOneWidget);
-        expect(find.text('2'), findsOneWidget);
-        expect(find.text('Halo, Raditya'), findsOneWidget);
-        expect(find.text('Mau baca apa hari ini?'), findsOneWidget);
-        expect(find.text('KURASI PINTAR'), findsNothing);
-
-        // Search Bar
-        expect(
-          find.widgetWithText(TextField, 'Cari judul, penulis, ISBN...'),
-          findsOneWidget,
-        );
-
-        // Hero Banner (Zona A)
-        expect(find.text('ASISTEN BACAAN'), findsOneWidget);
+        expect(find.text('Halo, Pengunjung'), findsOneWidget);
         expect(find.text('Bingung Pilih Buku?'), findsOneWidget);
-        expect(find.text('CARI REKOMENDASI BUKU'), findsOneWidget);
+        expect(find.text('LIHAT REKOMENDASI E-BOOK TERBAIK'), findsOneWidget);
 
-        // Categories (Section 4)
         expect(find.text('KATEGORI PILIHAN'), findsOneWidget);
-        expect(find.text('6 Bidang'), findsOneWidget);
         expect(find.text('Semua'), findsOneWidget);
         expect(find.text('Teknologi & AI'), findsOneWidget);
 
-        // Featured Recommendation #1 Card (Zona B - Customer-friendly SAW output)
-        expect(find.text('Rekomendasi Terbaik Untukmu'), findsOneWidget);
-        expect(find.text('PILIHAN UTAMA'), findsOneWidget);
-        expect(find.text('#1 PILIHAN TERBAIK'), findsOneWidget);
-        expect(find.text('Desain Sistem Modern'), findsOneWidget);
-        expect(find.text('Ahmad Fauzi'), findsOneWidget);
-        expect(find.text('Rp 68.000'), findsOneWidget);
-        expect(find.text('TINGKAT KECOCOKAN'), findsOneWidget);
-        expect(find.text('94% COCOK'), findsOneWidget);
-        expect(find.text('Lihat Detail Buku'), findsOneWidget);
+        expect(find.text('Rekomendasi E-Book Terbaik'), findsOneWidget);
+        expect(find.text('Desain Sistem Modern'), findsWidgets);
 
-        // Scroll down to verify Latest Releases & Flash Sale Bundles
+        // Pastikan tidak ada label SPK SAW, Tingkat Kecocokan, maupun Skor
+        expect(find.textContaining('SPK SAW'), findsNothing);
+        expect(find.textContaining('Tingkat Kecocokan'), findsNothing);
+        expect(find.textContaining('Skor'), findsNothing);
+        expect(find.textContaining('COCOK'), findsNothing);
+
         await tester.drag(
           find.byKey(const Key('home_scroll_view')),
           const Offset(0, -600),
@@ -69,33 +58,9 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Rilisan Terbaru'), findsOneWidget);
-        expect(find.text('Lihat Semua'), findsOneWidget);
-        expect(find.text('Algoritma & Struktur Data Praktis'), findsOneWidget);
-        expect(find.text('Budi Santoso'), findsOneWidget);
-        expect(find.text('Rp 55.000'), findsOneWidget);
-        expect(find.text('Psikologi Produk Digital'), findsOneWidget);
-        expect(find.text('Sarah Utami'), findsOneWidget);
-        expect(find.text('Rp 49.000'), findsOneWidget);
+        expect(find.text('FLASH SALE & BUNDEL HEMAT'), findsNothing);
+        expect(find.text('DATA SIMULASI'), findsNothing);
 
-        await tester.drag(
-          find.byKey(const Key('home_scroll_view')),
-          const Offset(0, -600),
-        );
-        await tester.pumpAndSettle();
-
-        expect(find.text('FLASH SALE & BUNDEL HEMAT'), findsOneWidget);
-        expect(find.text('SISA WAKTU: 04:18:22'), findsOneWidget);
-        expect(
-          find.text('Bundel Arsitektur Skala Besar (3 E-Book)'),
-          findsOneWidget,
-        );
-        expect(
-          find.text('AI & Data Engineering Pack (2 E-Book)'),
-          findsOneWidget,
-        );
-        expect(find.text('DATA SIMULASI'), findsOneWidget);
-
-        // Bottom Navigation
         expect(find.text('Beranda'), findsOneWidget);
         expect(find.text('Katalog'), findsOneWidget);
         expect(find.text('Pustaka'), findsOneWidget);
@@ -103,121 +68,63 @@ void main() {
       },
     );
 
-    testWidgets('Renders without overflow on compact 360x800 viewport', (
+    testWidgets('Renders without overflow on compact 360x800 and 412x915', (
       WidgetTester tester,
     ) async {
-      await _pumpAtViewport(tester, const Size(360, 800));
+      await _pumpHome(tester, size: const Size(360, 800));
       expect(find.text('BUKUKITA'), findsOneWidget);
-      expect(find.text('Bingung Pilih Buku?'), findsOneWidget);
+      expect(tester.takeException(), isNull);
 
-      await tester.drag(
-        find.byKey(const Key('home_scroll_view')),
-        const Offset(0, -700),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Rilisan Terbaru'), findsOneWidget);
-
-      await tester.drag(
-        find.byKey(const Key('home_scroll_view')),
-        const Offset(0, -700),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('FLASH SALE & BUNDEL HEMAT'), findsOneWidget);
-    });
-
-    testWidgets('Renders without overflow on large 412x915 viewport', (
-      WidgetTester tester,
-    ) async {
-      await _pumpAtViewport(tester, const Size(412, 915));
+      await _pumpHome(tester, size: const Size(412, 915));
       expect(find.text('BUKUKITA'), findsOneWidget);
-      expect(find.text('Rekomendasi Terbaik Untukmu'), findsOneWidget);
-
-      await tester.drag(
-        find.byKey(const Key('home_scroll_view')),
-        const Offset(0, -700),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('FLASH SALE & BUNDEL HEMAT'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets(
-      'Interactive controls: cart increment, search, recommendation modal, and loading/empty/error states',
+      'Interactive controls: CTA opens BestRecommendationsScreen without SAW/skor/kecocokan, search filters to empty state, and error state retries',
       (WidgetTester tester) async {
-        await _pumpAtViewport(tester, const Size(390, 884));
+        await _pumpHome(tester);
 
-        // 1. Tombol toggle tema ditiadakan (desain terkunci mode Terang Neubrutalism)
-        expect(find.byKey(const Key('theme_toggle_button')), findsNothing);
-
-        // 2. Add to cart increments badge from 2 to 3
-        final addCartBtn = find.byKey(const Key('featured_add_cart_button'));
-        await tester.ensureVisible(addCartBtn);
-        await tester.pumpAndSettle();
-        await tester.tap(addCartBtn);
-        await tester.pumpAndSettle();
-        expect(find.text('3'), findsOneWidget);
-
-        // 3. Open and close Recommendation Modal
-        final sawCtaBtn = find.byKey(const Key('saw_cta_button'));
-        await tester.ensureVisible(sawCtaBtn);
-        await tester.pumpAndSettle();
-        await tester.tap(sawCtaBtn);
-        await tester.pumpAndSettle();
-        expect(find.text('REKOMENDASI TERKURASI'), findsOneWidget);
-        await tester.tap(find.byKey(const Key('close_saw_modal_button')));
+        // 1. Tap HomeBanner CTA -> BestRecommendationsScreen
+        final ctaBtn = find.byKey(const Key('best_recommendations_cta_button'));
+        await tester.ensureVisible(ctaBtn);
+        await tester.tap(ctaBtn);
         await tester.pumpAndSettle();
 
-        // 4. Search filtering into empty state and reset
+        expect(find.byType(BestRecommendationsScreen), findsOneWidget);
+        expect(find.text('REKOMENDASI E-BOOK TERBAIK'), findsOneWidget);
+        expect(find.text('Desain Sistem Modern'), findsOneWidget);
+        expect(find.textContaining('SPK SAW'), findsNothing);
+        expect(find.textContaining('Tingkat Kecocokan'), findsNothing);
+        expect(find.textContaining('Skor'), findsNothing);
+
+        await tester.tap(
+          find.byKey(const Key('best_recommendations_back_button')),
+        );
+        await tester.pumpAndSettle();
+
+        // 2. Search filtering into empty state and reset
         final searchInput = find.byKey(const Key('home_search_input'));
-        await tester.ensureVisible(searchInput);
-        await tester.pumpAndSettle();
         await tester.enterText(searchInput, 'JudulTidakAda999');
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('home_empty_state')), findsOneWidget);
 
-        await tester.tap(find.byKey(const Key('empty_reset_button')));
+        await tester.tap(find.byKey(const Key('home_empty_reset_button')));
         await tester.pumpAndSettle();
-        expect(find.text('Bingung Pilih Buku?'), findsOneWidget);
+        expect(find.text('Rekomendasi E-Book Terbaik'), findsOneWidget);
 
-        // 5. Verify Loading and Error states with Retry via ProviderContainer
-        final element = tester.element(find.byType(Scaffold).first);
-        final container = ProviderScope.containerOf(element);
-
-        container
-            .read(homeProvider.notifier)
-            .setLoadStatus(HomeLoadStatus.loading);
-        await tester.pump();
-        expect(find.byKey(const Key('home_loading_state')), findsOneWidget);
-
-        container
-            .read(homeProvider.notifier)
-            .setLoadStatus(HomeLoadStatus.error);
-        await tester.pumpAndSettle();
+        // 3. Error state when backend fails (no fallback dummy data)
+        final failingCatalog = TestCatalogRepository(shouldFail: true);
+        await _pumpHome(
+          tester,
+          overrides: buildTestProviderOverrides(catalogRepo: failingCatalog),
+        );
         expect(find.byKey(const Key('home_error_state')), findsOneWidget);
 
-        await tester.tap(find.byKey(const Key('error_retry_button')));
+        failingCatalog.shouldFail = false;
+        await tester.tap(find.byKey(const Key('home_error_retry_button')));
         await tester.pumpAndSettle();
-        expect(find.text('Bingung Pilih Buku?'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'Renders inside DevicePreview iPhone frame on desktop Chrome viewport (1280x900)',
-      (WidgetTester tester) async {
-        tester.view.physicalSize = const Size(1280, 900);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(() {
-          tester.view.resetPhysicalSize();
-          tester.view.resetDevicePixelRatio();
-        });
-
-        await tester.pumpWidget(
-          const MyApp(enableDevicePreview: true, initialScreen: HomeScreen()),
-        );
-        await tester.pumpAndSettle();
-
-        expect(find.byType(DevicePreview), findsOneWidget);
-        expect(find.text('BUKUKITA'), findsOneWidget);
-        expect(find.text('Bingung Pilih Buku?'), findsOneWidget);
+        expect(find.text('Rekomendasi E-Book Terbaik'), findsOneWidget);
       },
     );
   });

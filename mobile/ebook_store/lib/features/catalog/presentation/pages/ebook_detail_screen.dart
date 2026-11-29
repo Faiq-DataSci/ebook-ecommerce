@@ -5,13 +5,11 @@ import '../../../../core/utils/rupiah_formatter.dart';
 import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../cart/presentation/providers/cart_provider.dart';
-import '../../../home/presentation/providers/home_provider.dart';
 import '../../../library/presentation/pages/library_screen.dart';
 import '../../../library/presentation/providers/library_provider.dart';
 import '../../domain/entities/catalog_ebook.dart';
 import '../providers/catalog_provider.dart';
 import '../providers/wishlist_provider.dart';
-import '../widgets/book_reviews_section.dart';
 
 /// Halaman Detail E-Book (Google Stitch Zona B + design.md §8.5 & FR-C05).
 /// Memuat data e-book secara aman berbasis ID dari repository/API,
@@ -315,9 +313,7 @@ class EbookDetailScreen extends ConsumerWidget {
                       child: InkWell(
                         key: const Key('detail_add_to_cart_button'),
                         onTap: () {
-                          ref.read(catalogProvider.notifier).addToCart(book);
                           ref.read(cartProvider.notifier).addCatalogEbook(book);
-                          ref.read(homeProvider.notifier).addToCart();
                           final messenger = ScaffoldMessenger.maybeOf(context);
                           if (messenger != null) {
                             messenger.hideCurrentSnackBar();
@@ -562,10 +558,6 @@ class EbookDetailScreen extends ConsumerWidget {
               style: AppTheme.bodySm(AppColors.nbBlack, fontSize: 14),
             ),
           ),
-          const SizedBox(height: 24),
-
-          // Seksi Ulasan & Penilaian Pembaca (design.md §5.9 & §8.5, FR-C12)
-          BookReviewsSection(book: book, isVerifiedOwner: isAlreadyOwned),
           const SizedBox(height: 24),
         ],
       ),

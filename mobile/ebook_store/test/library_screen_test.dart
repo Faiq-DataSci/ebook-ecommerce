@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ebook_store/core/network/dio_client.dart';
 import 'package:ebook_store/features/catalog/presentation/pages/catalog_screen.dart';
 import 'package:ebook_store/features/home/presentation/pages/home_screen.dart';
-import 'package:ebook_store/features/library/data/datasources/library_mock_datasource.dart';
 import 'package:ebook_store/features/library/data/datasources/library_remote_datasource.dart';
 import 'package:ebook_store/features/library/data/models/ebook_access_model.dart';
 import 'package:ebook_store/features/library/data/models/signed_url_model.dart';
@@ -17,6 +16,7 @@ import 'package:ebook_store/features/library/presentation/providers/library_prov
 import 'package:ebook_store/features/library/presentation/widgets/library_book_card.dart';
 import 'package:ebook_store/features/library/presentation/widgets/library_empty_state.dart';
 import 'package:ebook_store/features/library/presentation/widgets/pdf_document_view.dart';
+import 'helpers/test_fakes.dart';
 
 class ErrorLibraryMockDataSource implements LibraryRemoteDataSource {
   int callCount = 0;
@@ -63,16 +63,13 @@ Widget _buildTestableLibraryScreen({
   LibraryRemoteDataSource? dataSource,
   LibraryNotifier? customNotifier,
 }) {
-  final ds = dataSource ?? LibraryMockDataSource();
+  final ds = dataSource ?? TestLibraryRemoteDataSource();
   final repo = LibraryRepositoryImpl(remoteDataSource: ds);
   final useCase = GetMyLibraryUseCase(repo);
 
   return ProviderScope(
     overrides: [
-      libraryMockDataSourceProvider.overrideWithValue(
-        ds is LibraryMockDataSource ? ds : LibraryMockDataSource(),
-      ),
-      libraryRemoteDataSourceProvider.overrideWithValue(ds),
+      ...buildTestProviderOverrides(libraryDs: ds),
       libraryRepositoryProvider.overrideWithValue(repo),
       getMyLibraryUseCaseProvider.overrideWithValue(useCase),
       if (customNotifier != null)
@@ -96,8 +93,8 @@ void main() {
       (WidgetTester tester) async {
         await tester.binding.setSurfaceSize(const Size(390, 884));
 
-        final mockDataSource = LibraryMockDataSource(
-          simulatedDelay: const Duration(seconds: 2),
+        final mockDataSource = TestLibraryRemoteDataSource(
+          delay: const Duration(seconds: 2),
         );
 
         await tester.pumpWidget(
@@ -246,27 +243,7 @@ void main() {
 
         await tester.pumpWidget(
           ProviderScope(
-            overrides: [
-              libraryMockDataSourceProvider.overrideWithValue(
-                LibraryMockDataSource(),
-              ),
-              libraryRemoteDataSourceProvider.overrideWithValue(
-                LibraryMockDataSource(),
-              ),
-              libraryRepositoryProvider.overrideWithValue(
-                LibraryRepositoryImpl(
-                  remoteDataSource: LibraryMockDataSource(),
-                ),
-              ),
-              getMyLibraryUseCaseProvider.overrideWithValue(
-                GetMyLibraryUseCase(
-                  LibraryRepositoryImpl(
-                    remoteDataSource: LibraryMockDataSource(),
-                  ),
-                ),
-              ),
-              dioClientProvider.overrideWithValue(Dio()),
-            ],
+            overrides: buildTestProviderOverrides(),
             child: const MaterialApp(
               home: Scaffold(body: LibraryScreen(isEmbedded: true)),
             ),
@@ -290,7 +267,10 @@ void main() {
         await tester.binding.setSurfaceSize(const Size(390, 884));
 
         await tester.pumpWidget(
-          const ProviderScope(child: MaterialApp(home: HomeScreen())),
+          ProviderScope(
+            overrides: buildTestProviderOverrides(),
+            child: const MaterialApp(home: HomeScreen()),
+          ),
         );
         await tester.pumpAndSettle();
 

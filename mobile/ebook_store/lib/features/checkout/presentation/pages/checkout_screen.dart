@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/utils/rupiah_formatter.dart';
 import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../cart/domain/entities/cart_item.dart';
 import '../../../cart/presentation/providers/cart_provider.dart';
+import '../../../library/presentation/pages/library_screen.dart';
 import '../../domain/entities/order_entity.dart';
 import '../providers/checkout_provider.dart';
 import '../providers/checkout_state.dart';
+import '../widgets/cancel_order_confirm_dialog.dart';
 import '../widgets/checkout_error_state.dart';
 import '../widgets/checkout_loading_state.dart';
 import '../widgets/checkout_stepper.dart';
-import '../widgets/order_status_badge.dart';
+import '../widgets/nb_checkout_button.dart';
 import '../widgets/order_summary_card.dart';
 import '../widgets/payment_gateway_card.dart';
 import '../widgets/payment_gateway_pending_card.dart';
-import '../../../library/presentation/pages/library_screen.dart';
 import 'order_history_screen.dart';
 
 class CheckoutScreen extends ConsumerStatefulWidget {
@@ -92,7 +94,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     return Scaffold(
       backgroundColor: AppColors.nbPaper,
       appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(60),
+        preferredSize: const Size.fromHeight(64),
         child: Container(
           decoration: const BoxDecoration(
             color: AppColors.nbPaper,
@@ -106,9 +108,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           child: SafeArea(
             bottom: false,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Row(
                 children: <Widget>[
+                  // Target sentuh 48×48dp (design.md §2.3 & §12)
                   Semantics(
                     button: true,
                     label: 'Kembali',
@@ -121,25 +124,31 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                           Navigator.of(context).pop();
                         }
                       },
-                      child: Container(
-                        width: 36,
-                        height: 36,
-                        alignment: Alignment.center,
-                        decoration: AppTheme.brutalBox(
-                          color: AppColors.nbWhite,
-                          borderColor: AppColors.nbBlack,
-                          borderWidth: AppTheme.borderDefault,
-                          shadowOffset: 2,
-                        ),
-                        child: const Icon(
-                          Icons.arrow_back,
-                          size: 18,
-                          color: AppColors.nbBlack,
+                      child: SizedBox(
+                        width: 48,
+                        height: 48,
+                        child: Center(
+                          child: Container(
+                            width: 40,
+                            height: 40,
+                            alignment: Alignment.center,
+                            decoration: AppTheme.brutalBox(
+                              color: AppColors.nbWhite,
+                              borderColor: AppColors.nbBlack,
+                              borderWidth: AppTheme.borderDefault,
+                              shadowOffset: 2,
+                            ),
+                            child: const Icon(
+                              Icons.arrow_back,
+                              size: 20,
+                              color: AppColors.nbBlack,
+                            ),
+                          ),
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -149,43 +158,21 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                           'CHECKOUT & PEMBAYARAN',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: AppTheme.labelSm(
-                            AppColors.nbBlack,
-                            fontSize: 13,
-                          ),
+                          style: AppTheme.labelMd(AppColors.nbBlack),
                         ),
+                        const SizedBox(height: 1),
                         Text(
                           'ZONA C \u2022 TRANSAKSI DIGITAL',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTheme.dataMono(
                             AppColors.nbTextMuted,
-                            fontSize: 9.5,
+                            fontSize: 10,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  if (state.isMock)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: AppTheme.brutalBox(
-                        color: AppColors.nbOrange,
-                        borderColor: AppColors.nbBlack,
-                        borderWidth: AppTheme.borderThin,
-                        shadowOffset: 1,
-                      ),
-                      child: Text(
-                        'DATA SIMULASI',
-                        style: AppTheme.dataMono(
-                          AppColors.nbBlack,
-                          fontSize: 9,
-                        ),
-                      ),
-                    ),
                 ],
               ),
             ),
@@ -194,14 +181,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       ),
       body: Column(
         children: <Widget>[
-          // Stepper: Tinjau -> Bayar -> Selesai
+          // Stepper: Tinjau -> Bayar -> Selesai (kartu putih Zona C)
           CheckoutStepper(currentStep: state.currentStep),
 
           // Konten Utama
           Expanded(
             child: SingleChildScrollView(
               key: const Key('checkout_scroll_view'),
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
               child: _buildStepContent(state, notifier),
             ),
           ),
@@ -249,36 +236,44 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        // Banner Produk Digital
+        // Ringkasan Pesanan Utama
+        OrderSummaryCard(cartItems: state.items),
+        const SizedBox(height: 16),
+
+        // Banner Produk Digital (Zona C: info status dengan ikon + teks)
         Container(
-          padding: const EdgeInsets.all(12),
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
           decoration: AppTheme.brutalBox(
             color: AppColors.nbBlue,
             borderColor: AppColors.nbBlack,
             borderWidth: AppTheme.borderDefault,
-            shadowOffset: 2,
+            shadowOffset: 3,
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              const Icon(
-                Icons.info_outline,
-                size: 20,
-                color: AppColors.nbBlack,
+              const Padding(
+                padding: EdgeInsets.only(top: 1),
+                child: Icon(
+                  Icons.info_outline,
+                  size: 20,
+                  color: AppColors.nbBlack,
+                ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      'INFORMASI PRODUK DIGITAL',
-                      style: AppTheme.labelSm(AppColors.nbBlack, fontSize: 11),
+                      'Informasi Produk Digital',
+                      style: AppTheme.labelSm(AppColors.nbBlack, fontSize: 13),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 3),
                     Text(
-                      'Seluruh e-book merupakan lisensi digital 1 pengguna. Akses file PDF dijamin aman dan dapat langsung dibaca melalui aplikasi.',
-                      style: AppTheme.bodySm(AppColors.nbBlack, fontSize: 12),
+                      'Seluruh e-book merupakan lisensi digital 1 pengguna. Akses file PDF aman melalui signed URL dan dapat langsung dibaca di dalam aplikasi.',
+                      style: AppTheme.bodySm(AppColors.nbBlack, fontSize: 12.5),
                     ),
                   ],
                 ),
@@ -288,33 +283,30 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         ),
         const SizedBox(height: 16),
 
-        // Ringkasan Pesanan
-        OrderSummaryCard(cartItems: state.items),
-        const SizedBox(height: 16),
-
-        // Ketentuan Tambahan
+        // Ketentuan Transaksi
         Container(
-          padding: const EdgeInsets.all(12),
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: AppColors.nbWhite,
             border: Border.all(
               color: AppColors.nbBlack,
-              width: AppTheme.borderThin,
+              width: AppTheme.borderDefault,
             ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Text(
-                'KETENTUAN TRANSAKSI',
-                style: AppTheme.labelSm(AppColors.nbBlack, fontSize: 11),
+                'Ketentuan Transaksi',
+                style: AppTheme.labelSm(AppColors.nbBlack, fontSize: 13),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 6),
               Text(
-                '\u2022 Harga dan total tagihan dikonfirmasi secara ketat oleh sistem backend.\n'
+                '\u2022 Harga dan total tagihan dikonfirmasi langsung oleh server backend.\n'
                 '\u2022 Pembelian e-book yang sudah Anda miliki otomatis dicegah oleh server.\n'
                 '\u2022 Batas waktu penyelesaian pembayaran adalah 24 jam setelah pesanan dibuat.',
-                style: AppTheme.bodySm(AppColors.nbTextMuted, fontSize: 11.5),
+                style: AppTheme.bodySm(AppColors.nbTextMuted, fontSize: 12.5),
               ),
             ],
           ),
@@ -323,65 +315,84 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     );
   }
 
+  Future<void> _handleCancelOrder(
+    CheckoutNotifier notifier,
+    OrderEntity order,
+  ) async {
+    final confirmed = await showCancelOrderConfirmDialog(
+      context,
+      orderNumber: order.orderNumber,
+    );
+    if (!confirmed || !mounted) return;
+
+    final success = await notifier.cancelCurrentOrder();
+    if (!mounted) return;
+    if (success) {
+      _showFeedbackSnackBar(
+        'Pesanan ${order.orderNumber} berhasil dibatalkan.',
+        color: AppColors.nbOrange,
+        icon: Icons.cancel_outlined,
+      );
+    } else {
+      final err =
+          ref.read(checkoutProvider).errorMessage ??
+          'Gagal membatalkan pesanan.';
+      _showFeedbackSnackBar(
+        err,
+        color: AppColors.nbPink,
+        icon: Icons.error_outline,
+      );
+    }
+  }
+
   Widget _buildPaymentStep(CheckoutState state, CheckoutNotifier notifier) {
     final order = state.currentOrder;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        if (order != null) ...[
-          // Kartu Informasi Nomor Pesanan
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: AppTheme.brutalBox(
-              color: AppColors.nbWhite,
-              borderColor: AppColors.nbBlack,
-              borderWidth: AppTheme.borderDefault,
-              shadowOffset: 2,
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: <Widget>[
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        'NOMOR PESANAN',
-                        style: AppTheme.labelSm(
-                          AppColors.nbTextMuted,
-                          fontSize: 10,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        order.orderNumber,
-                        key: const Key('checkout_order_number_text'),
-                        style: AppTheme.dataMono(
-                          AppColors.nbBlack,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                OrderStatusBadge(orderStatus: order.status),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
+        // Kartu Ringkasan Tagihan + Nomor Pesanan + Badge Status (sesuai 10-checkout-screen.png)
+        OrderSummaryCard(order: order, cartItems: state.items),
+        const SizedBox(height: 16),
 
-        // Pemilih Metode Pembayaran
+        // Pemilih Metode Pembayaran (header kuning + opsi kotak centang kiri + catatan server-side)
         PaymentGatewayCard(
           selectedMethod: state.selectedPaymentMethod,
           onSelectMethod: notifier.selectPaymentMethod,
         ),
-        const SizedBox(height: 16),
 
-        // Ringkasan Tagihan dari Server
-        OrderSummaryCard(order: order, cartItems: state.items),
+        if (order != null && order.isPending) ...[
+          const SizedBox(height: 16),
+          NbCheckoutButton(
+            key: const Key('checkout_cancel_order_button'),
+            color: AppColors.nbPink,
+            height: 48,
+            shadowOffset: 3,
+            semanticLabel: 'Batalkan pesanan ini',
+            onPressed: state.isSubmitting
+                ? null
+                : () => _handleCancelOrder(notifier, order),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                const Icon(
+                  Icons.cancel_outlined,
+                  size: 18,
+                  color: AppColors.nbBlack,
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    'BATALKAN PESANAN',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.labelMd(AppColors.nbBlack),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -396,10 +407,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          // Sukses Lunas Banner
+          // Sukses Lunas Banner (`nb-green`)
           Container(
             key: const Key('checkout_success_card'),
-            padding: const EdgeInsets.all(20),
+            width: double.infinity,
+            padding: const EdgeInsets.all(18),
             decoration: AppTheme.brutalBox(
               color: AppColors.nbGreen,
               borderColor: AppColors.nbBlack,
@@ -411,12 +423,23 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               children: <Widget>[
                 Row(
                   children: <Widget>[
-                    const Icon(
-                      Icons.check_circle,
-                      size: 28,
-                      color: AppColors.nbBlack,
+                    Container(
+                      width: 36,
+                      height: 36,
+                      alignment: Alignment.center,
+                      decoration: AppTheme.brutalBox(
+                        color: AppColors.nbWhite,
+                        borderColor: AppColors.nbBlack,
+                        borderWidth: AppTheme.borderDefault,
+                        shadowOffset: 2,
+                      ),
+                      child: const Icon(
+                        Icons.check,
+                        size: 22,
+                        color: AppColors.nbBlack,
+                      ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         'PEMBAYARAN TERVERIFIKASI!',
@@ -425,29 +448,35 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 Text(
-                  'Pesanan #${order.orderNumber} telah lunas. Hak akses EbookAccess telah aktif di sistem backend.',
+                  'Pesanan #${order.orderNumber} telah lunas. Hak akses e-book Anda sudah aktif di perpustakaan digital.',
                   style: AppTheme.bodySm(AppColors.nbBlack, fontSize: 13),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.nbWhite,
-                    border: Border.all(color: AppColors.nbBlack, width: 1.5),
+                    border: Border.all(
+                      color: AppColors.nbBlack,
+                      width: AppTheme.borderDefault,
+                    ),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: <Widget>[
                       Expanded(
                         child: Text(
-                          'TOTAL DIBAYAR:',
+                          'TOTAL DIBAYAR',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTheme.labelSm(
                             AppColors.nbBlack,
-                            fontSize: 11,
+                            fontSize: 12,
                           ),
                         ),
                       ),
@@ -456,7 +485,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                         order.formattedTotalAmount,
                         style: AppTheme.dataMono(
                           AppColors.nbBlack,
-                          fontSize: 14,
+                          fontSize: 16,
                         ),
                       ),
                     ],
@@ -471,11 +500,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           OrderSummaryCard(order: order),
           const SizedBox(height: 20),
 
-          // Tombol Buka Pustaka
-          InkWell(
+          // Tombol Buka Pustaka (Primer)
+          NbCheckoutButton(
             key: const Key('checkout_goto_library_button'),
-            onTap: () {
-              // Kosongkan keranjang belanja setelah checkout sukses
+            color: AppColors.nbYellow,
+            height: 52,
+            shadowOffset: 4,
+            semanticLabel: 'Buka perpustakaan digital',
+            onPressed: () {
               ref.read(cartProvider.notifier).clearCart();
               _showFeedbackSnackBar(
                 'E-Book siap dibaca di Pustaka Digital Anda!',
@@ -486,45 +518,44 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 MaterialPageRoute(builder: (_) => const LibraryScreen()),
               );
             },
-            child: Container(
-              height: 48,
-              alignment: Alignment.center,
-              decoration: AppTheme.brutalBox(
-                color: AppColors.nbYellow,
-                borderColor: AppColors.nbBlack,
-                borderWidth: AppTheme.borderDefault,
-                shadowOffset: 3,
-              ),
-              child: Text(
-                'BUKA PERPUSTAKAAN DIGITAL',
-                style: AppTheme.labelMd(AppColors.nbBlack),
-              ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                const Icon(
+                  Icons.auto_stories_outlined,
+                  size: 18,
+                  color: AppColors.nbBlack,
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    'BUKA PERPUSTAKAAN DIGITAL',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.labelMd(AppColors.nbBlack),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
 
-          // Tombol Lihat Riwayat Pesanan
-          InkWell(
+          // Tombol Lihat Riwayat Pesanan (Sekunder)
+          NbCheckoutButton(
             key: const Key('checkout_goto_orders_button'),
-            onTap: () {
+            color: AppColors.nbWhite,
+            height: 48,
+            shadowOffset: 3,
+            semanticLabel: 'Lihat riwayat pesanan',
+            onPressed: () {
               ref.read(cartProvider.notifier).clearCart();
               Navigator.of(context).pushReplacement(
                 MaterialPageRoute(builder: (_) => const OrderHistoryScreen()),
               );
             },
-            child: Container(
-              height: 48,
-              alignment: Alignment.center,
-              decoration: AppTheme.brutalBox(
-                color: AppColors.nbWhite,
-                borderColor: AppColors.nbBlack,
-                borderWidth: AppTheme.borderDefault,
-                shadowOffset: 2,
-              ),
-              child: Text(
-                'LIHAT RIWAYAT PESANAN',
-                style: AppTheme.labelMd(AppColors.nbBlack),
-              ),
+            child: Text(
+              'LIHAT RIWAYAT PESANAN',
+              style: AppTheme.labelMd(AppColors.nbBlack),
             ),
           ),
         ],
@@ -535,20 +566,23 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       return PaymentGatewayPendingCard(
         order: order,
         isCheckingStatus: state.isSubmitting,
-        isMock: state.isMock,
         onCheckStatus: () => notifier.refreshOrderStatus(),
-        onSimulatePay: () => notifier.simulatePaymentVerification(),
+        onCancelOrder: () => _handleCancelOrder(notifier, order),
       );
     }
 
-    // Status Failed / Expired
+    final isCancelled = order.status == OrderStatusEnum.cancelled;
+
+    // Status Cancelled / Failed / Expired
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Container(
+          key: const Key('checkout_terminated_card'),
+          width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: AppTheme.brutalBox(
-            color: AppColors.nbPink,
+            color: isCancelled ? AppColors.nbMuted : AppColors.nbPink,
             borderColor: AppColors.nbBlack,
             borderWidth: AppTheme.borderDefault,
             shadowOffset: 4,
@@ -564,37 +598,37 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     color: AppColors.nbBlack,
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    'PESANAN TIDAK DAPAT DIPROSES',
-                    style: AppTheme.headlineSmMobile(AppColors.nbBlack),
+                  Expanded(
+                    child: Text(
+                      isCancelled
+                          ? 'PESANAN DIBATALKAN'
+                          : 'PESANAN TIDAK DAPAT DIPROSES',
+                      style: AppTheme.headlineSmMobile(AppColors.nbBlack),
+                    ),
                   ),
                 ],
               ),
               const SizedBox(height: 8),
               Text(
-                'Status pesanan saat ini adalah ${order.status.label}. Transaksi tidak dapat diselesaikan atau batas waktu telah berakhir.',
+                isCancelled
+                    ? 'Pesanan #${order.orderNumber} telah dibatalkan. Anda dapat kembali ke keranjang atau katalog kapan saja.'
+                    : 'Status pesanan saat ini adalah ${order.status.label}. Transaksi tidak dapat diselesaikan atau batas waktu telah berakhir.',
                 style: AppTheme.bodySm(AppColors.nbBlack, fontSize: 13),
               ),
             ],
           ),
         ),
         const SizedBox(height: 16),
-        InkWell(
+        NbCheckoutButton(
           key: const Key('checkout_failed_back_button'),
-          onTap: () => Navigator.of(context).pop(),
-          child: Container(
-            height: 48,
-            alignment: Alignment.center,
-            decoration: AppTheme.brutalBox(
-              color: AppColors.nbYellow,
-              borderColor: AppColors.nbBlack,
-              borderWidth: AppTheme.borderDefault,
-              shadowOffset: 3,
-            ),
-            child: Text(
-              'KEMBALI KE KERANJANG',
-              style: AppTheme.labelMd(AppColors.nbBlack),
-            ),
+          color: AppColors.nbYellow,
+          height: 50,
+          shadowOffset: 4,
+          semanticLabel: 'Kembali ke keranjang',
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(
+            'KEMBALI KE KERANJANG',
+            style: AppTheme.labelMd(AppColors.nbBlack),
           ),
         ),
       ],
@@ -605,10 +639,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final isReview = state.currentStep == CheckoutStep.review;
     final isSubmitting = state.isSubmitting;
     final canProceed = isReview ? state.canProceedToPay : (!isSubmitting);
+    final formattedTotal =
+        state.currentOrder?.formattedTotalAmount ??
+        formatRupiah(state.calculatedSubtotal);
 
     final String buttonText = isReview
         ? 'LANJUT KE PEMBAYARAN'
-        : (isSubmitting ? 'MEMPROSES PESANAN...' : 'BAYAR SEKARANG');
+        : 'BAYAR SEKARANG — $formattedTotal';
 
     final VoidCallback? onTapAction = isSubmitting
         ? null
@@ -617,99 +654,89 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               : () => notifier.confirmPayment());
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       decoration: const BoxDecoration(
         color: AppColors.nbPaper,
         border: Border(
           top: BorderSide(
             color: AppColors.nbBlack,
-            width: AppTheme.borderThick,
+            width: AppTheme.borderMedium,
           ),
         ),
       ),
       child: SafeArea(
         top: false,
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    'TOTAL TAGIHAN',
-                    style: AppTheme.labelSm(
-                      AppColors.nbTextMuted,
-                      fontSize: 11,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    state.currentOrder?.formattedTotalAmount ??
-                        (widget.checkoutItems.isNotEmpty
-                            ? widget.checkoutItems.first.formattedPrice
-                            : 'Rp 0'),
-                    key: const Key('checkout_bottom_total_text'),
-                    style: AppTheme.dataMono(AppColors.nbBlack, fontSize: 16),
-                  ),
-                ],
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: <Widget>[
+                Text(
+                  'TOTAL TAGIHAN',
+                  style: AppTheme.labelSm(AppColors.nbTextMuted, fontSize: 11),
+                ),
+                Text(
+                  formattedTotal,
+                  key: const Key('checkout_bottom_total_text'),
+                  style: AppTheme.dataMono(AppColors.nbBlack, fontSize: 16),
+                ),
+              ],
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              flex: 2,
-              child: Semantics(
-                button: true,
-                enabled: canProceed,
-                label: buttonText,
-                child: InkWell(
-                  key: isReview
-                      ? const Key('checkout_proceed_to_pay_button')
-                      : const Key('checkout_pay_button'),
-                  onTap: canProceed ? onTapAction : null,
-                  child: Container(
-                    height: 48,
-                    alignment: Alignment.center,
-                    decoration: AppTheme.brutalBox(
-                      color: canProceed
-                          ? AppColors.nbYellow
-                          : AppColors.nbMuted,
-                      borderColor: canProceed
-                          ? AppColors.nbBlack
-                          : AppColors.nbDisabledText,
-                      borderWidth: AppTheme.borderDefault,
-                      shadowOffset: canProceed ? 3 : 0,
-                    ),
-                    child: isSubmitting
-                        ? Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: <Widget>[
-                              const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: AppColors.nbBlack,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                'MEMPROSES...',
-                                style: AppTheme.labelSm(AppColors.nbBlack),
-                              ),
-                            ],
-                          )
-                        : Text(
+            const SizedBox(height: 10),
+            NbCheckoutButton(
+              key: isReview
+                  ? const Key('checkout_proceed_to_pay_button')
+                  : const Key('checkout_pay_button'),
+              color: AppColors.nbYellow,
+              height: 52,
+              shadowOffset: 4,
+              semanticLabel: buttonText,
+              onPressed: canProceed ? onTapAction : null,
+              child: isSubmitting
+                  ? Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: <Widget>[
+                        const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.nbBlack,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'MEMPROSES...',
+                          style: AppTheme.labelMd(AppColors.nbBlack),
+                        ),
+                      ],
+                    )
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: <Widget>[
+                        Flexible(
+                          child: Text(
                             buttonText,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: AppTheme.labelMd(
                               canProceed
                                   ? AppColors.nbBlack
                                   : AppColors.nbDisabledText,
                             ),
                           ),
-                  ),
-                ),
-              ),
+                        ),
+                        const SizedBox(width: 8),
+                        Icon(
+                          Icons.arrow_forward,
+                          size: 18,
+                          color: canProceed
+                              ? AppColors.nbBlack
+                              : AppColors.nbDisabledText,
+                        ),
+                      ],
+                    ),
             ),
           ],
         ),

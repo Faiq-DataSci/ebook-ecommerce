@@ -1,7 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/config/api_config.dart';
 import '../../../../core/network/dio_client.dart';
-import '../../data/datasources/library_mock_datasource.dart';
 import '../../data/datasources/library_remote_datasource.dart';
 import '../../data/repositories/library_repository_impl.dart';
 import '../../domain/entities/ebook_access_entity.dart';
@@ -15,13 +13,11 @@ class LibraryState {
   final LibraryStatus status;
   final List<EbookAccessEntity> items;
   final String? errorMessage;
-  final bool isSimulated;
 
   const LibraryState({
     this.status = LibraryStatus.loading,
     this.items = const <EbookAccessEntity>[],
     this.errorMessage,
-    this.isSimulated = true,
   });
 
   bool get isLoading => status == LibraryStatus.loading;
@@ -32,29 +28,20 @@ class LibraryState {
     LibraryStatus? status,
     List<EbookAccessEntity>? items,
     String? errorMessage,
-    bool? isSimulated,
   }) {
     return LibraryState(
       status: status ?? this.status,
       items: items ?? this.items,
       errorMessage: errorMessage,
-      isSimulated: isSimulated ?? this.isSimulated,
     );
   }
 }
 
-final libraryMockDataSourceProvider = Provider<LibraryMockDataSource>((ref) {
-  return LibraryMockDataSource();
-});
-
 final libraryRemoteDataSourceProvider = Provider<LibraryRemoteDataSource>((
   ref,
 ) {
-  if (ApiConfig.useRemoteCatalog) {
-    final dio = ref.watch(dioClientProvider);
-    return LibraryRemoteDataSourceImpl(dio: dio);
-  }
-  return ref.watch(libraryMockDataSourceProvider);
+  final dio = ref.watch(dioClientProvider);
+  return LibraryRemoteDataSourceImpl(dio: dio);
 });
 
 final libraryRepositoryProvider = Provider<LibraryRepository>((ref) {
@@ -89,20 +76,17 @@ class LibraryNotifier extends StateNotifier<LibraryState> {
     state = state.copyWith(status: LibraryStatus.loading, errorMessage: null);
     try {
       final items = await getMyLibraryUseCase();
+      if (!mounted) return;
       if (items.isEmpty) {
         state = state.copyWith(
           status: LibraryStatus.empty,
           items: const <EbookAccessEntity>[],
-          isSimulated: true,
         );
       } else {
-        state = state.copyWith(
-          status: LibraryStatus.loaded,
-          items: items,
-          isSimulated: true,
-        );
+        state = state.copyWith(status: LibraryStatus.loaded, items: items);
       }
     } catch (e) {
+      if (!mounted) return;
       state = state.copyWith(
         status: LibraryStatus.error,
         errorMessage: e.toString().replaceFirst('Exception: ', ''),

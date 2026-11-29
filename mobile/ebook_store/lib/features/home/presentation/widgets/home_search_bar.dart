@@ -80,7 +80,7 @@ class HomeSearchBar extends StatelessWidget {
         const SizedBox(width: 8),
         Semantics(
           button: true,
-          label: 'Filter dan simulasi state katalog',
+          label: 'Buka filter katalog e-book',
           child: InkWell(
             key: const Key('filter_button'),
             onTap: onFilterTap,

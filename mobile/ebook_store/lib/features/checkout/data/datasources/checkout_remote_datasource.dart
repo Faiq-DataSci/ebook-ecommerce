@@ -6,6 +6,7 @@ abstract class CheckoutRemoteDataSource {
   Future<OrderModel> createOrder(List<String> ebookIds);
   Future<OrderModel> getOrderById(String orderId);
   Future<List<OrderModel>> getMyOrders({int page = 1, int limit = 10});
+  Future<OrderModel> cancelOrder(String orderId);
 }
 
 class CheckoutRemoteDataSourceImpl implements CheckoutRemoteDataSource {
@@ -89,6 +90,27 @@ class CheckoutRemoteDataSourceImpl implements CheckoutRemoteDataSource {
     } catch (e) {
       if (e is CheckoutFailure) rethrow;
       throw CheckoutFailure(message: 'Gagal memuat riwayat pesanan: $e');
+    }
+  }
+
+  @override
+  Future<OrderModel> cancelOrder(String orderId) async {
+    try {
+      final response = await dio.post<Map<String, dynamic>>(
+        '/orders/$orderId/cancel',
+      );
+      final data = response.data?['data'];
+      if (data is Map<String, dynamic>) {
+        return OrderModel.fromJson(data);
+      }
+      throw const CheckoutFailure(
+        message: 'Format respons pembatalan pesanan tidak dikenali.',
+      );
+    } on DioException catch (e) {
+      _handleDioError(e);
+    } catch (e) {
+      if (e is CheckoutFailure) rethrow;
+      throw CheckoutFailure(message: 'Gagal membatalkan pesanan: $e');
     }
   }
 

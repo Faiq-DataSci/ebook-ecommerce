@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
-import '../../domain/entities/cart_item.dart';
 
 class CartStateViews {
   CartStateViews._();
@@ -35,7 +34,7 @@ class CartStateViews {
           ),
           const SizedBox(height: 12),
           Text(
-            'Menyiapkan daftar e-book digital, kupon promo, dan kalkulasi transaksi Zona C.',
+            'Menyiapkan daftar e-book digital dan kalkulasi transaksi Zona C.',
             style: AppTheme.bodySm(AppColors.nbTextMuted, fontSize: 13),
           ),
           const SizedBox(height: 14),
@@ -172,12 +171,7 @@ class CartStateViews {
     );
   }
 
-  static Widget buildEmptyState({
-    required List<CartItem> recommendedItems,
-    required VoidCallback onExploreCatalogTap,
-    required VoidCallback onViewSawRecommendationsTap,
-    required ValueChanged<CartItem> onQuickAddRecommendation,
-  }) {
+  static Widget buildEmptyState({required VoidCallback onExploreCatalogTap}) {
     return Column(
       key: const Key('cart_empty_state'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -209,12 +203,12 @@ class CartStateViews {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        'STATUS: CART_EMPTY // SUBTOTAL: RP 0',
+                        'Keranjang kosong \u2022 Subtotal Rp 0',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTheme.dataMono(
+                        style: AppTheme.labelSm(
                           AppColors.nbBlack,
-                          fontSize: 11.5,
+                          fontSize: 12,
                         ),
                       ),
                     ),
@@ -250,65 +244,6 @@ class CartStateViews {
           ),
           child: Column(
             children: <Widget>[
-              // Top Functional Badges
-              Container(
-                padding: const EdgeInsets.only(bottom: 10),
-                decoration: const BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(
-                      color: AppColors.nbBlack,
-                      width: AppTheme.borderDefault,
-                    ),
-                  ),
-                ),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  alignment: WrapAlignment.spaceBetween,
-                  children: <Widget>[
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: AppTheme.brutalBox(
-                        color: AppColors.nbYellow,
-                        borderColor: AppColors.nbBlack,
-                        borderWidth: AppTheme.borderDefault,
-                        shadowOffset: 2,
-                      ),
-                      child: Text(
-                        'STORAGE: 0/UNLIMITED E-BOOK',
-                        style: AppTheme.dataMono(
-                          AppColors.nbBlack,
-                          fontSize: 10.5,
-                        ),
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: AppTheme.brutalBox(
-                        color: AppColors.nbLavender,
-                        borderColor: AppColors.nbBlack,
-                        borderWidth: AppTheme.borderDefault,
-                        shadowOffset: 2,
-                      ),
-                      child: Text(
-                        'ZONE A \u00B7 SPK READY',
-                        style: AppTheme.dataMono(
-                          AppColors.nbBlack,
-                          fontSize: 10.5,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-
               // Geometric Mechanical Cart Illustration
               Container(
                 width: double.infinity,
@@ -331,7 +266,7 @@ class CartStateViews {
               ),
               const SizedBox(height: 8),
               Text(
-                'Belum ada e-book yang ditambahkan. Temukan buku terbaik pilihanmu atau jelajahi hasil rekomendasi berbobot dari sistem SPK SAW.',
+                'Belum ada e-book yang ditambahkan. Temukan dan jelajahi koleksi e-book pilihanmu di katalog.',
                 textAlign: TextAlign.center,
                 style: AppTheme.bodySm(AppColors.nbTextMuted, fontSize: 13),
               ),
@@ -376,115 +311,10 @@ class CartStateViews {
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
-
-              // Secondary Action: Lihat Top Rekomendasi SPK SAW
-              Semantics(
-                button: true,
-                label: 'Lihat Top Rekomendasi SPK SAW',
-                child: InkWell(
-                  key: const Key('cart_empty_saw_recommendations_button'),
-                  onTap: onViewSawRecommendationsTap,
-                  child: Container(
-                    width: double.infinity,
-                    height: 48,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    alignment: Alignment.center,
-                    decoration: AppTheme.brutalBox(
-                      color: AppColors.nbLavender,
-                      borderColor: AppColors.nbBlack,
-                      borderWidth: AppTheme.borderMedium,
-                      shadowOffset: 4,
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: <Widget>[
-                          const Icon(
-                            Icons.star,
-                            size: 20,
-                            color: AppColors.nbBlack,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            'LIHAT TOP REKOMENDASI SPK SAW',
-                            style: AppTheme.headlineSmMobile(AppColors.nbBlack),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
             ],
           ),
         ),
         const SizedBox(height: 20),
-
-        // Section: Rekomendasi Teratas SAW (Quick Add to Cart)
-        if (recommendedItems.isNotEmpty) ...<Widget>[
-          Container(
-            padding: const EdgeInsets.only(bottom: 8),
-            decoration: const BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  color: AppColors.nbBlack,
-                  width: AppTheme.borderMedium,
-                ),
-              ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: <Widget>[
-                Expanded(
-                  child: Row(
-                    children: <Widget>[
-                      const Icon(
-                        Icons.verified_outlined,
-                        size: 20,
-                        color: AppColors.nbBlack,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          'REKOMENDASI TERATAS SAW',
-                          style: AppTheme.headlineSmMobile(AppColors.nbBlack),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: AppTheme.brutalBox(
-                    color: AppColors.nbLavender,
-                    borderColor: AppColors.nbBlack,
-                    borderWidth: AppTheme.borderDefault,
-                    shadowOffset: 2,
-                  ),
-                  child: Text(
-                    'RANK #1 & #2',
-                    style: AppTheme.dataMono(AppColors.nbBlack, fontSize: 11),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          for (int i = 0; i < recommendedItems.length; i++) ...<Widget>[
-            if (i > 0) const SizedBox(height: 12),
-            _buildRecommendedBookCard(
-              item: recommendedItems[i],
-              rankNumber: i + 1,
-              onQuickAdd: () => onQuickAddRecommendation(recommendedItems[i]),
-            ),
-          ],
-          const SizedBox(height: 20),
-        ],
 
         // Disabled Zero State Order Summary Footer (Zone C)
         Container(
@@ -529,9 +359,9 @@ class CartStateViews {
                         border: Border.all(color: AppColors.nbBlack),
                       ),
                       child: Text(
-                        'EMPTY_BUFFER',
+                        'BELUM ADA ITEM',
                         style: AppTheme.dataMono(
-                          AppColors.nbDisabledText,
+                          AppColors.nbTextMuted,
                           fontSize: 10.5,
                         ),
                       ),
@@ -541,10 +371,6 @@ class CartStateViews {
               ),
               const SizedBox(height: 10),
               _buildZeroSummaryRow('Subtotal Item (0 buku)', 'Rp 0'),
-              const SizedBox(height: 6),
-              _buildZeroSummaryRow('Potongan Promo Voucher', '- Rp 0'),
-              const SizedBox(height: 6),
-              _buildZeroSummaryRow('Biaya Layanan Cloud', 'Rp 0'),
               const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.only(top: 8),
@@ -652,247 +478,6 @@ class CartStateViews {
           style: AppTheme.dataMono(AppColors.nbTextMuted, fontSize: 12.5),
         ),
       ],
-    );
-  }
-
-  static Widget _buildRecommendedBookCard({
-    required CartItem item,
-    required int rankNumber,
-    required VoidCallback onQuickAdd,
-  }) {
-    final coverBg = rankNumber == 1 ? AppColors.nbBlue : AppColors.nbOrange;
-
-    return Container(
-      key: Key('cart_recommended_card_${item.id}'),
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: AppTheme.brutalBox(
-        color: AppColors.nbWhite,
-        borderColor: AppColors.nbBlack,
-        borderWidth: AppTheme.borderMedium,
-        shadowOffset: 5,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Container(
-            width: 72,
-            height: 104,
-            padding: const EdgeInsets.all(6),
-            decoration: AppTheme.brutalBox(
-              color: coverBg,
-              borderColor: AppColors.nbBlack,
-              borderWidth: AppTheme.borderDefault,
-              shadowOffset: 3,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: <Widget>[
-                SizedBox(
-                  width: double.infinity,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Row(
-                      children: <Widget>[
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 3,
-                            vertical: 1,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.nbWhite,
-                            border: Border.all(color: AppColors.nbBlack),
-                          ),
-                          child: Text(
-                            item.category,
-                            style: AppTheme.dataMono(
-                              AppColors.nbBlack,
-                              fontSize: 8.5,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 3,
-                            vertical: 1,
-                          ),
-                          decoration: BoxDecoration(
-                            color: rankNumber == 1
-                                ? AppColors.nbYellow
-                                : AppColors.nbWhite,
-                            border: Border.all(color: AppColors.nbBlack),
-                          ),
-                          child: Text(
-                            '#$rankNumber',
-                            style: AppTheme.dataMono(
-                              AppColors.nbBlack,
-                              fontSize: 8.5,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                Text(
-                  item.title.toUpperCase(),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.labelSm(AppColors.nbBlack, fontSize: 10),
-                ),
-                Text(
-                  item.formatLabel,
-                  style: AppTheme.dataMono(AppColors.nbBlack, fontSize: 8),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  children: <Widget>[
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.nbGreen,
-                        border: Border.all(color: AppColors.nbBlack),
-                      ),
-                      child: Text(
-                        '\u2605 ${item.ratingAvg.toStringAsFixed(1)}',
-                        style: AppTheme.dataMono(
-                          AppColors.nbBlack,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.nbLavender,
-                        border: Border.all(color: AppColors.nbBlack),
-                      ),
-                      child: Text(
-                        item.sawRankLabel,
-                        style: AppTheme.dataMono(
-                          AppColors.nbBlack,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  item.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.headlineSmMobile(AppColors.nbBlack),
-                ),
-                Text(
-                  item.author,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.bodySm(AppColors.nbTextMuted, fontSize: 13),
-                ),
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.only(top: 8),
-                  decoration: const BoxDecoration(
-                    border: Border(
-                      top: BorderSide(
-                        color: AppColors.nbBlack,
-                        width: AppTheme.borderDefault,
-                      ),
-                    ),
-                  ),
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: <Widget>[
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: AppTheme.brutalBox(
-                          color: AppColors.nbYellow,
-                          borderColor: AppColors.nbBlack,
-                          borderWidth: AppTheme.borderDefault,
-                          shadowOffset: 2,
-                        ),
-                        child: Text(
-                          item.formattedPrice,
-                          style: AppTheme.dataMono(
-                            AppColors.nbBlack,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                      Semantics(
-                        button: true,
-                        label: 'Tambah ${item.title} ke keranjang',
-                        child: InkWell(
-                          key: Key('cart_quick_add_${item.id}'),
-                          onTap: onQuickAdd,
-                          child: Container(
-                            constraints: const BoxConstraints(minHeight: 44),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 8,
-                            ),
-                            decoration: AppTheme.brutalBox(
-                              color: rankNumber == 1
-                                  ? AppColors.nbYellow
-                                  : AppColors.nbWhite,
-                              borderColor: AppColors.nbBlack,
-                              borderWidth: AppTheme.borderDefault,
-                              shadowOffset: 2,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: <Widget>[
-                                const Icon(
-                                  Icons.add_shopping_cart,
-                                  size: 16,
-                                  color: AppColors.nbBlack,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  '+ KERANJANG',
-                                  style: AppTheme.labelSm(
-                                    AppColors.nbBlack,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

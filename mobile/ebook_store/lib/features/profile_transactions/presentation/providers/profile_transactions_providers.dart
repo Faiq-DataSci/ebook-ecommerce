@@ -1,10 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/config/api_config.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../checkout/domain/entities/checkout_failure.dart';
 import '../../../checkout/domain/entities/order_entity.dart';
 import '../../../checkout/presentation/providers/checkout_provider.dart';
-import '../../data/datasources/profile_mock_datasource.dart';
 import '../../data/datasources/profile_remote_datasource.dart';
 import '../../data/repositories/profile_repository_impl.dart';
 import '../../domain/entities/profile_failure.dart';
@@ -12,26 +10,15 @@ import '../../domain/entities/user_profile_entity.dart';
 import '../../domain/repositories/profile_repository.dart';
 import '../../domain/usecases/profile_usecases.dart';
 
-/// `true` bila data berasal dari sumber simulasi (wajib berlabel DATA SIMULASI).
-final profileIsSimulatedProvider = Provider<bool>(
-  (ref) => !ApiConfig.useRemoteCatalog,
-);
-
 final profileRemoteDataSourceProvider = Provider<ProfileRemoteDataSource>((
   ref,
 ) {
   return ProfileRemoteDataSourceImpl(dio: ref.watch(dioClientProvider));
 });
 
-final profileMockDataSourceProvider = Provider<ProfileMockDataSource>((ref) {
-  return ProfileMockDataSource();
-});
-
 final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
   return ProfileRepositoryImpl(
     remoteDataSource: ref.watch(profileRemoteDataSourceProvider),
-    mockDataSource: ref.watch(profileMockDataSourceProvider),
-    useRemote: !ref.watch(profileIsSimulatedProvider),
   );
 });
 
@@ -200,9 +187,6 @@ class OrdersState {
   bool get isLoading => status == OrdersStatus.loading;
   bool get hasError => status == OrdersStatus.error;
 
-  /// Pesanan setelah filter status. Backend `orders/me` mendukung `status`,
-  /// tetapi [CheckoutRepository] belum meneruskannya, sehingga filter dilakukan
-  /// di klien atas halaman pertama (maks 50 pesanan).
   List<OrderEntity> get visible => filter == null
       ? orders
       : orders.where((o) => o.status == filter).toList();

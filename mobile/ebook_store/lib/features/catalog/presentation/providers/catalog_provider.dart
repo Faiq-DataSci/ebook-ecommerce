@@ -1,8 +1,5 @@
-// ignore_for_file: prefer_initializing_formals
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/config/api_config.dart';
 import '../../../../core/network/dio_client.dart';
-import '../../data/datasources/catalog_mock_datasource.dart';
 import '../../data/datasources/catalog_remote_datasource.dart';
 import '../../data/repositories/catalog_repository_impl.dart';
 import '../../domain/entities/catalog_category.dart';
@@ -27,9 +24,6 @@ class CatalogState {
   final String? loadMoreError;
   final String? errorMessage;
   final CatalogViewMode viewMode;
-  final int cartCount;
-  final List<CatalogEbook> cartItems;
-  final bool isMock;
 
   const CatalogState({
     this.status = CatalogStatus.initial,
@@ -43,9 +37,6 @@ class CatalogState {
     this.loadMoreError,
     this.errorMessage,
     this.viewMode = CatalogViewMode.grid,
-    this.cartCount = 0,
-    this.cartItems = const [],
-    this.isMock = true,
   });
 
   /// Menunjukkan apakah hasil pencarian/filter kosong saat katalog induk ada isinya.
@@ -68,9 +59,6 @@ class CatalogState {
     String? errorMessage,
     bool clearErrorMessage = false,
     CatalogViewMode? viewMode,
-    int? cartCount,
-    List<CatalogEbook>? cartItems,
-    bool? isMock,
   }) {
     return CatalogState(
       status: status ?? this.status,
@@ -88,15 +76,12 @@ class CatalogState {
           ? null
           : (errorMessage ?? this.errorMessage),
       viewMode: viewMode ?? this.viewMode,
-      cartCount: cartCount ?? this.cartCount,
-      cartItems: cartItems ?? this.cartItems,
-      isMock: isMock ?? this.isMock,
     );
   }
 }
 
 // ---------------------------------------------------------------------------
-// Dependecy Injection Providers
+// Dependency Injection Providers
 // ---------------------------------------------------------------------------
 
 final catalogRemoteDataSourceProvider = Provider<CatalogRemoteDataSource>((
@@ -106,18 +91,9 @@ final catalogRemoteDataSourceProvider = Provider<CatalogRemoteDataSource>((
   return CatalogRemoteDataSourceImpl(dio: dio);
 });
 
-final catalogMockDataSourceProvider = Provider<CatalogMockDataSource>((ref) {
-  return CatalogMockDataSourceImpl();
-});
-
 final catalogRepositoryProvider = Provider<CatalogRepository>((ref) {
   final remote = ref.watch(catalogRemoteDataSourceProvider);
-  final mock = ref.watch(catalogMockDataSourceProvider);
-  return CatalogRepositoryImpl(
-    remoteDataSource: remote,
-    mockDataSource: mock,
-    useRemote: ApiConfig.useRemoteCatalog,
-  );
+  return CatalogRepositoryImpl(remoteDataSource: remote);
 });
 
 // ---------------------------------------------------------------------------
@@ -125,11 +101,9 @@ final catalogRepositoryProvider = Provider<CatalogRepository>((ref) {
 // ---------------------------------------------------------------------------
 
 class CatalogNotifier extends StateNotifier<CatalogState> {
-  final CatalogRepository _repository;
+  final CatalogRepository repository;
 
-  CatalogNotifier({required CatalogRepository repository, bool isMock = true})
-    : _repository = repository,
-      super(CatalogState(isMock: isMock)) {
+  CatalogNotifier({required this.repository}) : super(const CatalogState()) {
     loadInitial();
   }
 
@@ -147,16 +121,14 @@ class CatalogNotifier extends StateNotifier<CatalogState> {
     );
 
     try {
-      // 1. Muat kategori aktif
-      final categories = await _repository.getCategories();
-
-      // 2. Muat e-book halaman 1
-      final catalogPage = await _repository.getEbooks(
+      final categories = await repository.getCategories();
+      final catalogPage = await repository.getEbooks(
         filter: state.filter,
         page: 1,
-        limit: 6,
+        limit: 10,
       );
 
+      if (!mounted) return;
       final nextStatus =
           catalogPage.total == 0 &&
               !state.filter.hasActiveFilters &&
@@ -174,11 +146,13 @@ class CatalogNotifier extends StateNotifier<CatalogState> {
         clearErrorMessage: true,
       );
     } on CatalogFailure catch (e) {
+      if (!mounted) return;
       state = state.copyWith(
         status: CatalogStatus.error,
         errorMessage: e.message,
       );
     } catch (_) {
+      if (!mounted) return;
       state = state.copyWith(
         status: CatalogStatus.error,
         errorMessage: 'Katalog gagal dimuat. Periksa koneksi dan coba lagi.',
@@ -210,7 +184,6 @@ class CatalogNotifier extends StateNotifier<CatalogState> {
     await _applyFilterInternal(newFilter);
   }
 
-  /// Menghapus satu filter kriteria secara granular dari chip row (design.md §5.9)
   Future<void> removeCategoryFilter() async {
     final newFilter = state.filter.copyWith(
       clearCategoryId: true,
@@ -237,37 +210,16 @@ class CatalogNotifier extends StateNotifier<CatalogState> {
     await _applyFilterInternal(newFilter);
   }
 
-  /// Menerapkan filter gabungan dari bottom sheet
   Future<void> applyFilter(CatalogFilter filter) async {
     await _applyFilterInternal(filter);
   }
 
-  /// Mengubah urutan (design.md §8.4)
   Future<void> setSortOption(CatalogSortOption sort) async {
     if (state.filter.sort == sort) return;
     final newFilter = state.filter.copyWith(sort: sort);
     await _applyFilterInternal(newFilter);
   }
 
-  /// Menambahkan e-book ke keranjang belanja
-  void addToCart(CatalogEbook ebook) {
-    final updated = List<CatalogEbook>.from(state.cartItems)..add(ebook);
-    state = state.copyWith(cartCount: state.cartCount + 1, cartItems: updated);
-  }
-
-  /// Menghapus e-book dari keranjang berdasarkan ID
-  void removeFromCart(String ebookId) {
-    final updated = List<CatalogEbook>.from(state.cartItems)
-      ..removeWhere((item) => item.id == ebookId);
-    state = state.copyWith(cartCount: updated.length, cartItems: updated);
-  }
-
-  /// Mengosongkan keranjang belanja
-  void clearCart() {
-    state = state.copyWith(cartCount: 0, cartItems: const []);
-  }
-
-  /// Mengganti tampilan Grid vs List (design.md §6)
   void setViewMode(CatalogViewMode mode) {
     state = state.copyWith(viewMode: mode);
   }
@@ -280,19 +232,16 @@ class CatalogNotifier extends StateNotifier<CatalogState> {
     );
   }
 
-  /// Reset kriteria filter (MEMPERTAHANKAN kata kunci search per ketentuan prompt §7D)
   Future<void> resetFiltersOnly() async {
     final newFilter = state.filter.resetFiltersOnly();
     await _applyFilterInternal(newFilter);
   }
 
-  /// Reset total kriteria dan pencarian
   Future<void> resetAll() async {
     final newFilter = state.filter.resetAll();
     await _applyFilterInternal(newFilter);
   }
 
-  /// Infinite scroll: memuat halaman berikutnya (design.md §8.4)
   Future<void> loadMore() async {
     if (state.isLoadingMore ||
         !state.hasMore ||
@@ -304,12 +253,13 @@ class CatalogNotifier extends StateNotifier<CatalogState> {
 
     try {
       final nextPage = state.page + 1;
-      final catalogPage = await _repository.getEbooks(
+      final catalogPage = await repository.getEbooks(
         filter: state.filter,
         page: nextPage,
-        limit: 6,
+        limit: 10,
       );
 
+      if (!mounted) return;
       final combined = List<CatalogEbook>.from(state.ebooks)
         ..addAll(catalogPage.items);
 
@@ -322,6 +272,7 @@ class CatalogNotifier extends StateNotifier<CatalogState> {
         clearLoadMoreError: true,
       );
     } catch (_) {
+      if (!mounted) return;
       state = state.copyWith(
         isLoadingMore: false,
         loadMoreError: 'Gagal memuat halaman berikutnya.',
@@ -338,12 +289,13 @@ class CatalogNotifier extends StateNotifier<CatalogState> {
     );
 
     try {
-      final catalogPage = await _repository.getEbooks(
+      final catalogPage = await repository.getEbooks(
         filter: newFilter,
         page: 1,
-        limit: 6,
+        limit: 10,
       );
 
+      if (!mounted) return;
       state = state.copyWith(
         status: CatalogStatus.loaded,
         ebooks: catalogPage.items,
@@ -353,11 +305,13 @@ class CatalogNotifier extends StateNotifier<CatalogState> {
         clearErrorMessage: true,
       );
     } on CatalogFailure catch (e) {
+      if (!mounted) return;
       state = state.copyWith(
         status: CatalogStatus.error,
         errorMessage: e.message,
       );
     } catch (_) {
+      if (!mounted) return;
       state = state.copyWith(
         status: CatalogStatus.error,
         errorMessage: 'Gagal menyaring katalog. Silakan coba lagi.',
@@ -370,7 +324,7 @@ final catalogProvider = StateNotifierProvider<CatalogNotifier, CatalogState>((
   ref,
 ) {
   final repo = ref.watch(catalogRepositoryProvider);
-  return CatalogNotifier(repository: repo, isMock: !ApiConfig.useRemoteCatalog);
+  return CatalogNotifier(repository: repo);
 });
 
 final ebookDetailProvider = FutureProvider.family<CatalogEbook, String>((
@@ -378,5 +332,5 @@ final ebookDetailProvider = FutureProvider.family<CatalogEbook, String>((
   ebookId,
 ) async {
   final repo = ref.watch(catalogRepositoryProvider);
-  return await repo.getEbookById(ebookId);
+  return repo.getEbookById(ebookId);
 });

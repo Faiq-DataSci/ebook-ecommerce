@@ -5,13 +5,11 @@ import '../../../../theme/app_theme.dart';
 class CartHeader extends StatelessWidget {
   final VoidCallback onBackTap;
   final VoidCallback onClearCartTap;
-  final VoidCallback? onStateDebugTap;
 
   const CartHeader({
     super.key,
     required this.onBackTap,
     required this.onClearCartTap,
-    this.onStateDebugTap,
   });
 
   @override
@@ -66,61 +64,29 @@ class CartHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              if (onStateDebugTap != null) ...<Widget>[
-                Semantics(
-                  button: true,
-                  label: 'Uji state keranjang belanja',
-                  child: InkWell(
-                    key: const Key('cart_state_menu_button'),
-                    onTap: onStateDebugTap,
-                    child: Container(
-                      width: 44,
-                      height: 44,
-                      alignment: Alignment.center,
-                      decoration: AppTheme.brutalBox(
-                        color: AppColors.nbWhite,
-                        borderColor: AppColors.nbBlack,
-                        borderWidth: AppTheme.borderDefault,
-                        shadowOffset: 2,
-                      ),
-                      child: const Icon(
-                        Icons.tune,
-                        size: 20,
-                        color: AppColors.nbBlack,
-                      ),
-                    ),
-                  ),
+          Semantics(
+            button: true,
+            label: 'Hapus Keranjang',
+            child: InkWell(
+              key: const Key('cart_clear_all_button'),
+              onTap: onClearCartTap,
+              child: Container(
+                width: 44,
+                height: 44,
+                alignment: Alignment.center,
+                decoration: AppTheme.brutalBox(
+                  color: AppColors.nbPink,
+                  borderColor: AppColors.nbBlack,
+                  borderWidth: AppTheme.borderDefault,
+                  shadowOffset: 2,
                 ),
-                const SizedBox(width: 8),
-              ],
-              Semantics(
-                button: true,
-                label: 'Hapus Keranjang',
-                child: InkWell(
-                  key: const Key('cart_clear_all_button'),
-                  onTap: onClearCartTap,
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    alignment: Alignment.center,
-                    decoration: AppTheme.brutalBox(
-                      color: AppColors.nbPink,
-                      borderColor: AppColors.nbBlack,
-                      borderWidth: AppTheme.borderDefault,
-                      shadowOffset: 2,
-                    ),
-                    child: const Icon(
-                      Icons.delete_outline,
-                      size: 20,
-                      color: AppColors.nbBlack,
-                    ),
-                  ),
+                child: const Icon(
+                  Icons.delete_outline,
+                  size: 20,
+                  color: AppColors.nbBlack,
                 ),
               ),
-            ],
+            ),
           ),
         ],
       ),

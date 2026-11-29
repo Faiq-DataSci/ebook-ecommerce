@@ -21,11 +21,9 @@ class AuthRepositoryImpl implements AuthRepository {
   }) async {
     final user = await remoteDataSource.login(email: email, password: password);
 
-    if (rememberMe && user.token != null) {
+    if (user.token != null && user.token!.isNotEmpty) {
       await localDataSource.saveToken(user.token!);
       await localDataSource.saveUser(user);
-    } else {
-      await localDataSource.clearAuth();
     }
 
     return user;
@@ -43,8 +41,7 @@ class AuthRepositoryImpl implements AuthRepository {
       password: password,
     );
 
-    // Save session credentials for newly registered customer
-    if (user.token != null) {
+    if (user.token != null && user.token!.isNotEmpty) {
       await localDataSource.saveToken(user.token!);
       await localDataSource.saveUser(user);
     }
@@ -59,6 +56,10 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<UserEntity?> getCurrentUser() async {
-    return await localDataSource.getUser();
+    final token = await localDataSource.getToken();
+    if (token == null || token.trim().isEmpty) {
+      return null;
+    }
+    return localDataSource.getUser();
   }
 }

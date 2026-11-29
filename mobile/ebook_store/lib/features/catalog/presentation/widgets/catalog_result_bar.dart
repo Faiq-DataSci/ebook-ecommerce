@@ -2,17 +2,11 @@ import 'package:flutter/material.dart';
 import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
 
-/// Bar ringkasan hasil katalog e-book dan label integritas data
-/// (Google Stitch + design.md §5.4 & §17.3).
+/// Bar ringkasan hasil katalog e-book (`design.md §8.4`).
 class CatalogResultBar extends StatelessWidget {
   final int totalCount;
-  final bool isMock;
 
-  const CatalogResultBar({
-    super.key,
-    required this.totalCount,
-    this.isMock = true,
-  });
+  const CatalogResultBar({super.key, required this.totalCount});
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +21,6 @@ class CatalogResultBar extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: <Widget>[
-          // Indikator Hijau + Jumlah Hasil
           Expanded(
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -66,41 +59,6 @@ class CatalogResultBar extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          // Badge Integritas Data (DATA SIMULASI per design.md §17.3)
-          if (isMock)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: AppColors.nbOrange,
-                border: Border.all(
-                  color: AppColors.nbBlack,
-                  width: AppTheme.borderThin,
-                ),
-              ),
-              child: Text(
-                'DATA SIMULASI',
-                style: AppTheme.dataMono(
-                  AppColors.nbBlack,
-                  fontSize: 10,
-                ).copyWith(fontWeight: FontWeight.w700),
-              ),
-            )
-          else
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: AppColors.nbWhite,
-                border: Border.all(
-                  color: AppColors.nbBlack,
-                  width: AppTheme.borderThin,
-                ),
-              ),
-              child: Text(
-                'LIVE API',
-                style: AppTheme.dataMono(AppColors.nbBlack, fontSize: 10),
-              ),
-            ),
         ],
       ),
     );

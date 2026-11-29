@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ebook_store/core/network/dio_client.dart';
-import 'package:ebook_store/features/library/data/datasources/library_mock_datasource.dart';
 import 'package:ebook_store/features/library/data/repositories/library_repository_impl.dart';
 import 'package:ebook_store/features/library/domain/usecases/get_signed_access_url_usecase.dart';
 import 'package:ebook_store/features/library/presentation/pages/in_app_pdf_reader_screen.dart';
@@ -12,6 +11,7 @@ import 'package:ebook_store/features/library/presentation/widgets/access_denied_
 import 'package:ebook_store/features/library/presentation/widgets/in_app_pdf_reader_toolbar.dart';
 import 'package:ebook_store/features/library/presentation/widgets/pdf_document_view.dart';
 import 'package:ebook_store/features/library/presentation/widgets/signed_url_recovery_banner.dart';
+import 'helpers/test_fakes.dart';
 
 Widget _buildTestableReaderScreen({
   required String ebookId,
@@ -19,9 +19,9 @@ Widget _buildTestableReaderScreen({
   int totalPages = 48,
   bool startExpired = false,
   bool startRevoked = false,
-  LibraryMockDataSource? mockDataSource,
+  TestLibraryRemoteDataSource? mockDataSource,
 }) {
-  final ds = mockDataSource ?? LibraryMockDataSource();
+  final ds = mockDataSource ?? TestLibraryRemoteDataSource();
   if (startExpired) {
     ds.forceExpire(ebookId);
   }
@@ -33,7 +33,6 @@ Widget _buildTestableReaderScreen({
 
   return ProviderScope(
     overrides: [
-      libraryMockDataSourceProvider.overrideWithValue(ds),
       libraryRemoteDataSourceProvider.overrideWithValue(ds),
       libraryRepositoryProvider.overrideWithValue(repo),
       getSignedAccessUrlUseCaseProvider.overrideWithValue(useCase),
@@ -100,7 +99,7 @@ void main() {
       (WidgetTester tester) async {
         await tester.binding.setSurfaceSize(const Size(390, 884));
 
-        final mockDataSource = LibraryMockDataSource();
+        final mockDataSource = TestLibraryRemoteDataSource();
         const ebookId = '00000000-0000-0000-0000-000000000103';
         mockDataSource.forceRevoke(ebookId);
 
@@ -138,7 +137,7 @@ void main() {
       (WidgetTester tester) async {
         await tester.binding.setSurfaceSize(const Size(390, 884));
 
-        final mockDataSource = LibraryMockDataSource();
+        final mockDataSource = TestLibraryRemoteDataSource();
         const ebookId = '00000000-0000-0000-0000-000000000101';
         mockDataSource.forceExpire(ebookId);
 
@@ -180,7 +179,7 @@ void main() {
       (WidgetTester tester) async {
         await tester.binding.setSurfaceSize(const Size(390, 884));
 
-        final mockDataSource = LibraryMockDataSource();
+        final mockDataSource = TestLibraryRemoteDataSource();
         const ebookId = '00000000-0000-0000-0000-000000000101';
         mockDataSource.force500();
 

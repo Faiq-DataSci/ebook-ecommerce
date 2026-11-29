@@ -1,0 +1,22 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "ebook_store (Emulator + Supabase)",
+      "request": "launch",
+      "type": "dart",
+      "toolArgs": [
+        "--dart-define-from-file=.env.dart.json"
+      ]
+    },
+    {
+      "name": "ebook_store (Physical Device + Supabase)",
+      "request": "launch",
+      "type": "dart",
+      "toolArgs": [
+        "--dart-define-from-file=.env.dart.json",
+        "--dart-define=USE_PHYSICAL_DEVICE=true"
+      ]
+    }
+  ]
+}

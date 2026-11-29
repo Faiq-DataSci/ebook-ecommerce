@@ -1,9 +1,7 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ebook_store/features/auth/data/datasources/auth_local_datasource.dart';
-import 'package:ebook_store/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:ebook_store/features/auth/domain/entities/user_entity.dart';
 import 'package:ebook_store/features/auth/presentation/pages/login_screen.dart';
 import 'package:ebook_store/features/auth/presentation/providers/auth_provider.dart';
@@ -12,6 +10,7 @@ import 'package:ebook_store/features/auth/presentation/widgets/login_error_hero_
 import 'package:ebook_store/features/auth/presentation/widgets/login_form_zone_c.dart';
 import 'package:ebook_store/features/auth/presentation/widgets/login_nav_bar.dart';
 import 'package:ebook_store/features/home/presentation/pages/home_screen.dart';
+import 'helpers/test_fakes.dart';
 
 Widget _buildTestableLoginScreen({
   VoidCallback? onClose,
@@ -21,9 +20,7 @@ Widget _buildTestableLoginScreen({
 }) {
   return ProviderScope(
     overrides: [
-      authRemoteDataSourceProvider.overrideWithValue(
-        AuthRemoteDataSourceImpl(dio: Dio(), enableLiveApi: false),
-      ),
+      ...buildTestProviderOverrides(),
       authLocalDataSourceProvider.overrideWithValue(
         InMemoryAuthLocalDataSource(),
       ),
@@ -79,9 +76,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(LoginErrorHeroZoneA),
-          matching: find.text(
-            'Email atau kata sandi tidak cocok. Silakan periksa kembali kredensial Anda atau gunakan opsi pemulihan kata sandi.',
-          ),
+          matching: find.text('Email atau kata sandi tidak cocok.'),
         ),
         findsOneWidget,
       );
@@ -306,12 +301,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('COBA MASUK LAGI'), findsOneWidget);
 
-      // Now autofill valid demo customer credentials
-      final demoBtn = find.text('Demo Pelanggan');
-      await tester.ensureVisible(demoBtn);
-      await tester.pumpAndSettle();
-      await tester.tap(demoBtn);
-      await tester.pumpAndSettle();
+      // Enter valid customer credentials manually
+      await tester.enterText(emailInput, 'pelanggan@ebookstore.com');
+      await tester.enterText(passwordInput, 'password123');
 
       final retryBtn = find.text('COBA MASUK LAGI');
       await tester.ensureVisible(retryBtn);

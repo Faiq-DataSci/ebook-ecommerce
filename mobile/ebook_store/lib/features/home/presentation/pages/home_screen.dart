@@ -2,25 +2,27 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../cart/domain/entities/cart_item.dart';
 import '../../../cart/presentation/pages/cart_screen.dart';
+import '../../../cart/presentation/providers/cart_provider.dart';
 import '../../../catalog/presentation/pages/catalog_screen.dart';
 import '../../../catalog/presentation/pages/ebook_detail_screen.dart';
 import '../../../library/presentation/pages/library_screen.dart';
 import '../../../profile_transactions/presentation/pages/profile_transactions_screen.dart';
-import '../../data/mock/home_mock_data.dart';
+import '../../../recommendations/presentation/pages/best_recommendations_screen.dart';
 import '../../domain/models/ebook.dart';
 import '../providers/home_provider.dart';
 import '../widgets/book_card.dart';
 import '../widgets/category_section.dart';
 import '../widgets/featured_books_section.dart';
-import '../widgets/flash_sale_section.dart';
 import '../widgets/home_banner.dart';
 import '../widgets/home_bottom_navigation.dart';
 import '../widgets/home_header.dart';
 import '../widgets/home_search_bar.dart';
 import '../widgets/section_header.dart';
 
-/// Main Homepage Screen implementing Google Stitch `Beranda Mobile (Neubrutalism)`.
+/// Main Homepage Screen (`Beranda Mobile - Neubrutalism`, `design.md §8.3`).
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -88,346 +90,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  void _showSawDecisionModal(NbPalette palette, Ebook book) {
-    final saw = book.sawBreakdown;
-    final matchPercentage = saw != null
-        ? (saw.totalPreference * 100).round()
-        : 94;
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 24,
-          ),
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: AppTheme.brutalBox(
-              color: palette.surface,
-              borderColor: palette.ink,
-              borderWidth: AppTheme.borderMedium,
-              shadowOffset: 5,
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: <Widget>[
-                      Flexible(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: AppTheme.brutalBox(
-                            color: palette.lavender,
-                            borderColor: palette.ink,
-                            borderWidth: AppTheme.borderDefault,
-                            shadowOffset: 2,
-                          ),
-                          child: Text(
-                            'REKOMENDASI TERKURASI',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTheme.dataMono(
-                              AppColors.nbBlack,
-                              fontSize: 11,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      InkWell(
-                        key: const Key('close_saw_modal_button'),
-                        onTap: () => Navigator.of(dialogContext).pop(),
-                        child: Container(
-                          width: 36,
-                          height: 36,
-                          alignment: Alignment.center,
-                          decoration: AppTheme.brutalBox(
-                            color: palette.secondarySurface,
-                            borderColor: palette.ink,
-                            borderWidth: AppTheme.borderDefault,
-                            shadowOffset: 2,
-                          ),
-                          child: Icon(
-                            Icons.close,
-                            size: 18,
-                            color: palette.textPrimary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    book.title,
-                    style: AppTheme.headlineSmMobile(palette.textPrimary),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'E-book ini direkomendasikan khusus untukmu berdasarkan keseimbangan harga, rating pembaca, popularitas, dan kesesuaian topik.',
-                    style: AppTheme.bodySm(palette.textMuted, fontSize: 12),
-                  ),
-                  if (saw != null) ...<Widget>[
-                    const SizedBox(height: 12),
-                    _buildCriterionRow(
-                      palette: palette,
-                      code: 'HARGA',
-                      name: 'Harga Bersahabat (${book.formattedPrice})',
-                      score: '${(saw.c1Score * 100).round()}%',
-                      color: palette.yellow,
-                    ),
-                    const SizedBox(height: 6),
-                    _buildCriterionRow(
-                      palette: palette,
-                      code: 'RATING',
-                      name:
-                          'Rating Pembaca (${book.rating.toStringAsFixed(1)}/5.0)',
-                      score: '${(saw.c2Score * 100).round()}%',
-                      color: palette.green,
-                    ),
-                    const SizedBox(height: 6),
-                    _buildCriterionRow(
-                      palette: palette,
-                      code: 'POPULER',
-                      name: 'Ulasan Positif (${book.reviewCount} ulasan)',
-                      score: '${(saw.c3Score * 100).round()}%',
-                      color: palette.blue,
-                    ),
-                    const SizedBox(height: 6),
-                    _buildCriterionRow(
-                      palette: palette,
-                      code: 'TOPIK',
-                      name: 'Kesesuaian Bidang (${book.category})',
-                      score: '${(saw.c4Score * 100).round()}%',
-                      color: palette.lavender,
-                    ),
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: AppTheme.brutalBox(
-                        color: palette.yellow,
-                        borderColor: palette.ink,
-                        borderWidth: AppTheme.borderDefault,
-                        shadowOffset: 2,
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: <Widget>[
-                          Flexible(
-                            child: Text(
-                              'TINGKAT KECOCOKAN',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTheme.labelSm(
-                                AppColors.nbBlack,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            '$matchPercentage% COCOK',
-                            style: AppTheme.dataMono(
-                              AppColors.nbBlack,
-                              fontSize: 15,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: palette.orange,
-                      border: Border.all(
-                        color: palette.ink,
-                        width: AppTheme.borderThin,
-                      ),
-                    ),
-                    child: Text(
-                      '${HomeMockData.simulationLabel}: Endpoint /api/recommendations belum terhubung.',
-                      style: AppTheme.dataMono(AppColors.nbBlack, fontSize: 10),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+  void _addBookToCart(NbPalette palette, Ebook book) {
+    ref
+        .read(cartProvider.notifier)
+        .addItem(
+          CartItem(
+            id: book.id,
+            title: book.title,
+            author: book.author,
+            pageCount: book.pageCount ?? 0,
+            category: book.category,
+            coverUrl: book.coverAsset.isNotEmpty ? book.coverAsset : null,
+            price: book.price,
+            ratingAvg: book.rating,
           ),
         );
-      },
-    );
-  }
-
-  Widget _buildCriterionRow({
-    required NbPalette palette,
-    required String code,
-    required String name,
-    required String score,
-    required Color color,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: palette.secondarySurface,
-        border: Border.all(color: palette.ink, width: AppTheme.borderThin),
-      ),
-      child: Row(
-        children: <Widget>[
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(
-              color: color,
-              border: Border.all(
-                color: palette.ink,
-                width: AppTheme.borderThin,
-              ),
-            ),
-            child: Text(
-              code,
-              style: AppTheme.dataMono(AppColors.nbBlack, fontSize: 10),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              name,
-              style: AppTheme.bodySm(palette.textPrimary, fontSize: 12),
-            ),
-          ),
-          Text(
-            score,
-            style: AppTheme.dataMono(palette.textPrimary, fontSize: 12),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showFilterAndStateSheet(NbPalette palette, HomeState state) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) {
-        return Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: palette.surface,
-            border: Border(
-              top: BorderSide(color: palette.ink, width: AppTheme.borderMedium),
-            ),
-          ),
-          child: SafeArea(
-            top: false,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  'FILTER & VERIFIKASI STATE UI',
-                  style: AppTheme.headlineSmMobile(palette.textPrimary),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Uji keempat state wajib (Loaded, Loading, Empty, Error) sesuai aturan mobile/AGENTS.md:',
-                  style: AppTheme.bodySm(palette.textMuted, fontSize: 12),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: <Widget>[
-                    _buildStateOptionButton(
-                      sheetContext: sheetContext,
-                      palette: palette,
-                      keyName: 'state_btn_loaded',
-                      label: 'STATE: LOADED',
-                      isActive: state.status == HomeLoadStatus.loaded,
-                      onTap: () => ref
-                          .read(homeProvider.notifier)
-                          .setLoadStatus(HomeLoadStatus.loaded),
-                    ),
-                    _buildStateOptionButton(
-                      sheetContext: sheetContext,
-                      palette: palette,
-                      keyName: 'state_btn_loading',
-                      label: 'STATE: LOADING',
-                      isActive: state.status == HomeLoadStatus.loading,
-                      onTap: () => ref
-                          .read(homeProvider.notifier)
-                          .setLoadStatus(HomeLoadStatus.loading),
-                    ),
-                    _buildStateOptionButton(
-                      sheetContext: sheetContext,
-                      palette: palette,
-                      keyName: 'state_btn_empty',
-                      label: 'STATE: EMPTY',
-                      isActive: state.status == HomeLoadStatus.empty,
-                      onTap: () => ref
-                          .read(homeProvider.notifier)
-                          .setLoadStatus(HomeLoadStatus.empty),
-                    ),
-                    _buildStateOptionButton(
-                      sheetContext: sheetContext,
-                      palette: palette,
-                      keyName: 'state_btn_error',
-                      label: 'STATE: ERROR',
-                      isActive: state.status == HomeLoadStatus.error,
-                      onTap: () => ref
-                          .read(homeProvider.notifier)
-                          .setLoadStatus(HomeLoadStatus.error),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildStateOptionButton({
-    required BuildContext sheetContext,
-    required NbPalette palette,
-    required String keyName,
-    required String label,
-    required bool isActive,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      key: Key(keyName),
-      onTap: () {
-        onTap();
-        Navigator.of(sheetContext).pop();
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: AppTheme.brutalBox(
-          color: isActive ? palette.yellow : palette.secondarySurface,
-          borderColor: palette.ink,
-          borderWidth: AppTheme.borderDefault,
-          shadowOffset: 2,
-        ),
-        child: Text(
-          label,
-          style: AppTheme.dataMono(
-            isActive ? AppColors.nbBlack : palette.textPrimary,
-            fontSize: 11,
-          ),
-        ),
-      ),
+    _showNeubrutalistSnackBar(
+      palette,
+      '${book.title} ditambahkan ke keranjang.',
     );
   }
 
@@ -435,7 +115,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(homeProvider);
     final notifier = ref.read(homeProvider.notifier);
+    final authState = ref.watch(authNotifierProvider);
+    final cartCount = ref.watch(cartProvider).totalItemsCount;
     const palette = NbPalette(isDark: false);
+
+    final greetingName =
+        (authState.user?.fullName != null &&
+            authState.user!.fullName.trim().isNotEmpty)
+        ? authState.user!.fullName.trim()
+        : 'Pengunjung';
 
     if (_searchController.text != state.searchQuery) {
       _searchController.value = TextEditingValue(
@@ -457,10 +145,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           bottom: false,
           child: Column(
             children: <Widget>[
-              // Top Fixed Header (`BUKUKITA` + Cart + Avatar)
               HomeHeader(
                 palette: palette,
-                cartCount: state.cartCount,
+                cartCount: cartCount,
                 onCartTap: () {
                   Navigator.of(
                     context,
@@ -470,7 +157,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   notifier.selectNavIndex(3);
                 },
               ),
-              // Main Vertical Content Area (Beranda / Katalog / Pustaka Digital / Profil Embed)
               if (state.selectedNavIndex == 1)
                 const Expanded(child: CatalogScreen(isEmbedded: true))
               else if (state.selectedNavIndex == 2)
@@ -481,117 +167,108 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 )
               else
                 Expanded(
-                  child: SingleChildScrollView(
-                    key: const Key('home_scroll_view'),
-                    padding: const EdgeInsets.fromLTRB(
-                      AppTheme.marginMobile,
-                      16,
-                      AppTheme.marginMobile,
-                      24,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        // Section 1: Greeting & SAW Status Badge
-                        _buildGreetingSection(palette),
-                        const SizedBox(height: 16),
-                        // Section 2: Search Bar & Filter Action
-                        HomeSearchBar(
-                          palette: palette,
-                          controller: _searchController,
-                          onChanged: notifier.updateSearchQuery,
-                          onClear: () {
-                            _searchController.clear();
-                            notifier.resetFilters();
-                          },
-                          onFilterTap: () =>
-                              _showFilterAndStateSheet(palette, state),
-                        ),
-                        const SizedBox(height: 20),
-                        // Conditional State Rendering (loading / error / empty / loaded)
-                        if (state.status == HomeLoadStatus.loading)
-                          _buildLoadingState(palette)
-                        else if (state.status == HomeLoadStatus.error)
-                          _buildErrorState(
+                  child: RefreshIndicator(
+                    color: AppColors.nbBlack,
+                    backgroundColor: AppColors.nbYellow,
+                    onRefresh: notifier.refresh,
+                    child: SingleChildScrollView(
+                      key: const Key('home_scroll_view'),
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(
+                        AppTheme.marginMobile,
+                        16,
+                        AppTheme.marginMobile,
+                        24,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          _buildGreetingSection(palette, greetingName),
+                          const SizedBox(height: 16),
+                          HomeSearchBar(
                             palette: palette,
-                            message:
-                                state.errorMessage ??
-                                'Gagal memuat katalog dari server.',
-                            onRetry: notifier.retryLoad,
-                          )
-                        else if (state.status == HomeLoadStatus.empty ||
-                            (!state.isFeaturedVisible &&
-                                state.filteredLatestReleases.isEmpty))
-                          _buildEmptyState(
-                            palette: palette,
-                            onReset: () {
+                            controller: _searchController,
+                            onChanged: notifier.updateSearchQuery,
+                            onClear: () {
                               _searchController.clear();
-                              notifier.retryLoad();
+                              notifier.resetFilters();
                             },
-                          )
-                        else ...<Widget>[
-                          // Section 3: Hero Banner (Zona A)
-                          HomeBanner(
-                            palette: palette,
-                            onCalculateSawTap: () => _showSawDecisionModal(
-                              palette,
-                              state.featuredSawBook,
-                            ),
+                            onFilterTap: () => notifier.selectNavIndex(1),
                           ),
-                          const SizedBox(height: 24),
-                          // Section 4: Kategori Pilihan
-                          CategorySection(
-                            categories: state.categories,
-                            selectedCategoryId: state.selectedCategoryId,
-                            palette: palette,
-                            onSelectCategory: notifier.selectCategory,
-                          ),
-                          const SizedBox(height: 24),
-                          // Section 5: Top Rekomendasi SAW (Zona B)
-                          if (state.isFeaturedVisible) ...<Widget>[
-                            FeaturedBooksSection(
-                              book: state.featuredSawBook,
+                          const SizedBox(height: 20),
+                          if (state.status == HomeLoadStatus.loading)
+                            _buildLoadingState(palette)
+                          else if (state.status == HomeLoadStatus.error)
+                            _buildErrorState(
                               palette: palette,
-                              onDetailTap: () =>
-                                  _openBookDetail(state.featuredSawBook.id),
-                              onAddToCartTap: () {
-                                notifier.addToCart();
-                                _showNeubrutalistSnackBar(
-                                  palette,
-                                  '${state.featuredSawBook.title} ditambahkan ke keranjang.',
+                              message:
+                                  state.errorMessage ??
+                                  'Gagal memuat katalog dari server.',
+                              onRetry: notifier.retryLoad,
+                            )
+                          else if (state.status == HomeLoadStatus.empty ||
+                              (state.filteredLatestReleases.isEmpty &&
+                                  !state.isFeaturedVisible))
+                            _buildEmptyState(
+                              palette: palette,
+                              onReset: () {
+                                _searchController.clear();
+                                notifier.retryLoad();
+                              },
+                            )
+                          else ...<Widget>[
+                            HomeBanner(
+                              palette: palette,
+                              onExploreRecommendationsTap: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        const BestRecommendationsScreen(),
+                                  ),
                                 );
                               },
                             ),
+                            const SizedBox(height: 20),
+                            CategorySection(
+                              categories: state.categories,
+                              selectedCategoryId: state.selectedCategoryId,
+                              palette: palette,
+                              onSelectCategory: notifier.selectCategory,
+                            ),
+                            if (state.isFeaturedVisible &&
+                                state.featuredRecommendedBook !=
+                                    null) ...<Widget>[
+                              const SizedBox(height: 24),
+                              FeaturedBooksSection(
+                                book: state.featuredRecommendedBook!,
+                                palette: palette,
+                                onDetailTap: () => _openBookDetail(
+                                  state.featuredRecommendedBook!.id,
+                                ),
+                                onAddToCartTap: () => _addBookToCart(
+                                  palette,
+                                  state.featuredRecommendedBook!,
+                                ),
+                                onSeeAllTap: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          const BestRecommendationsScreen(),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ],
                             const SizedBox(height: 24),
+                            _buildLatestReleasesSection(
+                              palette: palette,
+                              books: state.filteredLatestReleases,
+                              onAddBookToCart: (book) =>
+                                  _addBookToCart(palette, book),
+                            ),
                           ],
-                          // Section 6: Rilisan Terbaru (2-Column Catalog Grid)
-                          _buildLatestReleasesSection(
-                            palette: palette,
-                            books: state.filteredLatestReleases,
-                            onResetFilters: notifier.resetFilters,
-                            onAddBookToCart: (book) {
-                              notifier.addToCart();
-                              _showNeubrutalistSnackBar(
-                                palette,
-                                '${book.title} ditambahkan ke keranjang.',
-                              );
-                            },
-                          ),
-                          const SizedBox(height: 24),
-                          // Section 7: Flash Sale & Bundel Hemat + DATA SIMULASI Badge
-                          FlashSaleSection(
-                            bundles: state.bundles,
-                            palette: palette,
-                            onClaimBundle: (bundle) {
-                              notifier.addToCart();
-                              _showNeubrutalistSnackBar(
-                                palette,
-                                '${bundle.title} berhasil diklaim ke keranjang.',
-                              );
-                            },
-                          ),
                         ],
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -601,45 +278,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         bottomNavigationBar: HomeBottomNavigation(
           currentIndex: state.selectedNavIndex,
           palette: palette,
-          onTap: (index) {
-            notifier.selectNavIndex(index);
-          },
+          onTap: notifier.selectNavIndex,
         ),
       ),
     );
   }
 
-  Widget _buildGreetingSection(NbPalette palette) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  Widget _buildGreetingSection(NbPalette palette, String greetingName) {
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Flexible(
-                    child: Text(
-                      'Halo, ${HomeMockData.greetingName}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTheme.headlineMdMobile(palette.textPrimary),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  const Text('\u{1F44B}', style: TextStyle(fontSize: 20)),
-                ],
-              ),
-              const SizedBox(height: 2),
-              Text(
-                HomeMockData.greetingSubtitle,
-                style: AppTheme.bodySm(palette.textMuted, fontSize: 14),
-              ),
-            ],
-          ),
+        Text(
+          'Halo, $greetingName',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppTheme.headlineMdMobile(palette.textPrimary),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          'Temukan e-book pilihan dari katalog resmi BUKUKITA.',
+          style: AppTheme.bodySm(palette.textMuted, fontSize: 14),
         ),
       ],
     );
@@ -648,7 +306,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget _buildLatestReleasesSection({
     required NbPalette palette,
     required List<Ebook> books,
-    required VoidCallback onResetFilters,
     required ValueChanged<Ebook> onAddBookToCart,
   }) {
     return Column(
@@ -759,7 +416,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
           const SizedBox(height: 12),
           Text(
-            'Menyinkronkan katalog & rekomendasi e-book...',
+            'Menyinkronkan katalog e-book...',
             style: AppTheme.labelMd(palette.textPrimary),
           ),
           const SizedBox(height: 12),
@@ -793,29 +450,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: AppTheme.brutalBox(
-              color: palette.lavender,
+              color: palette.blue,
               borderColor: palette.ink,
               borderWidth: AppTheme.borderThin,
               shadowOffset: 1,
             ),
             child: Text(
-              'HASIL KOSONG',
+              'TIDAK ADA HASIL',
               style: AppTheme.dataMono(AppColors.nbBlack, fontSize: 11),
             ),
           ),
           const SizedBox(height: 10),
           Text(
-            'E-Book Tidak Ditemukan',
-            style: AppTheme.headlineSmMobile(palette.textPrimary),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Tidak ada judul, penulis, atau ISBN yang cocok dengan filter saat ini.',
-            style: AppTheme.bodySm(palette.textMuted, fontSize: 13),
+            'Belum ada e-book yang sesuai dengan pencarian atau kategori saat ini.',
+            style: AppTheme.bodySm(palette.textPrimary, fontSize: 13),
           ),
           const SizedBox(height: 14),
           InkWell(
-            key: const Key('empty_reset_button'),
+            key: const Key('home_empty_reset_button'),
             onTap: onReset,
             child: Container(
               height: 44,
@@ -828,8 +480,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 shadowOffset: 2,
               ),
               child: Text(
-                'RESET PENCARIAN & FILTER',
-                style: AppTheme.labelSm(AppColors.nbBlack, fontSize: 12),
+                'MUAT ULANG BERANDA',
+                style: AppTheme.labelMd(AppColors.nbBlack),
               ),
             ),
           ),
@@ -865,23 +517,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               shadowOffset: 1,
             ),
             child: Text(
-              'GANGGUAN JARINGAN',
+              'GAGAL MEMUAT DATA',
               style: AppTheme.dataMono(AppColors.nbBlack, fontSize: 11),
             ),
           ),
           const SizedBox(height: 10),
           Text(
-            'Gagal Memuat Beranda',
-            style: AppTheme.headlineSmMobile(palette.textPrimary),
-          ),
-          const SizedBox(height: 4),
-          Text(
             message,
-            style: AppTheme.bodySm(palette.textMuted, fontSize: 13),
+            style: AppTheme.bodySm(palette.textPrimary, fontSize: 13),
           ),
           const SizedBox(height: 14),
           InkWell(
-            key: const Key('error_retry_button'),
+            key: const Key('home_error_retry_button'),
             onTap: onRetry,
             child: Container(
               height: 44,
@@ -895,7 +542,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               child: Text(
                 'COBA LAGI',
-                style: AppTheme.labelSm(AppColors.nbBlack, fontSize: 12),
+                style: AppTheme.labelMd(AppColors.nbBlack),
               ),
             ),
           ),

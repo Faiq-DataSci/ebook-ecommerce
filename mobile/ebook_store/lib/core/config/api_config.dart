@@ -1,7 +1,11 @@
 import 'package:flutter/foundation.dart';
 
-/// Environment-aware API configuration separating Android emulator (`10.0.2.2`)
-/// and physical device / host endpoints per `mobile/AGENTS.md`.
+/// Environment-aware API & Supabase configuration separating Android emulator
+/// (`10.0.2.2`) and physical device / host endpoints per `mobile/AGENTS.md`.
+///
+/// Seluruh data operasional selalu diambil dari backend REST API dan Supabase Auth.
+/// Kredensial publik (`SUPABASE_URL`, `SUPABASE_ANON_KEY`) wajib diberikan via
+/// `--dart-define` dan dilarang keras menanam service role key di kode Flutter.
 class ApiConfig {
   ApiConfig._();
 
@@ -17,24 +21,31 @@ class ApiConfig {
     defaultValue: false,
   );
 
-  /// Sumber data katalog: 'mock' (default simulasi) atau 'remote' (live API).
-  static const String catalogSource = String.fromEnvironment(
-    'CATALOG_SOURCE',
-    defaultValue: 'mock',
+  static const String _customBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: '',
   );
 
-  static bool get useRemoteCatalog => catalogSource.toLowerCase() == 'remote';
-
-  /// Sumber data rekomendasi SAW: 'mock' (default simulasi) atau 'remote' (live API).
-  static const String recommendationSource = String.fromEnvironment(
-    'RECOMMENDATION_SOURCE',
-    defaultValue: 'mock',
+  /// URL proyek Supabase (publik), diteruskan via `--dart-define=SUPABASE_URL=...`
+  static const String supabaseUrl = String.fromEnvironment(
+    'SUPABASE_URL',
+    defaultValue: '',
   );
 
-  static bool get useRemoteRecommendation =>
-      recommendationSource.toLowerCase() == 'remote';
+  /// Anon key Supabase (publik, aman untuk klien dengan RLS),
+  /// diteruskan via `--dart-define=SUPABASE_ANON_KEY=...`
+  static const String supabaseAnonKey = String.fromEnvironment(
+    'SUPABASE_ANON_KEY',
+    defaultValue: '',
+  );
+
+  static bool get hasSupabaseConfig =>
+      supabaseUrl.trim().isNotEmpty && supabaseAnonKey.trim().isNotEmpty;
 
   static String get baseUrl {
+    if (_customBaseUrl.trim().isNotEmpty) {
+      return _customBaseUrl.trim();
+    }
     if (kIsWeb) {
       return 'http://localhost:$defaultPort/api/v1';
     }

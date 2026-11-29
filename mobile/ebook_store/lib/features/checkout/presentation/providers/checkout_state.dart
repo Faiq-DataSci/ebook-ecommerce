@@ -24,17 +24,15 @@ class CheckoutState {
   final String selectedPaymentMethod;
   final bool isSubmitting;
   final String? errorMessage;
-  final bool isMock;
 
   const CheckoutState({
     this.currentStep = CheckoutStep.review,
     this.status = CheckoutStatus.initial,
     this.items = const <CartItem>[],
     this.currentOrder,
-    this.selectedPaymentMethod = 'BCA Virtual Account',
+    this.selectedPaymentMethod = 'QRIS Dinamis (Xendit)',
     this.isSubmitting = false,
     this.errorMessage,
-    this.isMock = true,
   });
 
   int get totalItemsCount => items.length;
@@ -56,7 +54,6 @@ class CheckoutState {
     bool? isSubmitting,
     String? errorMessage,
     bool clearErrorMessage = false,
-    bool? isMock,
   }) {
     return CheckoutState(
       currentStep: currentStep ?? this.currentStep,
@@ -71,7 +68,6 @@ class CheckoutState {
       errorMessage: clearErrorMessage
           ? null
           : (errorMessage ?? this.errorMessage),
-      isMock: isMock ?? this.isMock,
     );
   }
 }

@@ -56,7 +56,6 @@ class ProfileTransactionsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profileState = ref.watch(profileProvider);
     final ordersState = ref.watch(ordersProvider);
-    final isSimulated = ref.watch(profileIsSimulatedProvider);
 
     final content = RefreshIndicator(
       color: AppColors.nbBlack,
@@ -85,7 +84,6 @@ class ProfileTransactionsScreen extends ConsumerWidget {
             else if (profileState.profile != null)
               ProfileHeaderCard(
                 profile: profileState.profile!,
-                isSimulated: isSimulated,
                 onEditTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
@@ -100,8 +98,8 @@ class ProfileTransactionsScreen extends ConsumerWidget {
 
             const SizedBox(height: 16),
 
-            // 2. Tentang Aplikasi & Status Simulasi
-            AboutAppSection(isSimulated: isSimulated),
+            // 2. Tentang Aplikasi
+            const AboutAppSection(),
 
             const SizedBox(height: 24),
 

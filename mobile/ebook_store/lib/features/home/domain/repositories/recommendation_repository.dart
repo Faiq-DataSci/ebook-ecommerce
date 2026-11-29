@@ -1,13 +1,10 @@
-import '../../data/models/saw_recommendation_model.dart';
-import '../../domain/models/ebook.dart';
+import '../../data/models/recommended_ebook_model.dart';
+import '../models/ebook.dart';
 
 abstract class RecommendationRepository {
-  Future<Ebook> getFeaturedSawBook({String? categoryId});
-  Future<List<SawRecommendationModel>> getSawRankingList({
-    String? categoryId,
-    int limit = 10,
-  });
-  Future<SawRankingResponse> getSawRankingWithCriteria({
+  Future<Ebook?> getFeaturedBestEbook({String? categoryId});
+
+  Future<List<RecommendedEbookModel>> getBestRecommendations({
     String? categoryId,
     int limit = 10,
   });

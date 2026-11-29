@@ -117,15 +117,6 @@ class _LoginFormZoneCState extends State<LoginFormZoneC> {
     }
   }
 
-  void _fillDemoCredentials(String email, String password) {
-    setState(() {
-      _emailController.text = email;
-      _passwordController.text = password;
-      _emailError = null;
-      _passwordError = null;
-    });
-  }
-
   void _handleForgotPasswordDefault() {
     if (widget.onForgotPassword != null) {
       widget.onForgotPassword!();
@@ -905,110 +896,6 @@ class _LoginFormZoneCState extends State<LoginFormZoneC> {
               ),
             ),
           ],
-
-          const SizedBox(height: 14.0),
-
-          // ================= BADGE SIMULASI (AGENTS.md REQUIREMENT) =================
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(
-              horizontal: 10.0,
-              vertical: 8.0,
-            ),
-            decoration: BoxDecoration(
-              color: AppColors.nbPaper,
-              border: Border.all(
-                color: AppColors.nbBlack.withValues(alpha: 0.4),
-                width: 1.0,
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Row(
-                  children: [
-                    Icon(
-                      Icons.info_outline,
-                      size: 13.0,
-                      color: AppColors.nbTextMuted,
-                    ),
-                    SizedBox(width: 4.0),
-                    Text(
-                      'DATA SIMULASI KREDENSIAL:',
-                      style: TextStyle(
-                        fontFamily: AppTheme.fontMono,
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.nbBlack,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4.0),
-                Row(
-                  children: [
-                    Expanded(
-                      child: InkWell(
-                        onTap: () => _fillDemoCredentials(
-                          'pelanggan@ebookstore.com',
-                          'password123',
-                        ),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 4.0),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: AppColors.nbYellow.withValues(alpha: 0.35),
-                            border: Border.all(
-                              color: AppColors.nbBlack,
-                              width: 1.0,
-                            ),
-                          ),
-                          child: const Text(
-                            'Demo Pelanggan',
-                            style: TextStyle(
-                              fontFamily: AppTheme.fontHeadline,
-                              fontSize: 10.0,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.nbBlack,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6.0),
-                    Expanded(
-                      child: InkWell(
-                        onTap: () => _fillDemoCredentials(
-                          'admin@ebookstore.com',
-                          'admin12345',
-                        ),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 4.0),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: AppColors.nbLavender.withValues(alpha: 0.35),
-                            border: Border.all(
-                              color: AppColors.nbBlack,
-                              width: 1.0,
-                            ),
-                          ),
-                          child: const Text(
-                            'Demo Admin',
-                            style: TextStyle(
-                              fontFamily: AppTheme.fontHeadline,
-                              fontSize: 10.0,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.nbBlack,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
         ],
       ),
     );

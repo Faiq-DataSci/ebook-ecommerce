@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ebook_store/features/cart/presentation/pages/cart_screen.dart';
 import 'package:ebook_store/features/catalog/domain/entities/catalog_category.dart';
 import 'package:ebook_store/features/catalog/domain/entities/catalog_ebook.dart';
 import 'package:ebook_store/features/catalog/domain/entities/catalog_failure.dart';
@@ -176,10 +177,10 @@ void main() {
         expect(find.byType(CategoryPillsBar), findsOneWidget);
         expect(find.byKey(const Key('category_pill_all')), findsOneWidget);
 
-        // Result Count & DATA SIMULASI Bar
+        // Result Count Bar (tanpa badge DATA SIMULASI)
         expect(find.byType(CatalogResultBar), findsOneWidget);
         expect(find.textContaining('HASIL:'), findsOneWidget);
-        expect(find.text('DATA SIMULASI'), findsOneWidget);
+        expect(find.text('DATA SIMULASI'), findsNothing);
 
         // E-Book Cards
         expect(find.byType(EbookCard), findsNWidgets(3));
@@ -448,22 +449,22 @@ void main() {
         // SnackBar konfirmasi muncul
         expect(find.text('BERHASIL DITAMBAHKAN'), findsOneWidget);
 
-        // Buka bottom sheet keranjang lewat icon cart di HomeHeader
+        // Buka halaman keranjang lewat icon cart di HomeHeader
         final cartBtn = find.byKey(const Key('cart_button'));
         expect(cartBtn, findsOneWidget);
 
         await tester.tap(cartBtn);
         await tester.pumpAndSettle();
 
-        // Modal keranjang belanja terbuka
+        expect(find.byType(CartScreen), findsOneWidget);
         expect(find.text('KERANJANG BELANJA'), findsOneWidget);
         expect(find.text('Arsitektur Cloud & DevOps'), findsAtLeastNWidgets(1));
 
-        // Tutup sheet
-        await tester.tap(find.byKey(const Key('close_cart_sheet_button')));
+        // Kembali ke Katalog
+        await tester.tap(find.byKey(const Key('cart_back_button')));
         await tester.pumpAndSettle();
 
-        expect(find.text('KERANJANG BELANJA'), findsNothing);
+        expect(find.byType(CatalogScreen), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );

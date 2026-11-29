@@ -8,14 +8,12 @@ class ProfileHeaderCard extends StatelessWidget {
   final UserProfileEntity profile;
   final VoidCallback onEditTap;
   final VoidCallback onLogoutTap;
-  final bool isSimulated;
 
   const ProfileHeaderCard({
     super.key,
     required this.profile,
     required this.onEditTap,
     required this.onLogoutTap,
-    this.isSimulated = false,
   });
 
   @override

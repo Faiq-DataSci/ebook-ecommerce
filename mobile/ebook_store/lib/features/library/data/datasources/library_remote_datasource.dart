@@ -8,6 +8,12 @@ abstract class LibraryRemoteDataSource {
   Future<bool> checkOwnership(String ebookId);
 }
 
+/// Remote datasource Perpustakaan Digital & Signed URL PDF Privat.
+///
+/// Mengambil koleksi e-book yang sudah lunas melalui `GET /api/v1/orders/me?status=PAID`
+/// (karena endpoint khusus `/ebooks/my-library` belum tersedia di backend), dan
+/// memvalidasi hak akses aktif serta mengambil signed URL sementara melalui
+/// `GET /api/v1/ebooks/:id/access-url`.
 class LibraryRemoteDataSourceImpl implements LibraryRemoteDataSource {
   final Dio dio;
 
@@ -16,29 +22,64 @@ class LibraryRemoteDataSourceImpl implements LibraryRemoteDataSource {
   @override
   Future<List<EbookAccessModel>> getMyLibrary() async {
     try {
-      // Catatan: Endpoint koleksi pengguna '/ebooks/my-library'
-      final response = await dio.get('/ebooks/my-library');
-      final data = response.data;
-      if (data != null && data['data'] is List) {
-        return (data['data'] as List)
-            .map(
-              (item) => EbookAccessModel.fromJson(item as Map<String, dynamic>),
-            )
-            .toList();
+      final response = await dio.get<Map<String, dynamic>>(
+        '/orders/me',
+        queryParameters: const <String, dynamic>{
+          'status': 'PAID',
+          'page': 1,
+          'limit': 50,
+        },
+      );
+      final data = response.data?['data'];
+      if (data is! List) return <EbookAccessModel>[];
+
+      final seenEbookIds = <String>{};
+      final accesses = <EbookAccessModel>[];
+
+      for (final rawOrder in data.whereType<Map<String, dynamic>>()) {
+        final orderId = rawOrder['id']?.toString() ?? '';
+        final grantedAtStr =
+            rawOrder['updatedAt']?.toString() ??
+            rawOrder['createdAt']?.toString() ??
+            '';
+        final grantedAt = DateTime.tryParse(grantedAtStr) ?? DateTime.now();
+        final rawItems = rawOrder['items'];
+        if (rawItems is! List) continue;
+
+        for (final rawItem in rawItems.whereType<Map<String, dynamic>>()) {
+          final ebook = rawItem['ebook'] is Map<String, dynamic>
+              ? rawItem['ebook'] as Map<String, dynamic>
+              : const <String, dynamic>{};
+          final ebookId =
+              rawItem['ebookId']?.toString() ?? ebook['id']?.toString() ?? '';
+          if (ebookId.isEmpty || !seenEbookIds.add(ebookId)) continue;
+
+          accesses.add(
+            EbookAccessModel(
+              id: rawItem['id']?.toString() ?? '$orderId-$ebookId',
+              ebookId: ebookId,
+              orderId: orderId,
+              title: ebook['title']?.toString() ?? 'E-Book',
+              author: ebook['author']?.toString() ?? '-',
+              coverUrl: ebook['coverUrl']?.toString(),
+              grantedAt: grantedAt,
+              totalPages: (ebook['pageCount'] as num?)?.toInt() ?? 1,
+              isRevoked: false,
+            ),
+          );
+        }
       }
-      return <EbookAccessModel>[];
+
+      return accesses;
     } on DioException catch (e) {
       if (e.response?.statusCode == 401) {
         throw UnauthenticatedException(
           'Sesi Anda telah berakhir. Silakan masuk kembali.',
         );
       }
-      if (e.response?.statusCode == 404) {
-        return <EbookAccessModel>[];
-      }
       throw Exception(
         e.response?.data?['message']?.toString() ??
-            'Gagal memuat perpustakaan digital',
+            'Gagal memuat perpustakaan digital dari server.',
       );
     }
   }
@@ -46,7 +87,9 @@ class LibraryRemoteDataSourceImpl implements LibraryRemoteDataSource {
   @override
   Future<SignedUrlModel> getSignedAccessUrl(String ebookId) async {
     try {
-      final response = await dio.get('/ebooks/$ebookId/access-url');
+      final response = await dio.get<Map<String, dynamic>>(
+        '/ebooks/$ebookId/access-url',
+      );
       final data = response.data;
       if (data != null && data['data'] is Map<String, dynamic>) {
         return SignedUrlModel.fromJson(data['data'] as Map<String, dynamic>);

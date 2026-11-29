@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/utils/rupiah_formatter.dart';
 import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../cart/presentation/pages/cart_screen.dart';
@@ -85,7 +84,6 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   }
 
   void _handleAddToCart(CatalogEbook book) {
-    ref.read(catalogProvider.notifier).addToCart(book);
     ref.read(cartProvider.notifier).addCatalogEbook(book);
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger == null) return;
@@ -143,367 +141,6 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
           ),
         ),
       ),
-    );
-  }
-
-  void _showCartBottomSheet(BuildContext context, CatalogState state) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        return Container(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(ctx).size.height * 0.75,
-          ),
-          decoration: const BoxDecoration(
-            color: AppColors.nbPaper,
-            border: Border(
-              top: BorderSide(
-                color: AppColors.nbBlack,
-                width: AppTheme.borderDefault,
-              ),
-              left: BorderSide(
-                color: AppColors.nbBlack,
-                width: AppTheme.borderDefault,
-              ),
-              right: BorderSide(
-                color: AppColors.nbBlack,
-                width: AppTheme.borderDefault,
-              ),
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              // Header Sheet
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                decoration: const BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(
-                      color: AppColors.nbBlack,
-                      width: AppTheme.borderDefault,
-                    ),
-                  ),
-                ),
-                child: Row(
-                  children: <Widget>[
-                    const Icon(
-                      Icons.shopping_cart_outlined,
-                      size: 22,
-                      color: AppColors.nbBlack,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'KERANJANG BELANJA',
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.headlineSmMobile(AppColors.nbBlack),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: AppTheme.brutalBox(
-                        color: AppColors.nbYellow,
-                        borderColor: AppColors.nbBlack,
-                        borderWidth: AppTheme.borderThin,
-                        shadowOffset: 1,
-                      ),
-                      child: Text(
-                        '${state.cartCount} ITEM',
-                        style: AppTheme.dataMono(
-                          AppColors.nbBlack,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    InkWell(
-                      key: const Key('close_cart_sheet_button'),
-                      onTap: () => Navigator.of(ctx).pop(),
-                      child: Container(
-                        width: 32,
-                        height: 32,
-                        alignment: Alignment.center,
-                        decoration: AppTheme.brutalBox(
-                          color: AppColors.nbWhite,
-                          borderColor: AppColors.nbBlack,
-                          borderWidth: AppTheme.borderThin,
-                          shadowOffset: 1,
-                        ),
-                        child: const Icon(
-                          Icons.close,
-                          size: 16,
-                          color: AppColors.nbBlack,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // Daftar Item Keranjang
-              if (state.cartItems.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 32,
-                    horizontal: 24,
-                  ),
-                  child: Column(
-                    children: <Widget>[
-                      const Icon(
-                        Icons.remove_shopping_cart_outlined,
-                        size: 48,
-                        color: AppColors.nbDisabledText,
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Keranjang Belanja Kosong',
-                        style: AppTheme.labelMd(AppColors.nbBlack),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Pilih e-book menarik dari katalog dan klik "+ Keranjang" untuk mulai berbelanja.',
-                        textAlign: TextAlign.center,
-                        style: AppTheme.bodySm(AppColors.nbTextMuted),
-                      ),
-                      const SizedBox(height: 16),
-                      Semantics(
-                        button: true,
-                        label: 'Buka halaman keranjang belanja lengkap',
-                        child: InkWell(
-                          key: const Key('open_full_cart_screen_button'),
-                          onTap: () {
-                            Navigator.of(ctx).pop();
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const CartScreen(),
-                              ),
-                            );
-                          },
-                          child: Container(
-                            width: double.infinity,
-                            height: 44,
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                            alignment: Alignment.center,
-                            decoration: AppTheme.brutalBox(
-                              color: AppColors.nbYellow,
-                              borderColor: AppColors.nbBlack,
-                              borderWidth: AppTheme.borderDefault,
-                              shadowOffset: 2,
-                            ),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: <Widget>[
-                                  const Icon(
-                                    Icons.shopping_cart_outlined,
-                                    size: 16,
-                                    color: AppColors.nbBlack,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    'BUKA HALAMAN KERANJANG',
-                                    style: AppTheme.labelSm(AppColors.nbBlack),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                )
-              else
-                Flexible(
-                  child: ListView.separated(
-                    padding: const EdgeInsets.all(16),
-                    shrinkWrap: true,
-                    itemCount: state.cartItems.length,
-                    separatorBuilder: (context, index) =>
-                        const SizedBox(height: 10),
-                    itemBuilder: (context, index) {
-                      final item = state.cartItems[index];
-                      return Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: AppTheme.brutalBox(
-                          color: AppColors.nbWhite,
-                          borderColor: AppColors.nbBlack,
-                          borderWidth: AppTheme.borderThin,
-                          shadowOffset: 2,
-                        ),
-                        child: Row(
-                          children: <Widget>[
-                            Container(
-                              width: 38,
-                              height: 52,
-                              color: AppColors.nbMuted,
-                              alignment: Alignment.center,
-                              child: Text(
-                                item.title.isNotEmpty ? item.title[0] : 'B',
-                                style: AppTheme.headlineSmMobile(
-                                  AppColors.nbBlack,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  Text(
-                                    item.title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: AppTheme.labelSm(
-                                      AppColors.nbBlack,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                  Text(
-                                    item.author,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: AppTheme.bodySm(
-                                      AppColors.nbTextMuted,
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    item.formattedPrice,
-                                    style: AppTheme.dataMono(
-                                      AppColors.nbBlack,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            InkWell(
-                              key: Key('remove_cart_item_${item.id}_$index'),
-                              onTap: () {
-                                ref
-                                    .read(catalogProvider.notifier)
-                                    .removeFromCart(item.id);
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.all(6),
-                                decoration: BoxDecoration(
-                                  color: AppColors.nbPink.withValues(
-                                    alpha: 0.15,
-                                  ),
-                                  border: Border.all(color: AppColors.nbBlack),
-                                ),
-                                child: const Icon(
-                                  Icons.delete_outline,
-                                  size: 16,
-                                  color: AppColors.nbPink,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ),
-
-              // Footer Sheet
-              if (state.cartItems.isNotEmpty)
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: const BoxDecoration(
-                    color: AppColors.nbWhite,
-                    border: Border(
-                      top: BorderSide(
-                        color: AppColors.nbBlack,
-                        width: AppTheme.borderDefault,
-                      ),
-                    ),
-                  ),
-                  child: Column(
-                    children: <Widget>[
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: <Widget>[
-                          Text(
-                            'TOTAL ESTIMASI',
-                            style: AppTheme.labelSm(AppColors.nbTextMuted),
-                          ),
-                          Text(
-                            formatRupiah(
-                              state.cartItems.fold<int>(
-                                0,
-                                (sum, item) => sum + item.price,
-                              ),
-                            ),
-                            style: AppTheme.headlineSmMobile(AppColors.nbBlack),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Semantics(
-                        button: true,
-                        label: 'Lanjutkan ke pembayaran pesanan',
-                        child: InkWell(
-                          key: const Key('checkout_cart_button'),
-                          onTap: () {
-                            Navigator.of(ctx).pop();
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const CartScreen(),
-                              ),
-                            );
-                          },
-                          child: Container(
-                            width: double.infinity,
-                            height: 44,
-                            alignment: Alignment.center,
-                            decoration: AppTheme.brutalBox(
-                              color: AppColors.nbYellow,
-                              borderColor: AppColors.nbBlack,
-                              borderWidth: AppTheme.borderDefault,
-                              shadowOffset: 2,
-                            ),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: <Widget>[
-                                  const Icon(
-                                    Icons.payment,
-                                    size: 18,
-                                    color: AppColors.nbBlack,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    'LANJUTKAN KE PEMBAYARAN',
-                                    style: AppTheme.labelMd(AppColors.nbBlack),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        );
-      },
     );
   }
 
@@ -591,11 +228,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
             ),
             const SizedBox(height: 12),
 
-            // E. Results Count + DATA SIMULASI Bar
-            CatalogResultBar(
-              totalCount: state.totalCount,
-              isMock: state.isMock,
-            ),
+            // E. Results Count Bar
+            CatalogResultBar(totalCount: state.totalCount),
             const SizedBox(height: 14),
 
             // F. State-Driven Catalog List / Grid
@@ -649,8 +283,12 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
             // 1. Header BUKUKITA (sama seperti Beranda)
             HomeHeader(
               palette: palette,
-              cartCount: state.cartCount,
-              onCartTap: () => _showCartBottomSheet(context, state),
+              cartCount: ref.watch(cartProvider).totalItemsCount,
+              onCartTap: () {
+                Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const CartScreen()));
+              },
               onProfileTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(

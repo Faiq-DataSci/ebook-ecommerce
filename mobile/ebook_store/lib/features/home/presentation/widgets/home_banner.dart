@@ -2,21 +2,16 @@ import 'package:flutter/material.dart';
 import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
 
-/// Hero Promotional Banner (Zona A - Ekspresif Tinggi) adapted for customer UX:
-/// - Container: `bg-nb-yellow` (`#FFD23F`), `2px` black border, `5px` hard shadow
-/// - Top badge: `ASISTEN BACAAN` (`bg-nb-white`, `1px` border, `1px` shadow)
-/// - Headline: `Bingung Pilih Buku?` (`Space Grotesk` 700, `28px`, `pr-20` wrap)
-/// - Supporting copy: customer-friendly benefit copy powered by backend SAW
-/// - CTA Button: Full-width `bg-nb-lavender` (`#B8A9FA`), `2px` border, `3px`
-///   hard shadow, `bolt` icon + `CARI REKOMENDASI BUKU`
+/// Hero Promotional Banner (Zona A - Ekspresif Tinggi) menuju halaman
+/// `Rekomendasi E-Book Terbaik`.
 class HomeBanner extends StatelessWidget {
   final NbPalette palette;
-  final VoidCallback onCalculateSawTap;
+  final VoidCallback onExploreRecommendationsTap;
 
   const HomeBanner({
     super.key,
     required this.palette,
-    required this.onCalculateSawTap,
+    required this.onExploreRecommendationsTap,
   });
 
   @override
@@ -34,7 +29,7 @@ class HomeBanner extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Padding(
-            padding: const EdgeInsets.only(right: 64),
+            padding: const EdgeInsets.only(right: 48),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
@@ -50,7 +45,7 @@ class HomeBanner extends StatelessWidget {
                     shadowOffset: 1,
                   ),
                   child: Text(
-                    'ASISTEN BACAAN',
+                    'PILIHAN KURASI',
                     style: AppTheme.labelSm(AppColors.nbBlack, fontSize: 12),
                   ),
                 ),
@@ -64,16 +59,16 @@ class HomeBanner extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Temukan e-book paling pas sesuai anggaran, rating pembaca, dan topik favoritmu.',
+            'Jelajahi daftar e-book terbaik berdasarkan rating pembaca, popularitas, dan kategori favoritmu.',
             style: AppTheme.bodySm(AppColors.nbBlack, fontSize: 14),
           ),
           const SizedBox(height: 12),
           Semantics(
             button: true,
-            label: 'Cari Rekomendasi Buku',
+            label: 'Lihat Rekomendasi E-Book Terbaik',
             child: InkWell(
-              key: const Key('saw_cta_button'),
-              onTap: onCalculateSawTap,
+              key: const Key('best_recommendations_cta_button'),
+              onTap: onExploreRecommendationsTap,
               child: Container(
                 width: double.infinity,
                 constraints: const BoxConstraints(minHeight: 42),
@@ -90,11 +85,15 @@ class HomeBanner extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: <Widget>[
-                    const Icon(Icons.bolt, size: 18, color: AppColors.nbBlack),
+                    const Icon(
+                      Icons.auto_awesome,
+                      size: 18,
+                      color: AppColors.nbBlack,
+                    ),
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
-                        'CARI REKOMENDASI BUKU',
+                        'LIHAT REKOMENDASI E-BOOK TERBAIK',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTheme.labelMd(

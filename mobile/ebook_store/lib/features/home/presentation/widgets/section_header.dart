@@ -5,7 +5,7 @@ import '../../../../theme/app_theme.dart';
 /// Reusable Neubrutalist section header for `Beranda Mobile (Neubrutalism)`.
 /// Supports:
 /// - Uppercase label header with mono right counter (`KATEGORI PILIHAN` / `6 Bidang`)
-/// - Section headline with bordered right badge (`Top Rekomendasi SAW` / `C1-C4 SCORING`)
+/// - Section headline with bordered right badge (`TERBARU` / `POPULER`)
 /// - Section headline with underlined action link (`Rilisan Terbaru` / `Lihat Semua ->`)
 class SectionHeader extends StatelessWidget {
   final String title;

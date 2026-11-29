@@ -19,6 +19,7 @@ import 'package:ebook_store/features/profile_transactions/presentation/widgets/a
 import 'package:ebook_store/features/profile_transactions/presentation/widgets/logout_confirm_dialog.dart';
 import 'package:ebook_store/features/profile_transactions/presentation/widgets/orders_empty_state.dart';
 import 'package:ebook_store/features/profile_transactions/presentation/widgets/profile_error_state.dart';
+import 'helpers/test_fakes.dart';
 
 // ---------------------------------------------------------------------------
 // Test Doubles
@@ -94,8 +95,18 @@ class FakeCheckoutRepository implements CheckoutRepository {
   }
 
   @override
-  Future<OrderEntity> simulatePaymentSuccess(String orderId) async =>
-      throw UnimplementedError();
+  Future<OrderEntity> cancelOrder(String orderId) async {
+    if (shouldThrow) {
+      throw Exception('Gagal membatalkan pesanan');
+    }
+    final idx = orders.indexWhere((o) => o.id == orderId);
+    if (idx == -1) {
+      throw Exception('Pesanan tidak ditemukan');
+    }
+    final cancelled = orders[idx].copyWith(status: OrderStatusEnum.cancelled);
+    orders[idx] = cancelled;
+    return cancelled;
+  }
 }
 
 class FakeAuthRepository implements AuthRepository {
@@ -133,7 +144,6 @@ Widget _buildTestableWidget({
   FakeProfileRepository? profileRepo,
   FakeCheckoutRepository? checkoutRepo,
   FakeAuthRepository? authRepo,
-  bool isSimulated = false,
 }) {
   final fakeProfile = profileRepo ?? FakeProfileRepository();
   final fakeCheckout = checkoutRepo ?? FakeCheckoutRepository();
@@ -141,10 +151,10 @@ Widget _buildTestableWidget({
 
   return ProviderScope(
     overrides: [
+      ...buildTestProviderOverrides(),
       profileRepositoryProvider.overrideWithValue(fakeProfile),
       checkoutRepositoryProvider.overrideWithValue(fakeCheckout),
       authRepositoryProvider.overrideWithValue(fakeAuth),
-      profileIsSimulatedProvider.overrideWithValue(isSimulated),
     ],
     child: MaterialApp(home: Scaffold(body: child)),
   );
@@ -388,18 +398,17 @@ void main() {
     );
 
     testWidgets(
-      '8. Menampilkan banner DATA SIMULASI ketika dalam mode simulasi',
+      '8. Menampilkan bagian Tentang Aplikasi tanpa banner DATA SIMULASI',
       (tester) async {
         await tester.pumpWidget(
           _buildTestableWidget(
-            isSimulated: true,
             child: const ProfileTransactionsScreen(isEmbedded: true),
           ),
         );
         await tester.pumpAndSettle();
 
         expect(find.byType(AboutAppSection), findsOneWidget);
-        expect(find.textContaining('DATA SIMULASI:'), findsOneWidget);
+        expect(find.textContaining('DATA SIMULASI'), findsNothing);
       },
     );
 

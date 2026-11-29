@@ -1,32 +1,19 @@
 import 'package:flutter/material.dart';
 import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
-import '../../data/datasources/cart_mock_datasource.dart';
-import '../../domain/entities/cart_promo.dart';
 
 class CartSummarySection extends StatelessWidget {
   final int selectedCount;
   final String formattedSubtotal;
-  final CartPromo? activePromo;
-  final int appliedDiscount;
-  final String formattedDiscount;
-  final String formattedCloudFee;
   final String formattedTotalPayable;
-  final VoidCallback onCloudFeeHelpTap;
 
   const CartSummarySection({
     super.key,
     required this.selectedCount,
     required this.formattedSubtotal,
-    required this.activePromo,
-    required this.appliedDiscount,
-    required this.formattedDiscount,
-    required this.formattedCloudFee,
     required this.formattedTotalPayable,
-    required this.onCloudFeeHelpTap,
   });
 
-  static const Color _stitchErrorColor = Color(0xFFBA1A1A);
   static const Color _stitchTotalHighlight = Color(0xFFFFF6D6);
 
   @override
@@ -44,22 +31,9 @@ class CartSummarySection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          // Header: Ringkasan Transaksi & SAW-C2-PAY
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  'RINGKASAN TRANSAKSI',
-                  style: AppTheme.headlineSmMobile(AppColors.nbBlack),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                CartMockDataSourceImpl.transactionMatrixCode,
-                style: AppTheme.dataMono(AppColors.nbTextMuted, fontSize: 12),
-              ),
-            ],
+          Text(
+            'RINGKASAN TRANSAKSI',
+            style: AppTheme.headlineSmMobile(AppColors.nbBlack),
           ),
           const SizedBox(height: 12),
 
@@ -82,99 +56,9 @@ class CartSummarySection extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-
-          // Row 2: Diskon Kupon Promo
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: <Widget>[
-              Expanded(
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: <Widget>[
-                    Text(
-                      'Diskon Kupon Promo',
-                      style: AppTheme.bodySm(AppColors.nbBlack, fontSize: 14),
-                    ),
-                    if (activePromo != null)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 1,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.nbPaper,
-                          border: Border.all(
-                            color: AppColors.nbBlack,
-                            width: AppTheme.borderThin,
-                          ),
-                        ),
-                        child: Text(
-                          activePromo!.code,
-                          style: AppTheme.dataMono(
-                            AppColors.nbBlack,
-                            fontSize: 10,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                appliedDiscount > 0 ? '-$formattedDiscount' : 'Rp 0',
-                key: const Key('cart_summary_discount'),
-                style: AppTheme.dataMono(
-                  appliedDiscount > 0 ? _stitchErrorColor : AppColors.nbBlack,
-                  fontSize: 14,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-
-          // Row 3: Biaya Sinkronisasi Cloud
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: <Widget>[
-              Expanded(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Flexible(
-                      child: Text(
-                        'Biaya Sinkronisasi Cloud',
-                        style: AppTheme.bodySm(AppColors.nbBlack, fontSize: 14),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Semantics(
-                      button: true,
-                      label: 'Informasi Biaya Sinkronisasi Cloud',
-                      child: InkWell(
-                        key: const Key('cart_cloud_fee_help_button'),
-                        onTap: onCloudFeeHelpTap,
-                        child: const Padding(
-                          padding: EdgeInsets.all(4),
-                          child: Icon(
-                            Icons.help_outline,
-                            size: 16,
-                            color: AppColors.nbTextMuted,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                formattedCloudFee,
-                key: const Key('cart_summary_cloud_fee'),
-                style: AppTheme.dataMono(AppColors.nbBlack, fontSize: 14),
-              ),
-            ],
+          Text(
+            'Total final akan diverifikasi ulang oleh server saat pesanan dibuat.',
+            style: AppTheme.bodySm(AppColors.nbTextMuted, fontSize: 11.5),
           ),
           const SizedBox(height: 12),
 
@@ -204,7 +88,7 @@ class CartSummarySection extends StatelessWidget {
               children: <Widget>[
                 Expanded(
                   child: Text(
-                    'TOTAL TAGIHAN',
+                    'ESTIMASI TOTAL',
                     style: AppTheme.headlineSmMobile(AppColors.nbBlack),
                   ),
                 ),

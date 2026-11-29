@@ -4,7 +4,10 @@ import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
 import '../../domain/entities/order_entity.dart';
 import '../providers/checkout_provider.dart';
+import '../widgets/cancel_order_confirm_dialog.dart';
+import '../widgets/nb_checkout_button.dart';
 import '../widgets/order_status_badge.dart';
+import 'checkout_screen.dart';
 
 class OrderHistoryScreen extends ConsumerStatefulWidget {
   const OrderHistoryScreen({super.key});
@@ -22,8 +25,70 @@ class _OrderHistoryScreenState extends ConsumerState<OrderHistoryScreen> {
     _loadOrders();
   }
 
+  String? _cancellingOrderId;
+
   void _loadOrders() {
     _ordersFuture = ref.read(checkoutRepositoryProvider).getMyOrders();
+  }
+
+  Future<void> _handleCancelOrder(OrderEntity order) async {
+    if (_cancellingOrderId != null) return;
+    final confirmed = await showCancelOrderConfirmDialog(
+      context,
+      orderNumber: order.orderNumber,
+    );
+    if (!confirmed || !mounted) return;
+
+    setState(() => _cancellingOrderId = order.id);
+    try {
+      await ref.read(checkoutRepositoryProvider).cancelOrder(order.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          content: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: AppTheme.brutalBox(
+              color: AppColors.nbOrange,
+              borderColor: AppColors.nbBlack,
+              borderWidth: AppTheme.borderDefault,
+              shadowOffset: 3,
+            ),
+            child: Text(
+              'Pesanan ${order.orderNumber} berhasil dibatalkan.',
+              style: AppTheme.labelSm(AppColors.nbBlack),
+            ),
+          ),
+        ),
+      );
+      setState(() {
+        _cancellingOrderId = null;
+        _loadOrders();
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _cancellingOrderId = null);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          content: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: AppTheme.brutalBox(
+              color: AppColors.nbPink,
+              borderColor: AppColors.nbBlack,
+              borderWidth: AppTheme.borderDefault,
+              shadowOffset: 3,
+            ),
+            child: Text(
+              'Gagal membatalkan pesanan: $e',
+              style: AppTheme.labelSm(AppColors.nbBlack),
+            ),
+          ),
+        ),
+      );
+    }
   }
 
   @override
@@ -214,6 +279,64 @@ class _OrderHistoryScreenState extends ConsumerState<OrderHistoryScreen> {
                         ),
                       ],
                     ),
+                    if (order.isPending) ...[
+                      const SizedBox(height: 12),
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: NbCheckoutButton(
+                              key: Key('order_resume_${order.id}'),
+                              color: AppColors.nbYellow,
+                              height: 44,
+                              shadowOffset: 3,
+                              semanticLabel: 'Lanjutkan pembayaran',
+                              onPressed: _cancellingOrderId == order.id
+                                  ? null
+                                  : () async {
+                                      await Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) => CheckoutScreen(
+                                            checkoutItems: const [],
+                                            resumeOrder: order,
+                                          ),
+                                        ),
+                                      );
+                                      if (mounted) {
+                                        setState(_loadOrders);
+                                      }
+                                    },
+                              child: Text(
+                                'LANJUT BAYAR',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTheme.labelSm(AppColors.nbBlack),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: NbCheckoutButton(
+                              key: Key('order_cancel_${order.id}'),
+                              color: AppColors.nbPink,
+                              height: 44,
+                              shadowOffset: 3,
+                              semanticLabel: 'Batalkan pesanan',
+                              onPressed: _cancellingOrderId == order.id
+                                  ? null
+                                  : () => _handleCancelOrder(order),
+                              child: Text(
+                                _cancellingOrderId == order.id
+                                    ? 'MEMBATALKAN...'
+                                    : 'BATALKAN',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTheme.labelSm(AppColors.nbBlack),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               );

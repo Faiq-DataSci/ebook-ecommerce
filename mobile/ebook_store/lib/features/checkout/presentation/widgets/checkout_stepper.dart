@@ -3,6 +3,9 @@ import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
 import '../providers/checkout_state.dart';
 
+/// Stepper 3 tahap Checkout (Zona C) sesuai `design.md` §5.9 & `10-checkout-screen.png`:
+/// wadah putih berborder 2dp + bayangan keras 4dp berisi 3 blok tahap:
+/// selesai (`nb-green` + centang), aktif (`nb-yellow`), berikutnya (`nb-muted`).
 class CheckoutStepper extends StatelessWidget {
   final CheckoutStep currentStep;
 
@@ -10,107 +13,111 @@ class CheckoutStepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      key: const Key('checkout_stepper'),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: const BoxDecoration(
-        color: AppColors.nbPaper,
-        border: Border(
-          bottom: BorderSide(
-            color: AppColors.nbBlack,
-            width: AppTheme.borderDefault,
-          ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: Container(
+        key: const Key('checkout_stepper'),
+        padding: const EdgeInsets.all(10),
+        decoration: AppTheme.brutalBox(
+          color: AppColors.nbWhite,
+          borderColor: AppColors.nbBlack,
+          borderWidth: AppTheme.borderDefault,
+          shadowOffset: 4,
+        ),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: _buildStepTile(
+                stepNumber: 1,
+                title: 'Tinjau',
+                isActive: currentStep == CheckoutStep.review,
+                isCompleted:
+                    currentStep == CheckoutStep.payment ||
+                    currentStep == CheckoutStep.completed,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _buildStepTile(
+                stepNumber: 2,
+                title: 'Bayar',
+                isActive: currentStep == CheckoutStep.payment,
+                isCompleted: currentStep == CheckoutStep.completed,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _buildStepTile(
+                stepNumber: 3,
+                title: 'Selesai',
+                isActive: currentStep == CheckoutStep.completed,
+                isCompleted: false,
+              ),
+            ),
+          ],
         ),
       ),
-      child: Row(
-        children: <Widget>[
-          _buildStepItem(
-            stepNumber: 1,
-            title: 'Tinjau',
-            isActive: currentStep == CheckoutStep.review,
-            isCompleted:
-                currentStep == CheckoutStep.payment ||
-                currentStep == CheckoutStep.completed,
-          ),
-          _buildDivider(),
-          _buildStepItem(
-            stepNumber: 2,
-            title: 'Bayar',
-            isActive: currentStep == CheckoutStep.payment,
-            isCompleted: currentStep == CheckoutStep.completed,
-          ),
-          _buildDivider(),
-          _buildStepItem(
-            stepNumber: 3,
-            title: 'Selesai',
-            isActive: currentStep == CheckoutStep.completed,
-            isCompleted: false,
-          ),
-        ],
-      ),
     );
   }
 
-  Widget _buildDivider() {
-    return Expanded(
-      child: Container(
-        height: 2,
-        margin: const EdgeInsets.symmetric(horizontal: 8),
-        color: AppColors.nbBlack,
-      ),
-    );
-  }
-
-  Widget _buildStepItem({
+  Widget _buildStepTile({
     required int stepNumber,
     required String title,
     required bool isActive,
     required bool isCompleted,
   }) {
-    Color bg;
-    Widget iconOrNum;
+    final Color bg;
+    final Color textColor;
 
     if (isCompleted) {
       bg = AppColors.nbGreen;
-      iconOrNum = const Icon(Icons.check, size: 14, color: AppColors.nbBlack);
+      textColor = AppColors.nbBlack;
     } else if (isActive) {
       bg = AppColors.nbYellow;
-      iconOrNum = Text(
-        '$stepNumber',
-        style: AppTheme.dataMono(AppColors.nbBlack, fontSize: 13),
-      );
+      textColor = AppColors.nbBlack;
     } else {
       bg = AppColors.nbMuted;
-      iconOrNum = Text(
-        '$stepNumber',
-        style: AppTheme.dataMono(AppColors.nbDisabledText, fontSize: 13),
-      );
+      textColor = AppColors.nbDisabledText;
     }
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Container(
-          width: 28,
-          height: 28,
-          alignment: Alignment.center,
-          decoration: AppTheme.brutalBox(
-            color: bg,
-            borderColor: AppColors.nbBlack,
-            borderWidth: AppTheme.borderDefault,
-            shadowOffset: isActive ? 2 : 0,
-          ),
-          child: iconOrNum,
+    return Semantics(
+      label:
+          'Langkah $stepNumber: $title${isCompleted ? ", selesai" : isActive ? ", aktif" : ""}',
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 38),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+        alignment: Alignment.center,
+        decoration: AppTheme.brutalBox(
+          color: bg,
+          borderColor: AppColors.nbBlack,
+          borderWidth: AppTheme.borderDefault,
+          shadowOffset: isActive ? 2 : 0,
         ),
-        const SizedBox(height: 4),
-        Text(
-          title,
-          style: AppTheme.labelSm(
-            isActive ? AppColors.nbBlack : AppColors.nbTextMuted,
-            fontSize: 11,
-          ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            if (isCompleted) ...[
+              const Icon(Icons.check, size: 14, color: AppColors.nbBlack),
+              const SizedBox(width: 4),
+            ] else ...[
+              Text(
+                '$stepNumber.',
+                style: AppTheme.dataMono(textColor, fontSize: 12),
+              ),
+              const SizedBox(width: 4),
+            ],
+            Flexible(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTheme.labelSm(textColor, fontSize: 12),
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

@@ -1,9 +1,7 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ebook_store/features/auth/data/datasources/auth_local_datasource.dart';
-import 'package:ebook_store/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:ebook_store/features/auth/domain/entities/user_entity.dart';
 import 'package:ebook_store/features/auth/presentation/pages/register_screen.dart';
 import 'package:ebook_store/features/auth/presentation/providers/auth_provider.dart';
@@ -13,6 +11,7 @@ import 'package:ebook_store/features/auth/presentation/widgets/register_hero_zon
 import 'package:ebook_store/features/auth/presentation/widgets/register_nav_bar.dart';
 import 'package:ebook_store/features/auth/presentation/widgets/register_success_dialog.dart';
 import 'package:ebook_store/features/home/presentation/pages/home_screen.dart';
+import 'helpers/test_fakes.dart';
 
 Widget _buildTestableRegisterScreen({
   VoidCallback? onBack,
@@ -22,9 +21,7 @@ Widget _buildTestableRegisterScreen({
 }) {
   return ProviderScope(
     overrides: [
-      authRemoteDataSourceProvider.overrideWithValue(
-        AuthRemoteDataSourceImpl(dio: Dio(), enableLiveApi: false),
-      ),
+      ...buildTestProviderOverrides(),
       authLocalDataSourceProvider.overrideWithValue(
         InMemoryAuthLocalDataSource(),
       ),

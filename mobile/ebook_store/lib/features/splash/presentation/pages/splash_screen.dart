@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../auth/presentation/pages/login_screen.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../home/presentation/pages/home_screen.dart';
 import '../../../../theme/app_colors.dart';
@@ -8,11 +9,10 @@ import '../widgets/splash_header.dart';
 import '../widgets/splash_hero_card.dart';
 import '../widgets/splash_painters.dart';
 
-/// Pixel-perfect Flutter implementation of Google Stitch's design:
-/// Layer: "Splash Screen Mobile 390x884 - Icon Update"
-/// Project: "Stitch – Sistem Informasi E-Commerce E-Book"
-/// Enhanced with automated app loading: boots application smoothly
-/// and navigates directly without requiring manual button click.
+/// Splash Screen Mobile (`design.md §8.1`).
+/// Memvalidasi sesi autentikasi tersimpan saat boot:
+/// - Jika sesi valid (`isAuthenticated`), masuk ke [HomeScreen].
+/// - Jika belum ada akun/sesi aktif, arahkan ke [LoginScreen].
 class SplashScreen extends ConsumerStatefulWidget {
   final Duration totalDuration;
   final bool autoNavigate;
@@ -30,16 +30,21 @@ class SplashScreen extends ConsumerStatefulWidget {
 }
 
 class _SplashScreenState extends ConsumerState<SplashScreen> {
+  Future<void>? _sessionCheckFuture;
+
   @override
   void initState() {
     super.initState();
-    // P1.2 Auto-Login / Session Restore: Memvalidasi sesi JWT tersimpan saat aplikasi boot
+    // Validasi sesi JWT tersimpan saat aplikasi boot
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(authNotifierProvider.notifier).checkSession();
+      if (!mounted) return;
+      _sessionCheckFuture = ref
+          .read(authNotifierProvider.notifier)
+          .checkSession();
     });
   }
 
-  void _navigateToHome() {
+  Future<void> _navigateAfterSplash() async {
     if (!mounted) return;
     if (widget.onLoaded != null) {
       widget.onLoaded!();
@@ -47,10 +52,23 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     }
     if (!widget.autoNavigate) return;
 
+    if (_sessionCheckFuture != null) {
+      await _sessionCheckFuture;
+    } else {
+      await ref.read(authNotifierProvider.notifier).checkSession();
+    }
+
+    if (!mounted) return;
+
+    final authState = ref.read(authNotifierProvider);
+    final Widget destination =
+        (authState.isAuthenticated && authState.user != null)
+        ? const HomeScreen()
+        : const LoginScreen();
+
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
-        pageBuilder: (context, animation, secondaryAnimation) =>
-            const HomeScreen(),
+        pageBuilder: (context, animation, secondaryAnimation) => destination,
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return FadeTransition(opacity: animation, child: child);
         },
@@ -77,8 +95,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
             ),
           ),
 
-          // 2. Decorative background watermarks (Stitch exact positions and opacity)
-          // Top-right glyph: ✱ (84px, opacity 0.20)
+          // 2. Decorative background watermarks
           Positioned(
             top: -12.0,
             right: -12.0,
@@ -99,7 +116,6 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
             ),
           ),
 
-          // Mid-left glyph: ✦ (64px, opacity 0.15)
           Positioned(
             top: MediaQuery.of(context).size.height * 0.33,
             left: -16.0,
@@ -120,7 +136,6 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
             ),
           ),
 
-          // Bottom-right glyph: ★ (96px, opacity 0.20)
           Positioned(
             bottom: 96.0,
             right: -16.0,
@@ -141,7 +156,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
             ),
           ),
 
-          // 3. Foreground content strictly adhering to Safe Area & 390px target resolution
+          // 3. Foreground content
           SafeArea(
             child: Center(
               child: ConstrainedBox(
@@ -155,19 +170,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Header: [ OPEN BOOK ] & System-01
                       const SplashHeader(),
-
-                      // Central Hero Card with -0.75deg rotation & stacked 3D icon
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 4.0),
                         child: SplashHeroCard(),
                       ),
-
-                      // Footer: Status monitor, stripes progress bar, and automated loading indicator
                       SplashFooter(
                         totalDuration: widget.totalDuration,
-                        onFinishedLoading: _navigateToHome,
+                        onFinishedLoading: _navigateAfterSplash,
                       ),
                     ],
                   ),
