@@ -1,6 +1,6 @@
 # Sistem Informasi E-Commerce E-Book & SPK (Metode SAW)
 
-![Infografik E-Commerce E-Book dan Rekomendasi SAW](./assets/Infografik%20E-Commerce%20E-Book%20dan%20Rekomendasi%20SAW.png)
+![Infografik E-Commerce E-Book dan Rekomendasi SAW](./assets/image/Infografik%20E-Commerce%20E-Book%20dan%20Rekomendasi%20SAW.png)
 
 Aplikasi e-commerce _single-seller_ (B2C) untuk pencarian, pemilihan, pembelian, dan pembacaan e-book secara daring, dilengkapi Sistem Pendukung Keputusan (SPK) berbasis metode **Simple Additive Weighting (SAW)** yang dihitung sepenuhnya di sisi backend.
 
