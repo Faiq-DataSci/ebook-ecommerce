@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ReceiptText, UserCheck } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { BookMarked } from 'lucide-react';
 import { motion, useReducedMotion, type Variants } from 'motion/react';
 import type { Order, PurchasedBookAccess } from '../../../types/order.types';
 import { ROUTES } from '../../../constants/routes';
 import { orderService } from '../../../services/order.service';
-import { useAuth } from '../../auth/hooks/useAuth';
 import { EmptyState } from '../../../components/shared/EmptyState';
-import { SimulationBadge } from '../../../components/ui/Badge';
+import { Badge, SimulationBadge } from '../../../components/ui/Badge';
 import { Card } from '../../../components/ui/Card';
 import { Spinner } from '../../../components/ui/Spinner';
 import { PurchasedBookCard } from '../components/PurchasedBookCard';
@@ -54,13 +53,12 @@ const cardItemVariants: Variants = {
 };
 
 export function LibraryPage() {
-  const { customer } = useAuth();
   const navigate = useNavigate();
   const reduceMotion = useReducedMotion();
 
   const [libraryItems, setLibraryItems] = useState<PurchasedBookAccess[]>([]);
   const [nonVerifiedOrders, setNonVerifiedOrders] = useState<Order[]>([]);
-  const [viewMode, setViewMode] = useState<LibraryViewMode>('normal');
+  const [viewMode, setViewMode] = useState<LibraryViewMode>('loading');
   const [activeReaderItem, setActiveReaderItem] =
     useState<PurchasedBookAccess | null>(null);
 
@@ -78,6 +76,7 @@ export function LibraryPage() {
         setNonVerifiedOrders(
           allOrders.filter((order) => order.paymentStatus !== 'paid'),
         );
+        setViewMode('normal');
       } catch {
         if (active) setViewMode('error');
       }
@@ -106,72 +105,26 @@ export function LibraryPage() {
             padding="lg"
             style={{ marginBottom: 'var(--nb-space-6)' }}
           >
-            <div
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 'var(--nb-space-4)',
-              }}
-            >
-              <div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
+            <div className="nb-stack-3">
+              <div className="nb-cluster" style={{ gap: '8px' }}>
+                {(libraryItems.length === 0 ||
+                  libraryItems.some((item) => item.isSimulation)) && (
                   <SimulationBadge />
-                </div>
-                <h1 className="nb-h1">
-                  Selamat Datang di Pustaka Digital Anda
-                </h1>
-                <p className="nb-body" style={{ marginTop: '4px' }}>
-                  Kelola dan baca koleksi e-book yang pembayarannya telah
-                  diverifikasi.
-                </p>
-              </div>
-
-              {customer && (
-                <div
-                  style={{
-                    backgroundColor: 'var(--nb-white)',
-                    border: 'var(--nb-border)',
-                    boxShadow: 'var(--nb-shadow-sm)',
-                    padding: 'var(--nb-space-4)',
-                    minWidth: '260px',
-                  }}
+                )}
+                <Badge
+                  tone="white"
+                  icon={<BookMarked size={14} strokeWidth={2.25} aria-hidden="true" />}
                 >
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                      marginBottom: '6px',
-                    }}
-                  >
-                    <UserCheck size={18} strokeWidth={2.25} aria-hidden="true" />
-                    <span className="nb-label">Ringkasan Profil Pelanggan</span>
-                  </div>
-                  <p className="nb-body-sm" style={{ fontWeight: 700 }}>
-                    {customer.fullName}
-                  </p>
-                  <p className="nb-mono" style={{ fontSize: '0.8125rem' }}>
-                    {customer.email}
-                  </p>
-                  <div style={{ marginTop: '10px' }}>
-                    <Link
-                      to={ROUTES.ORDERS}
-                      className="nb-label"
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        textDecoration: 'underline',
-                      }}
-                    >
-                      <ReceiptText size={16} strokeWidth={2.25} aria-hidden="true" />
-                      <span>Buka Riwayat Pembelian</span>
-                    </Link>
-                  </div>
-                </div>
-              )}
+                  Pustaka Digital Pelanggan
+                </Badge>
+              </div>
+              <h1 className="nb-h1">
+                Selamat Datang di Pustaka Digital Anda
+              </h1>
+              <p className="nb-body" style={{ color: 'var(--nb-black)' }}>
+                Kelola dan baca koleksi e-book PDF yang pembayarannya telah
+                terverifikasi resmi pada akun Anda.
+              </p>
             </div>
           </Card>
         </motion.div>

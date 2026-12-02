@@ -1,15 +1,17 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
+  Award,
   BookMarked,
-  Compass,
+  BookOpen,
   Home,
   Info,
   LogIn,
   LogOut,
   Menu,
+  ReceiptText,
   Search,
-  Sparkles,
+  ShoppingCart,
   UserCheck,
   UserPlus,
   X,
@@ -17,12 +19,14 @@ import {
 import { APP_CONFIG } from '../../constants/app.constants';
 import { ROUTES } from '../../constants/routes';
 import { useAuth } from '../../features/auth/hooks/useAuth';
+import { useCart } from '../../features/cart/hooks/useCart';
 import { NavbarFlyoutDrawer } from './NavbarFlyoutDrawer';
 import { NavbarGuideModal } from './NavbarGuideModal';
 import { NavbarMarquee } from './NavbarMarquee';
 
 export function Navbar() {
   const { customer, isAuthenticated, logout, loginWithDemoAccount } = useAuth();
+  const { totalItemsCount, selectedCount } = useCart();
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -34,10 +38,16 @@ export function Navbar() {
   const isCatalogActive =
     location.pathname === ROUTES.CATALOG ||
     location.pathname.startsWith(`${ROUTES.CATALOG}/`);
+  const isRecommendationsActive = location.pathname.startsWith(
+    ROUTES.RECOMMENDATIONS,
+  );
+  const isCartActive =
+    location.pathname === ROUTES.CART || location.pathname === ROUTES.CHECKOUT;
   const isLibraryActive = location.pathname.startsWith(ROUTES.LIBRARY);
+  const isOrdersActive = location.pathname.startsWith(ROUTES.ORDERS);
   const isAccountActive = location.pathname.startsWith(ROUTES.ACCOUNT);
 
-  // Close flyout on Escape key
+  // Tutup drawer dengan tombol Escape
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && mobileMenuOpen) {
@@ -48,7 +58,7 @@ export function Navbar() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [mobileMenuOpen]);
 
-  // Lock body scroll when flyout drawer is open
+  // Kunci scroll latar saat drawer terbuka
   useEffect(() => {
     if (mobileMenuOpen) {
       document.body.style.overflow = 'hidden';
@@ -111,36 +121,15 @@ export function Navbar() {
   };
 
   return (
-    <header
-      style={{
-        backgroundColor: 'var(--nb-paper)',
-        borderBottom: 'var(--nb-border-thick)',
-        position: 'sticky',
-        top: 0,
-        zIndex: 500,
-      }}
-    >
-      {/* Top Running Status Marquee Strip */}
+    <header className="nb-header-shell">
+      {/* Running Status Strip (tampil di tablet & desktop, ringkas di HP) */}
       <NavbarMarquee />
 
       {/* Main Navigation Row */}
       <div className="nb-container">
         <div className="nb-navbar-row">
           {/* Brand Logo */}
-          <Link
-            to={ROUTES.HOME}
-            className="nb-pressable"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              backgroundColor: 'var(--nb-yellow)',
-              padding: '8px 16px',
-              fontFamily: 'var(--nb-font-display)',
-              fontWeight: 800,
-              fontSize: '1.125rem',
-              flexShrink: 0,
-            }}
-          >
+          <Link to={ROUTES.HOME} className="nb-pressable nb-brand-logo">
             <span>{APP_CONFIG.BRAND_NAME}</span>
           </Link>
 
@@ -157,30 +146,24 @@ export function Navbar() {
               <span>Beranda</span>
             </NavLink>
 
-            {/* Katalog E-Book */}
             <NavLink
               to={ROUTES.CATALOG}
               className={({ isActive }) =>
                 `nb-nav-item nb-nav-item--catalog ${isActive ? 'nb-nav-item--catalog-active' : ''}`.trim()
               }
             >
-              <Compass size={16} strokeWidth={2.25} aria-hidden="true" />
-              <span>Katalog E-Book</span>
+              <BookOpen size={16} strokeWidth={2.25} aria-hidden="true" />
+              <span>Katalog</span>
             </NavLink>
 
-            {/* Rekomendasi SPK SAW */}
             <NavLink
               to={ROUTES.RECOMMENDATIONS}
               className={({ isActive }) =>
-                `nb-nav-item ${isActive ? 'nb-nav-item--catalog-active' : ''}`.trim()
+                `nb-nav-item nb-nav-item--account ${isActive ? 'nb-nav-item--account-active' : ''}`.trim()
               }
-              style={({ isActive }) => ({
-                backgroundColor: isActive ? 'var(--nb-lavender)' : undefined,
-                color: 'var(--nb-black)',
-              })}
             >
-              <Sparkles size={16} strokeWidth={2.25} aria-hidden="true" />
-              <span>Rekomendasi SPK</span>
+              <Award size={16} strokeWidth={2.25} aria-hidden="true" />
+              <span>Rekomendasi</span>
             </NavLink>
 
             {isAuthenticated ? (
@@ -196,13 +179,13 @@ export function Navbar() {
                 </NavLink>
 
                 <NavLink
-                  to={ROUTES.ACCOUNT}
+                  to={ROUTES.ORDERS}
                   className={({ isActive }) =>
-                    `nb-nav-item nb-nav-item--account ${isActive ? 'nb-nav-item--account-active' : ''}`.trim()
+                    `nb-nav-item ${isActive ? 'nb-nav-item--orders-active' : ''}`.trim()
                   }
                 >
-                  <UserCheck size={16} strokeWidth={2.25} aria-hidden="true" />
-                  <span>Akun</span>
+                  <ReceiptText size={16} strokeWidth={2.25} aria-hidden="true" />
+                  <span>Pesanan</span>
                 </NavLink>
               </>
             ) : (
@@ -212,14 +195,32 @@ export function Navbar() {
                 className="nb-nav-item nb-nav-item--app"
               >
                 <Info size={16} strokeWidth={2.25} aria-hidden="true" />
-                <span>Alur &amp; Panduan</span>
+                <span>Panduan</span>
               </button>
             )}
           </nav>
 
-          {/* Right Action Cluster: Search & Menu Button + Auth Controls */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-            {/* Dedicated "Cari & Menu" Button */}
+          {/* Right Action Cluster */}
+          <div className="nb-nav-right-cluster">
+            {/* Tombol Keranjang (Hanya untuk Pelanggan yang Sudah Masuk Akun) */}
+            {isAuthenticated && (
+              <Link
+                to={ROUTES.CART}
+                className={`nb-cart-nav-btn ${isCartActive ? 'is-active' : ''}`.trim()}
+                title={`Keranjang Belanja (${totalItemsCount} e-book)`}
+                aria-label={`Keranjang Belanja, ${totalItemsCount} e-book`}
+              >
+                <ShoppingCart size={18} strokeWidth={2.5} aria-hidden="true" />
+                <span className="nb-cart-nav-label">Keranjang</span>
+                {totalItemsCount > 0 && (
+                  <span className="nb-cart-count-inline" aria-hidden="true">
+                    {totalItemsCount > 99 ? '99+' : totalItemsCount}
+                  </span>
+                )}
+              </Link>
+            )}
+
+            {/* Tombol Cari & Menu */}
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
@@ -231,67 +232,62 @@ export function Navbar() {
               {mobileMenuOpen ? (
                 <>
                   <X size={16} strokeWidth={2.5} aria-hidden="true" />
-                  <span className="nb-search-menu-btn-text">Tutup Menu</span>
+                  <span className="nb-search-menu-btn-text">Tutup</span>
                 </>
               ) : (
                 <>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                    <Search size={15} strokeWidth={2.5} aria-hidden="true" />
-                    <span style={{ opacity: 0.6 }}>|</span>
-                    <Menu size={15} strokeWidth={2.5} aria-hidden="true" />
-                  </div>
+                  <Search size={16} strokeWidth={2.5} aria-hidden="true" />
+                  <Menu size={16} strokeWidth={2.5} aria-hidden="true" />
                   <span className="nb-search-menu-btn-text">Cari &amp; Menu</span>
                 </>
               )}
             </button>
 
-            {/* Auth Controls */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
-              {isAuthenticated && customer ? (
-                <>
-                  <Link
-                    to={ROUTES.ACCOUNT}
-                    className="nb-icon-btn nb-icon-btn--account"
-                    title={`Akun Saya: ${customer.fullName} (${customer.email})`}
-                    aria-label={`Akun Saya: ${customer.fullName}`}
-                  >
-                    <UserCheck size={18} strokeWidth={2.5} aria-hidden="true" />
-                    <span className="nb-icon-dot-badge" aria-hidden="true" />
-                  </Link>
+            {/* Kontrol Akun: Berbeda Jelas antara Ada Akun vs Tanpa Akun */}
+            {isAuthenticated && customer ? (
+              <div className="nb-auth-btn-group">
+                <Link
+                  to={ROUTES.ACCOUNT}
+                  className={`nb-icon-btn nb-icon-btn--account ${isAccountActive ? 'is-active' : ''}`.trim()}
+                  title={`Akun Saya: ${customer.fullName} (${customer.email})`}
+                  aria-label={`Akun Saya: ${customer.fullName}`}
+                >
+                  <UserCheck size={18} strokeWidth={2.5} aria-hidden="true" />
+                  <span className="nb-icon-dot-badge" aria-hidden="true" />
+                </Link>
 
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="nb-icon-btn nb-icon-btn--logout"
-                    title="Keluar Akun"
-                    aria-label="Keluar Akun"
-                  >
-                    <LogOut size={17} strokeWidth={2.25} aria-hidden="true" />
-                  </button>
-                </>
-              ) : (
-                <div className="nb-guest-auth-group">
-                  <Link
-                    to={ROUTES.LOGIN}
-                    className="nb-guest-nav-link"
-                    title="Masuk ke Akun Pelanggan"
-                    aria-label="Masuk ke Akun Pelanggan"
-                  >
-                    <LogIn size={15} strokeWidth={2.25} aria-hidden="true" />
-                    <span className="nb-guest-nav-text">Masuk</span>
-                  </Link>
-                  <Link
-                    to={ROUTES.REGISTER}
-                    className="nb-guest-nav-link nb-guest-nav-link--register"
-                    title="Daftar Pelanggan Baru"
-                    aria-label="Daftar Pelanggan Baru"
-                  >
-                    <UserPlus size={15} strokeWidth={2.25} aria-hidden="true" />
-                    <span className="nb-guest-nav-text">Daftar</span>
-                  </Link>
-                </div>
-              )}
-            </div>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="nb-icon-btn nb-icon-btn--logout"
+                  title="Keluar Akun"
+                  aria-label="Keluar Akun"
+                >
+                  <LogOut size={17} strokeWidth={2.25} aria-hidden="true" />
+                </button>
+              </div>
+            ) : (
+              <div className="nb-guest-auth-group">
+                <Link
+                  to={ROUTES.LOGIN}
+                  className="nb-guest-nav-link"
+                  title="Masuk ke Akun Pelanggan"
+                  aria-label="Masuk ke Akun Pelanggan"
+                >
+                  <LogIn size={16} strokeWidth={2.25} aria-hidden="true" />
+                  <span className="nb-guest-nav-text">Masuk</span>
+                </Link>
+                <Link
+                  to={ROUTES.REGISTER}
+                  className="nb-guest-nav-link nb-guest-nav-link--register"
+                  title="Daftar Pelanggan Baru"
+                  aria-label="Daftar Pelanggan Baru"
+                >
+                  <UserPlus size={16} strokeWidth={2.25} aria-hidden="true" />
+                  <span className="nb-guest-nav-text">Daftar</span>
+                </Link>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -312,7 +308,12 @@ export function Navbar() {
         onOpenGuideModal={handleOpenGuideModal}
         isHomeActive={isHomeActive}
         isCatalogActive={isCatalogActive}
+        isRecommendationsActive={isRecommendationsActive}
+        isCartActive={isCartActive}
+        cartCount={totalItemsCount}
+        selectedCartCount={selectedCount}
         isLibraryActive={isLibraryActive}
+        isOrdersActive={isOrdersActive}
         isAccountActive={isAccountActive}
       />
 

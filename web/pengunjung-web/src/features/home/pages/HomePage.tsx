@@ -38,31 +38,47 @@ export function HomePage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      bookService.getCategories(),
-      bookService.getFeaturedBooks(),
-      bookService.getLatestBooks(4),
-    ])
-      .then(([cats, featured, latest]) => {
-        if (!active) return;
-        setCategories(cats);
-        setFeaturedBooks(featured);
-        setLatestBooks(latest);
-        setStatus('ready');
-      })
-      .catch(() => {
-        if (active) setStatus('error');
-      });
+
+    const syncHomeData = () => {
+      Promise.all([
+        bookService.getCategories(),
+        bookService.getFeaturedBooks(),
+        bookService.getLatestBooks(4),
+      ])
+        .then(([cats, featured, latest]) => {
+          if (!active) return;
+          setCategories(cats);
+          setFeaturedBooks(featured);
+          setLatestBooks(latest);
+          setStatus('ready');
+        })
+        .catch(() => {
+          if (active) setStatus('error');
+        });
+    };
+
+    syncHomeData();
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        syncHomeData();
+      }
+    };
+
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
 
     return () => {
       active = false;
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
     };
   }, []);
 
   if (status === 'loading') {
     return (
       <div className="nb-container nb-section">
-        <Spinner label="Memuat halaman beranda E-Book Store..." />
+        <Spinner label="Memuat halaman beranda BUKU KITA..." />
       </div>
     );
   }
@@ -107,7 +123,7 @@ export function HomePage() {
           >
             <div>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
-                <SimulationBadge />
+                {latestBooks.some((book) => book.isSimulation) && <SimulationBadge />}
                 <Badge tone="blue">Kurasi Terbaru</Badge>
               </div>
               <h2 className="nb-h1">Baru Ditambahkan ke Katalog</h2>
@@ -172,8 +188,8 @@ export function HomePage() {
                 </h2>
                 <p className="nb-body" style={{ color: 'var(--nb-text-muted)', lineHeight: 1.6 }}>
                   Toko e-book ini menerapkan model bisnis toko tunggal resmi (Single-Store B2C).
-                  Setiap pembelian e-book dicatat sebagai pesanan individual dengan hak akses baca
-                  yang terjamin keasliannya.
+                  Anda dapat memilih satu atau beberapa e-book melalui Keranjang Belanja,
+                  menyelesaikan checkout, dan menerima hak akses baca yang diverifikasi sistem.
                 </p>
               </div>
 
@@ -239,9 +255,9 @@ export function HomePage() {
                     2
                   </span>
                   <div>
-                    <h3 className="nb-label" style={{ margin: '0 0 2px' }}>Pesan &amp; Verifikasi Pembayaran</h3>
+                    <h3 className="nb-label" style={{ margin: '0 0 2px' }}>Keranjang, Checkout &amp; Verifikasi Pembayaran</h3>
                     <p className="nb-body-sm" style={{ margin: 0, color: 'var(--nb-text-muted)' }}>
-                      Transaksi diverifikasi otomatis oleh sistem. Status pembayaran lunas mengaktifkan lisensi baca.
+                      Kumpulkan judul pilihan di keranjang, lanjut checkout QRIS, dan tunggu verifikasi otomatis sistem.
                     </p>
                   </div>
                 </div>

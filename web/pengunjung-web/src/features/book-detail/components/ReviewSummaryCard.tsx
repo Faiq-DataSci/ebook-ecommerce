@@ -9,14 +9,13 @@ interface StarDistRow {
 }
 
 interface ReviewSummaryCardProps {
-  book: Book;
+  book?: Book;
   effectiveRating: number;
   effectiveReviewCount: number;
   starDistribution: StarDistRow[];
 }
 
 export function ReviewSummaryCard({
-  book,
   effectiveRating,
   effectiveReviewCount,
   starDistribution,
@@ -73,28 +72,6 @@ export function ReviewSummaryCard({
             </span>{' '}
             ulasan pembaca terdata
           </p>
-
-          {book.sawScore && (
-            <div
-              style={{
-                backgroundColor: 'var(--nb-lavender)',
-                border: '2px solid var(--nb-black)',
-                padding: '8px 12px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '8px',
-                flexWrap: 'wrap',
-              }}
-            >
-              <span className="nb-label" style={{ fontSize: '0.75rem' }}>
-                Skor Akhir SAW ({book.sawScore.code}):
-              </span>
-              <span className="nb-mono" style={{ fontWeight: 700, fontSize: '0.875rem' }}>
-                {book.sawScore.value.toFixed(3).replace('.', ',')}
-              </span>
-            </div>
-          )}
         </div>
 
         {/* Kanan: Batang Distribusi 5 Bintang s/d 1 Bintang */}

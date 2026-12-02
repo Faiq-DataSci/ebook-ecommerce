@@ -53,7 +53,7 @@ export function buildDefaultReviewsForBook(book: Book): BookReview[] {
       reviewerName: 'Arif Budiman',
       reviewerRole: 'Analis Sistem & Data',
       rating: 4,
-      title: 'Pembahasan padat, layak masuk jajaran rekomendasi SAW teratas',
+      title: 'Pembahasan padat, layak masuk jajaran e-book pilihan teratas',
       comment: `Isi buku sangat berbobot dengan tata letak halaman PDF yang nyaman dibaca di layar. Akan lebih sempurna bila pada edisi mendatang ditambahkan lampiran latihan tambahan, namun secara keseluruhan sudah menjadi rujukan terbaik di kelas harganya.`,
       createdAt: '2026-10-29T11:20:00.000Z',
       isVerifiedPurchase: true,

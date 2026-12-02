@@ -1,5 +1,6 @@
 export const API_ENDPOINTS = {
   HEALTH: '/health',
+  AUTH_SYNC: '/auth/sync',
   AUTH_LOGIN: '/auth/login',
   AUTH_REGISTER: '/auth/register',
   AUTH_ME: '/users/me',
@@ -8,7 +9,9 @@ export const API_ENDPOINTS = {
   BOOK_ACCESS_URL: (id: string) => `/ebooks/${id}/access-url`,
   CATEGORIES: '/categories',
   ORDERS: '/orders',
+  ORDERS_ME: '/orders/me',
   ORDER_BY_ID: (id: string) => `/orders/${id}`,
+  ORDER_CANCEL: (id: string) => `/orders/${id}/cancel`,
   LIBRARY: '/users/me/library',
   SAW_RECOMMENDATIONS: '/recommendations/saw',
 } as const;

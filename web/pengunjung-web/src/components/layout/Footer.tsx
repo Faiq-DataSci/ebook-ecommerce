@@ -13,6 +13,7 @@ export function Footer() {
 
   return (
     <footer
+      className="nb-footer-shell"
       style={{
         backgroundColor: 'var(--nb-paper)',
         color: 'var(--nb-black)',
@@ -21,13 +22,7 @@ export function Footer() {
       }}
     >
       <div
-        className="nb-container"
-        style={{
-          paddingBlock: 'clamp(3rem, 5vw, 4.5rem)',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-          gap: 'clamp(2rem, 3.5vw, 3rem)',
-        }}
+        className="nb-container nb-footer-grid"
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--nb-space-3)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
@@ -80,6 +75,15 @@ export function Footer() {
                 style={{ textDecoration: 'underline', fontWeight: 600, color: 'var(--nb-black)' }}
               >
                 Katalog E-Book Digital
+              </Link>
+            </li>
+            <li>
+              <Link
+                to={ROUTES.CART}
+                className="nb-body-sm"
+                style={{ textDecoration: 'underline', fontWeight: 600, color: 'var(--nb-black)' }}
+              >
+                Keranjang Belanja &amp; Checkout
               </Link>
             </li>
             <li>

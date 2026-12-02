@@ -145,7 +145,7 @@ export function ReviewItemCard({
             display: 'inline-flex',
             alignItems: 'center',
             gap: '6px',
-            minHeight: '34px',
+            minHeight: '44px',
             paddingInline: '12px',
             backgroundColor: isVotedHelpful ? 'var(--nb-yellow)' : 'var(--nb-paper)',
             fontFamily: 'var(--nb-font-mono)',

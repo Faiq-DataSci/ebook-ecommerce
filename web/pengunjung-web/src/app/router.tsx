@@ -6,7 +6,7 @@ import {
   useLocation,
   useNavigate,
 } from 'react-router-dom';
-import { Lock, LogIn, Sparkles } from 'lucide-react';
+import { Lock, LogIn, UserCheck } from 'lucide-react';
 import { ROUTES } from '../constants/routes';
 import { useAuth } from '../features/auth/hooks/useAuth';
 import { MainLayout } from '../components/layout/MainLayout';
@@ -19,6 +19,8 @@ import { HomePage } from '../features/home/pages/HomePage';
 import { CatalogPage } from '../features/catalog/pages/CatalogPage';
 import { RecommendationsPage } from '../features/recommendations/pages/RecommendationsPage';
 import { BookDetailPage } from '../features/book-detail/pages/BookDetailPage';
+import { CartPage } from '../features/cart/pages/CartPage';
+import { CheckoutPage } from '../features/checkout/pages/CheckoutPage';
 import { LoginPage } from '../features/auth/pages/LoginPage';
 import { RegisterPage } from '../features/auth/pages/RegisterPage';
 import { AccountPage } from '../features/auth/pages/AccountPage';
@@ -161,7 +163,7 @@ function ProtectedCustomerRoute({
               type="button"
               variant="blue"
               isLoading={isLoggingInDemo}
-              leftIcon={<Sparkles size={18} />}
+              leftIcon={<UserCheck size={18} />}
               onClick={handleDemoAccess}
             >
               Gunakan Akun Demo Pelanggan
@@ -216,7 +218,23 @@ export function AppRouter() {
           <Route path={ROUTES.CATALOG} element={<CatalogPage />} />
           <Route path={ROUTES.RECOMMENDATIONS} element={<RecommendationsPage />} />
           <Route path={ROUTES.BOOK_DETAIL()} element={<BookDetailPage />} />
+          <Route
+            path={ROUTES.CART}
+            element={
+              <ProtectedCustomerRoute areaTitle="Keranjang Belanja">
+                <CartPage />
+              </ProtectedCustomerRoute>
+            }
+          />
 
+          <Route
+            path={ROUTES.CHECKOUT}
+            element={
+              <ProtectedCustomerRoute areaTitle="Checkout Pesanan">
+                <CheckoutPage />
+              </ProtectedCustomerRoute>
+            }
+          />
           <Route
             path={ROUTES.LIBRARY}
             element={

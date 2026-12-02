@@ -1,5 +1,5 @@
 import type { Book } from '../../../types/book.types';
-import { BookCoverArtwork } from '../../../components/shared/BookCard';
+import { BookCover } from '../../../components/shared/BookCoverArtwork';
 import { RatingStars } from '../../../components/shared/RatingStars';
 import { CategoryBadge, SimulationBadge } from '../../../components/ui/Badge';
 import { Card } from '../../../components/ui/Card';
@@ -10,41 +10,14 @@ interface BookInformationProps {
 
 export function BookInformation({ book }: BookInformationProps) {
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 'var(--nb-space-6)',
-      }}
-    >
+    <div className="nb-stack-5">
       <Card tone="white" zone="B" padding="lg">
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-            gap: 'var(--nb-space-6)',
-            alignItems: 'start',
-          }}
-        >
-          <div style={{ maxWidth: '300px', width: '100%' }}>
-            <BookCoverArtwork
-              title={book.title}
-              author={book.author}
-              categoryId={book.categoryId}
-              categoryName={book.categoryName}
-              coverCode={book.coverCode}
-              accent={book.coverAccent}
-              size="lg"
-            />
+        <div className="nb-book-hero-grid">
+          <div className="nb-book-cover-box">
+            <BookCover book={book} size="lg" />
           </div>
 
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 'var(--nb-space-4)',
-            }}
-          >
+          <div className="nb-stack-4" style={{ minWidth: 0 }}>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
               <CategoryBadge
                 categoryId={book.categoryId}
@@ -60,7 +33,7 @@ export function BookInformation({ book }: BookInformationProps) {
               Penulis: {book.author}
             </p>
 
-            {/* RatingStars Persegi (design.md bagian 5.9 & 8.5) */}
+            {/* RatingStars Persegi */}
             <div
               style={{
                 display: 'flex',
@@ -103,53 +76,60 @@ export function BookInformation({ book }: BookInformationProps) {
         </div>
       </Card>
 
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-          gap: 'var(--nb-space-5)',
-        }}
-      >
+      <div className="nb-book-meta-grid">
         <Card tone="paper" zone="B" padding="md">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
+          <div className="nb-stack-2">
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '6px',
+              }}
+            >
               <h2 className="nb-h3">Informasi Produk Digital</h2>
-              <SimulationBadge />
+              {book.isSimulation && <SimulationBadge />}
             </div>
             <p className="nb-body-sm" style={{ color: 'var(--nb-text-muted)' }}>
-              Atribut di bawah ini berasal dari skema konseptual produk (`Ebook`)
-              tanpa penambahan nomor ISBN atau nama penerbit fabrikasi.
+              Atribut di bawah ini berasal dari skema resmi produk e-book toko
+              tanpa data penerbit atau nomor ISBN fabrikasi.
             </p>
             <dl
               style={{
                 display: 'grid',
                 gridTemplateColumns: 'auto 1fr',
-                gap: '8px 16px',
+                gap: '8px 14px',
                 marginTop: '6px',
               }}
             >
               <dt className="nb-label">ID Produk:</dt>
-              <dd className="nb-mono">{book.id}</dd>
+              <dd className="nb-mono" style={{ wordBreak: 'break-all', fontSize: '0.8125rem' }}>
+                {book.id}
+              </dd>
 
               <dt className="nb-label">Kategori:</dt>
               <dd className="nb-body-sm">{book.categoryName}</dd>
 
-              <dt className="nb-label">Format Berkas:</dt>
+              <dt className="nb-label">Format:</dt>
               <dd className="nb-body-sm">
-                PDF Digital (Akses via Signed URL setelah pembayaran terverifikasi)
+                PDF Digital (Akses via Signed URL setelah pembayaran lunas)
               </dd>
 
               {book.pageCount && (
                 <>
-                  <dt className="nb-label">Jumlah Halaman (Contoh):</dt>
-                  <dd className="nb-mono">{book.pageCount} halaman</dd>
+                  <dt className="nb-label">Halaman:</dt>
+                  <dd className="nb-mono" style={{ fontSize: '0.8125rem' }}>
+                    {book.pageCount} halaman
+                  </dd>
                 </>
               )}
 
               {book.publishedYear && (
                 <>
-                  <dt className="nb-label">Tahun Terbit (Contoh):</dt>
-                  <dd className="nb-mono">{book.publishedYear}</dd>
+                  <dt className="nb-label">Tahun:</dt>
+                  <dd className="nb-mono" style={{ fontSize: '0.8125rem' }}>
+                    {book.publishedYear}
+                  </dd>
                 </>
               )}
             </dl>
@@ -157,16 +137,23 @@ export function BookInformation({ book }: BookInformationProps) {
         </Card>
 
         <Card tone="white" zone="B" padding="md">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
+          <div className="nb-stack-2">
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '6px',
+              }}
+            >
               <h2 className="nb-h3">Informasi Penulis</h2>
-              <SimulationBadge />
+              {book.isSimulation && <SimulationBadge />}
             </div>
             <p className="nb-label">{book.author}</p>
-            <p className="nb-body-sm">
-              Profil penulis fiktif untuk demonstrasi etalase kategori{' '}
-              {book.categoryName}. Seluruh katalog dikelola secara terpusat oleh
-              toko resmi (Single-Store B2C, bukan marketplace multi-penjual).
+            <p className="nb-body-sm" style={{ color: 'var(--nb-text-muted)' }}>
+              Kontributor kategori {book.categoryName}. Seluruh katalog dikelola
+              secara terpusat oleh toko resmi (Single-Store B2C, bukan
+              marketplace multi-penjual).
             </p>
           </div>
         </Card>

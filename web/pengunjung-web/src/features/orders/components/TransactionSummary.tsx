@@ -6,10 +6,13 @@ import type {
   PaymentSummary,
 } from '../../../types/payment.types';
 import { ROUTES } from '../../../constants/routes';
+import { getOrderItems } from '../../../services/order.service';
+import { formatCurrency } from '../../../utils/formatCurrency';
 import { formatDate } from '../../../utils/formatDate';
 import { BookCoverArtwork } from '../../../components/shared/BookCard';
 import { PriceDisplay } from '../../../components/shared/PriceDisplay';
 import {
+  Badge,
   OrderStatusBadge,
   PaymentStatusBadge,
   SimulationBadge,
@@ -31,6 +34,8 @@ export function TransactionSummary({
 }: TransactionSummaryProps) {
   const canOpenInLibrary =
     effectivePaymentStatus === 'paid' && effectiveOrderStatus === 'completed';
+  const orderItems = getOrderItems(order);
+  const isMultiItem = orderItems.length > 1;
 
   return (
     <Card tone="white" zone="C" padding="lg">
@@ -56,7 +61,11 @@ export function TransactionSummary({
             <span className="nb-label">ID Pesanan:</span>{' '}
             <span className="nb-mono">{order.orderNumber}</span>
           </div>
-          <SimulationBadge />
+          {order.isSimulation ? (
+            <SimulationBadge />
+          ) : (
+            <Badge tone="green">Terhubung Backend</Badge>
+          )}
         </div>
 
         <div
@@ -82,12 +91,82 @@ export function TransactionSummary({
               display: 'flex',
               flexDirection: 'column',
               gap: 'var(--nb-space-3)',
+              minWidth: 0,
             }}
           >
-            <h2 className="nb-h2">{order.bookTitle}</h2>
+            <div className="nb-cluster" style={{ gap: '8px' }}>
+              <h2 className="nb-h2">
+                {isMultiItem
+                  ? `${order.bookTitle} (+${orderItems.length - 1} E-Book Lainnya)`
+                  : order.bookTitle}
+              </h2>
+              {isMultiItem && (
+                <Badge tone="blue">{orderItems.length} Judul E-Book</Badge>
+              )}
+            </div>
             <p className="nb-body-sm" style={{ color: 'var(--nb-text-muted)' }}>
               Penulis: {order.bookAuthor} | Kategori: {order.bookCategory}
             </p>
+
+            {isMultiItem && (
+              <div
+                style={{
+                  backgroundColor: 'var(--nb-paper)',
+                  border: 'var(--nb-border-thin)',
+                  padding: 'var(--nb-space-3)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '8px',
+                }}
+              >
+                <span className="nb-label">
+                  Daftar Seluruh E-Book dalam Pesanan ({orderItems.length} judul):
+                </span>
+                <ul
+                  style={{
+                    listStyle: 'none',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '6px',
+                  }}
+                >
+                  {orderItems.map((item) => (
+                    <li
+                      key={item.ebookId}
+                      style={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '8px',
+                        padding: '8px 10px',
+                        backgroundColor: 'var(--nb-white)',
+                        border: '1.5px solid var(--nb-black)',
+                      }}
+                    >
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <Link
+                          to={ROUTES.BOOK_DETAIL(item.ebookId)}
+                          className="nb-label"
+                          style={{ textDecoration: 'underline' }}
+                        >
+                          {item.title}
+                        </Link>
+                        <p
+                          className="nb-body-sm"
+                          style={{ color: 'var(--nb-text-muted)', fontSize: '0.75rem' }}
+                        >
+                          {item.author} ({item.categoryName})
+                        </p>
+                      </div>
+                      <span className="nb-mono" style={{ fontSize: '0.8125rem' }}>
+                        {formatCurrency(item.unitPrice)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             <dl
               style={{

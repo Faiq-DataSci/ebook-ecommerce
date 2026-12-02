@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { QrCode, XCircle } from 'lucide-react';
 import type { Order, OrderStatus } from '../../../types/order.types';
 import type { PaymentStatus as PaymentStatusType } from '../../../types/payment.types';
 import { ROUTES } from '../../../constants/routes';
@@ -7,9 +8,10 @@ import { orderService } from '../../../services/order.service';
 import { paymentService } from '../../../services/payment.service';
 import { Breadcrumb } from '../../../components/shared/Breadcrumb';
 import { EmptyState } from '../../../components/shared/EmptyState';
-import { SimulationBadge } from '../../../components/ui/Badge';
+import { Badge, SimulationBadge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
+import { Modal } from '../../../components/ui/Modal';
 import { Spinner } from '../../../components/ui/Spinner';
 import { PaymentStatus } from '../components/PaymentStatus';
 import { TransactionSummary } from '../components/TransactionSummary';
@@ -22,6 +24,9 @@ export function TransactionDetailPage() {
   const [previewPaymentStatus, setPreviewPaymentStatus] =
     useState<PaymentStatusType | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isCancelling, setIsCancelling] = useState(false);
+  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
   const [pageStatus, setPageStatus] = useState<
     'loading' | 'ready' | 'not_found' | 'error'
   >('loading');
@@ -37,6 +42,24 @@ export function TransactionDetailPage() {
       }
     } finally {
       setIsRefreshing(false);
+    }
+  };
+
+  const handleConfirmCancelOrder = async () => {
+    if (!order || isCancelling) return;
+    setConfirmCancelOpen(false);
+    setIsCancelling(true);
+    setCancelError(null);
+    try {
+      const cancelled = await orderService.cancelOrder(order.id);
+      setOrder(cancelled);
+      setPreviewPaymentStatus(null);
+    } catch (err) {
+      setCancelError(
+        err instanceof Error ? err.message : 'Gagal membatalkan pesanan.',
+      );
+    } finally {
+      setIsCancelling(false);
     }
   };
 
@@ -155,10 +178,16 @@ export function TransactionDetailPage() {
           >
             <div>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
-                <SimulationBadge />
+                {order.isSimulation ? (
+                  <SimulationBadge />
+                ) : (
+                  <Badge tone="green">Pesanan Live Backend</Badge>
+                )}
               </div>
               <h1 className="nb-h2">
-                Rincian Transaksi & Pratinjau 4 State Pembayaran
+                {order.isSimulation
+                  ? 'Rincian Transaksi & Pratinjau 4 State Pembayaran'
+                  : 'Rincian Transaksi & Status Pembayaran'}
               </h1>
               <p className="nb-body-sm" style={{ color: 'var(--nb-text-muted)' }}>
                 Gunakan pemilih di samping untuk meninjau keempat kondisi visual
@@ -205,15 +234,8 @@ export function TransactionDetailPage() {
           </div>
         </Card>
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-            gap: 'var(--nb-space-6)',
-            alignItems: 'start',
-          }}
-        >
-          <div style={{ gridColumn: 'span 2', minWidth: 0 }}>
+        <div className="nb-transaction-layout">
+          <div className="nb-transaction-main-col">
             <TransactionSummary
               order={order}
               paymentSummary={paymentSummary}
@@ -222,12 +244,14 @@ export function TransactionDetailPage() {
             />
           </div>
 
-          <div style={{ width: '100%' }}>
+          <div className="nb-transaction-side-col">
             <PaymentStatus
               status={effectivePaymentStatus}
               verificationStatusText={paymentSummary.verificationStatusText}
               instructions={paymentSummary.instructions}
               qrPayload={paymentSummary.qrPayload}
+              amount={order.totalAmount}
+              expiresAt={order.expiresAt}
               paymentProvider={paymentSummary.paymentProvider}
               paymentMethod={paymentSummary.paymentMethod}
               transactionReference={order.transactionReference}
@@ -236,7 +260,60 @@ export function TransactionDetailPage() {
               onRefreshStatus={handleRefreshStatus}
             />
 
-            <div style={{ marginTop: 'var(--nb-space-4)' }}>
+            <div
+              className="nb-stack-3"
+              style={{ marginTop: 'var(--nb-space-4)' }}
+            >
+              {order.paymentStatus === 'pending' &&
+                order.orderStatus === 'pending' && (
+                  <>
+                    <Link
+                      to={`${ROUTES.CHECKOUT}?orderId=${encodeURIComponent(order.id)}`}
+                      className="nb-pressable"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '8px',
+                        width: '100%',
+                        minHeight: '48px',
+                        paddingInline: 'var(--nb-space-4)',
+                        backgroundColor: 'var(--nb-yellow)',
+                        fontFamily: 'var(--nb-font-heading)',
+                        fontWeight: 700,
+                      }}
+                    >
+                      <QrCode size={18} strokeWidth={2.25} aria-hidden="true" />
+                      <span>Lanjutkan Pembayaran di Checkout</span>
+                    </Link>
+
+                    <Button
+                      variant="destructive"
+                      fullWidth
+                      isLoading={isCancelling}
+                      onClick={() => setConfirmCancelOpen(true)}
+                      leftIcon={<XCircle size={17} strokeWidth={2.25} aria-hidden="true" />}
+                    >
+                      Batalkan Pesanan Ini
+                    </Button>
+                  </>
+                )}
+
+              {cancelError && (
+                <p
+                  role="alert"
+                  className="nb-body-sm"
+                  style={{
+                    backgroundColor: 'var(--nb-pink)',
+                    border: 'var(--nb-border-thin)',
+                    padding: '10px 12px',
+                    fontWeight: 600,
+                  }}
+                >
+                  {cancelError}
+                </p>
+              )}
+
               <Link
                 to={ROUTES.ORDERS}
                 className="nb-pressable"
@@ -259,6 +336,31 @@ export function TransactionDetailPage() {
           </div>
         </div>
       </div>
+
+      <Modal
+        isOpen={confirmCancelOpen}
+        onClose={() => setConfirmCancelOpen(false)}
+        title="Konfirmasi Pembatalan Pesanan"
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => setConfirmCancelOpen(false)}
+            >
+              Tidak, Kembali
+            </Button>
+            <Button variant="destructive" onClick={handleConfirmCancelOrder}>
+              Ya, Batalkan Pesanan
+            </Button>
+          </>
+        }
+      >
+        <p className="nb-body">
+          Apakah Anda yakin ingin membatalkan pesanan{' '}
+          <strong className="nb-mono">{order.orderNumber}</strong>? Status
+          pesanan akan diubah menjadi dibatalkan dan tidak dapat dibayar lagi.
+        </p>
+      </Modal>
     </div>
   );
 }

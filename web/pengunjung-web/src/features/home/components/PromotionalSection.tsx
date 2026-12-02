@@ -14,7 +14,7 @@ export function PromotionalSection() {
   const handleSimulatedDownload = () => {
     const releaseManifest = [
       '======================================================',
-      'E-BOOK STORE MOBILE APP (ANDROID) - DATA SIMULASI',
+      'BUKU KITA MOBILE APP (ANDROID) - DATA SIMULASI',
       '======================================================',
       `Sistem        : ${APP_CONFIG.SYSTEM_NAME}`,
       'Nama Proyek   : ebook_store (Flutter + Dart + Riverpod + Dio)',
@@ -87,11 +87,11 @@ export function PromotionalSection() {
               </Badge>
             </div>
             <h2 className="nb-h1" style={{ marginBottom: '10px' }}>
-              Download Apps E-Book Store di Perangkat Android Anda.
+              Download Apps BUKU KITA di Perangkat Android Anda.
             </h2>
             <p className="nb-body-lg" style={{ color: 'var(--nb-text-muted)' }}>
               Bawa pustaka digital Anda ke mana saja. Aplikasi mobile resmi{' '}
-              <strong>E-Book Store (`ebook_store`)</strong> berbasis Flutter
+              <strong>BUKU KITA (`ebook_store`)</strong> berbasis Flutter
               memungkinkan Anda menjelajahi katalog, memantau status pesanan,
               serta membaca PDF terverifikasi dengan nyaman di ponsel.
             </p>

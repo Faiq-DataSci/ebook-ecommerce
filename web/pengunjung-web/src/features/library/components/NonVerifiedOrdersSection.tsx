@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom';
 import { Lock } from 'lucide-react';
 import type { Order } from '../../../types/order.types';
 import { ROUTES } from '../../../constants/routes';
-import { AccessStatusBadge, PaymentStatusBadge } from '../../../components/ui/Badge';
+import { getOrderItems } from '../../../services/order.service';
+import { AccessStatusBadge, Badge, PaymentStatusBadge } from '../../../components/ui/Badge';
 import { Card } from '../../../components/ui/Card';
 
 interface NonVerifiedOrdersSectionProps {
@@ -38,7 +39,9 @@ export function NonVerifiedOrdersSection({ orders }: NonVerifiedOrdersSectionPro
           gap: 'var(--nb-space-4)',
         }}
       >
-        {orders.map((order) => (
+        {orders.map((order) => {
+          const itemCount = getOrderItems(order).length;
+          return (
           <Card key={order.id} tone="paper" zone="C" padding="md">
             <div
               style={{
@@ -68,7 +71,12 @@ export function NonVerifiedOrdersSection({ orders }: NonVerifiedOrdersSectionPro
                 />
               </div>
 
-              <h3 className="nb-h3">{order.bookTitle}</h3>
+              <div className="nb-cluster" style={{ gap: '8px' }}>
+                <h3 className="nb-h3">{order.bookTitle}</h3>
+                {itemCount > 1 && (
+                  <Badge tone="blue">+{itemCount - 1} e-book lainnya</Badge>
+                )}
+              </div>
 
               <div>
                 <PaymentStatusBadge status={order.paymentStatus} />
@@ -81,6 +89,8 @@ export function NonVerifiedOrdersSection({ orders }: NonVerifiedOrdersSectionPro
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '8px',
                   borderTop: 'var(--nb-border-thin)',
                   paddingTop: '8px',
                   marginTop: '4px',
@@ -98,17 +108,30 @@ export function NonVerifiedOrdersSection({ orders }: NonVerifiedOrdersSectionPro
                   <Lock size={15} strokeWidth={2.25} aria-hidden="true" />
                   <span>Tidak Dapat Dibaca</span>
                 </span>
-                <Link
-                  to={ROUTES.ORDER_DETAIL(order.id)}
-                  className="nb-label"
-                  style={{ textDecoration: 'underline' }}
-                >
-                  Rincian Pesanan
-                </Link>
+                <div className="nb-cluster" style={{ gap: '12px' }}>
+                  {order.paymentStatus === 'pending' &&
+                    order.orderStatus === 'pending' && (
+                      <Link
+                        to={`${ROUTES.CHECKOUT}?orderId=${encodeURIComponent(order.id)}`}
+                        className="nb-label"
+                        style={{ textDecoration: 'underline' }}
+                      >
+                        Lanjutkan Bayar
+                      </Link>
+                    )}
+                  <Link
+                    to={ROUTES.ORDER_DETAIL(order.id)}
+                    className="nb-label"
+                    style={{ textDecoration: 'underline' }}
+                  >
+                    Rincian Pesanan
+                  </Link>
+                </div>
               </div>
             </div>
           </Card>
-        ))}
+          );
+        })}
       </div>
     </section>
   );

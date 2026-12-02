@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  BookMarked,
+  Award,
   CheckCircle2,
-  Compass,
   FileText,
   Lock,
   LogIn,
   ShieldCheck,
-  Sparkles,
+  UserCheck,
 } from 'lucide-react';
 import { motion, useReducedMotion, type Variants } from 'motion/react';
 import { ROUTES } from '../../../constants/routes';
@@ -99,7 +98,7 @@ export function HeroSection() {
   };
 
   return (
-    <section className="nb-hero-editorial-section" aria-label="Hero Beranda E-Book Store">
+    <section className="nb-hero-editorial-section" aria-label="Hero Beranda BUKU KITA">
       {/* Pola Latar Geometris Neubrutalist Grid 32px (design.md bagian 4) */}
       <div className="nb-hero-grid-pattern" aria-hidden="true" />
 
@@ -117,7 +116,7 @@ export function HeroSection() {
           <SimulationBadge />
           <Badge tone="yellow">
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-              <Sparkles size={14} strokeWidth={2.5} aria-hidden="true" />
+              <Award size={14} strokeWidth={2.5} aria-hidden="true" />
               Storefront E-Book Digital Resmi
             </span>
           </Badge>
@@ -152,25 +151,9 @@ export function HeroSection() {
           aman.
         </motion.p>
 
-        {/* 4. Aksi Utama Terpusat (CTA) Mengikuti Pola Tekan Neubrutalism */}
-        <motion.div className="nb-hero-editorial-actions" variants={actionsVariants}>
-          <Link
-            to={ROUTES.CATALOG}
-            className="nb-pressable nb-hero-btn-primary"
-          >
-            <Compass size={18} strokeWidth={2.5} aria-hidden="true" />
-            <span>Jelajahi Katalog Lengkap</span>
-          </Link>
-
-          {isAuthenticated ? (
-            <Link
-              to={ROUTES.LIBRARY}
-              className="nb-pressable nb-hero-btn-secondary"
-            >
-              <BookMarked size={17} strokeWidth={2.5} aria-hidden="true" />
-              <span>Buka Pustaka Saya</span>
-            </Link>
-          ) : (
+        {/* 4. Aksi Masuk untuk Pengunjung Tamu */}
+        {!isAuthenticated && (
+          <motion.div className="nb-hero-editorial-actions" variants={actionsVariants}>
             <div className="nb-hero-guest-actions">
               <Link
                 to={ROUTES.LOGIN}
@@ -184,13 +167,13 @@ export function HeroSection() {
                 variant="blue"
                 isLoading={isDemoLoggingIn}
                 onClick={handleDemoLogin}
-                leftIcon={<Sparkles size={15} strokeWidth={2.5} />}
+                leftIcon={<UserCheck size={15} strokeWidth={2.5} />}
               >
                 Demo 1-Klik
               </Button>
             </div>
-          )}
-        </motion.div>
+          </motion.div>
+        )}
 
         {/* 5. Bar Nilai & Jaminan Layanan (Space Mono, border-thin 2px) */}
         <motion.div className="nb-hero-trust-bar" variants={trustBarVariants}>

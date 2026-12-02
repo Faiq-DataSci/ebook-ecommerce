@@ -45,23 +45,23 @@ export function CatalogPage() {
     resetFilters,
     showToast,
     dismissToast,
-    addToCart,
     retryFetch,
   } = useCatalog();
 
   const handleBuyClick = (book: Book) => {
+    const checkoutUrl = `${ROUTES.CHECKOUT}?bookId=${encodeURIComponent(book.id)}`;
     if (!isAuthenticated) {
       showToast(
-        'Silakan masuk ke akun pelanggan untuk melanjutkan proses pembelian.',
+        'Silakan masuk ke akun pelanggan untuk melanjutkan proses checkout.',
         'yellow',
       );
       setTimeout(() => {
         navigate(
-          `${ROUTES.LOGIN}?redirect=${encodeURIComponent(ROUTES.BOOK_DETAIL(book.id))}`,
+          `${ROUTES.LOGIN}?redirect=${encodeURIComponent(checkoutUrl)}`,
         );
-      }, 700);
+      }, 500);
     } else {
-      navigate(ROUTES.BOOK_DETAIL(book.id));
+      navigate(checkoutUrl);
     }
   };
 
@@ -173,7 +173,6 @@ export function CatalogPage() {
                 viewMode={viewMode}
                 onResetFilters={resetFilters}
                 onBuyClick={handleBuyClick}
-                onAddToCart={addToCart}
               />
 
               {/* Bottom Pagination */}

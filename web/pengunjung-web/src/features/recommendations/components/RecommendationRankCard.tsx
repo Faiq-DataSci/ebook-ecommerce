@@ -1,278 +1,286 @@
-import { Link } from 'react-router-dom';
-import { Award, BookOpen, Calculator } from 'lucide-react';
+import { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import {
+  Award,
+  BookOpen,
+  Check,
+  Info,
+  ShoppingBag,
+  ShoppingCart,
+  Star,
+  TrendingUp,
+} from 'lucide-react';
 import { ROUTES } from '../../../constants/routes';
 import { formatCurrency } from '../../../utils/formatCurrency';
-import { SawScoreBar } from './SawScoreBar';
-import type { SawRecommendationItem } from '../types/recommendation.types';
+import { useAuth } from '../../auth/hooks/useAuth';
+import { useCart } from '../../cart/hooks/useCart';
+import { BookCoverArtwork } from '../../../components/shared/BookCoverArtwork';
+import type {
+  SawCalculationStep,
+  SawRecommendationItem,
+} from '../types/recommendation.types';
 
 interface RecommendationRankCardProps {
   item: SawRecommendationItem;
   onOpenDetails: (item: SawRecommendationItem) => void;
 }
 
+function getFriendlyStrengths(steps: SawCalculationStep[]): string[] {
+  const sorted = [...steps].sort(
+    (a, b) => b.normalizedValue - a.normalizedValue,
+  );
+
+  const labels: string[] = [];
+  for (const step of sorted) {
+    if (labels.length >= 2) break;
+    const nameLower = `${step.field} ${step.criterionName}`.toLowerCase();
+    if (nameLower.includes('rating') || nameLower.includes('ulasan')) {
+      labels.push('Rating Pembaca Tinggi');
+    } else if (nameLower.includes('price') || nameLower.includes('harga')) {
+      labels.push('Harga Sepadan');
+    } else if (nameLower.includes('sales') || nameLower.includes('jual') || nameLower.includes('populer')) {
+      labels.push('Banyak Diminati');
+    } else if (nameLower.includes('page') || nameLower.includes('halaman')) {
+      labels.push('Materi Lengkap');
+    } else if (step.criterionName) {
+      labels.push(`Unggul di ${step.criterionName}`);
+    }
+  }
+
+  return labels;
+}
+
 export function RecommendationRankCard({
   item,
   onOpenDetails,
 }: RecommendationRankCardProps) {
-  // Rank badge styling
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { isAuthenticated } = useAuth();
+  const { addToCart, isInCart, pushCartToast } = useCart();
+  const [imgError, setImgError] = useState(false);
+
+  const alreadyInCart = isAuthenticated && isInCart(item.ebookId);
+
   const isRank1 = item.rank === 1;
   const isRank2 = item.rank === 2;
   const isRank3 = item.rank === 3;
 
-  const rankBg = isRank1
-    ? 'var(--nb-yellow)'
+  const rankBadgeClass = isRank1
+    ? 'nb-rec-rank-badge nb-rec-rank-badge--gold'
     : isRank2
-      ? '#E2E8F0'
+      ? 'nb-rec-rank-badge nb-rec-rank-badge--blue'
       : isRank3
-        ? '#FED7AA'
-        : 'var(--nb-paper)';
+        ? 'nb-rec-rank-badge nb-rec-rank-badge--orange'
+        : 'nb-rec-rank-badge';
 
-  const parsedPrice = typeof item.price === 'number' ? item.price : Number(item.price) || 0;
+  const parsedPrice =
+    typeof item.price === 'number' ? item.price : Number(item.price) || 0;
+  const ratingAvg = item.rawValues?.ratingAvg;
+  const salesCount = item.rawValues?.salesCount;
+  const strengths = getFriendlyStrengths(item.calculationSteps);
+
+  const hasCoverImage = Boolean(
+    item.coverUrl &&
+      (item.coverUrl.startsWith('http') || item.coverUrl.startsWith('/')) &&
+      !item.coverUrl.includes('placeholders') &&
+      !imgError,
+  );
+
+  const coverAccent = isRank1
+    ? 'yellow'
+    : isRank2
+      ? 'blue'
+      : isRank3
+        ? 'orange'
+        : 'green';
+
+  const handleCartClick = () => {
+    if (!isAuthenticated) {
+      const returnPath =
+        `${location.pathname}${location.search}` || ROUTES.RECOMMENDATIONS;
+      pushCartToast(
+        'Masuk ke akun pelanggan terlebih dahulu untuk menambahkan e-book ke Keranjang.',
+        'yellow',
+      );
+      navigate(`${ROUTES.LOGIN}?redirect=${encodeURIComponent(returnPath)}`);
+      return;
+    }
+    if (alreadyInCart) {
+      navigate(ROUTES.CART);
+      return;
+    }
+    addToCart({
+      id: item.ebookId,
+      title: item.title,
+      author: item.author,
+      categoryId: item.category?.id ?? 'cat-technology',
+      categoryName: item.category?.name ?? 'Umum',
+      price: parsedPrice,
+      coverImage: item.coverUrl ?? '',
+      coverAccent,
+      coverCode: `REC-${String(item.rank).padStart(2, '0')}`,
+      rating: ratingAvg,
+      isSimulation: !item.ebookId.includes('-') || item.ebookId.startsWith('ebk-'),
+    });
+  };
+
+  const handleBuyClick = () => {
+    const checkoutUrl = `${ROUTES.CHECKOUT}?bookId=${encodeURIComponent(item.ebookId)}`;
+    if (!isAuthenticated) {
+      pushCartToast(
+        'Masuk ke akun pelanggan terlebih dahulu untuk melanjutkan pembelian.',
+        'yellow',
+      );
+      navigate(`${ROUTES.LOGIN}?redirect=${encodeURIComponent(checkoutUrl)}`);
+      return;
+    }
+    navigate(checkoutUrl);
+  };
 
   return (
     <article
-      className="nb-card"
-      style={{
-        backgroundColor: 'var(--nb-white)',
-        border: isRank1 ? '3.5px solid var(--nb-black)' : '3px solid var(--nb-black)',
-        boxShadow: isRank1 ? '6px 6px 0 var(--nb-black)' : '4px 4px 0 var(--nb-black)',
-        padding: '20px 22px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '14px',
-        position: 'relative',
-        overflow: 'hidden',
-      }}
+      className={`nb-rec-card ${isRank1 ? 'nb-rec-card--featured' : ''}`.trim()}
     >
-      {/* Top Banner Stripe for Winner */}
-      {isRank1 && (
-        <div
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            height: '5px',
-            backgroundColor: 'var(--nb-yellow)',
-            borderBottom: '1.5px solid var(--nb-black)',
-          }}
-          aria-hidden="true"
-        />
-      )}
+      {isRank1 && <div className="nb-rec-card-winner-bar" aria-hidden="true" />}
 
-      {/* Header Card: Rank + Score Badge */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '10px',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '4px',
-              padding: '4px 12px',
-              backgroundColor: rankBg,
-              border: '2px solid var(--nb-black)',
-              boxShadow: '2px 2px 0 var(--nb-black)',
-              fontFamily: 'var(--nb-font-heading)',
-              fontSize: '0.875rem',
-              fontWeight: 900,
-              color: 'var(--nb-black)',
-            }}
-          >
-            <Award size={16} aria-hidden="true" />
-            <span>Peringkat #{item.rank}</span>
+      {/* Header Kartu: Peringkat + Kategori + Rating */}
+      <div className="nb-rec-card-top">
+        <div className="nb-cluster" style={{ gap: '8px' }}>
+          <span className={rankBadgeClass}>
+            <Award size={15} strokeWidth={2.5} aria-hidden="true" />
+            <span>
+              {isRank1 ? 'Pilihan #1 Terbaik' : `Peringkat #${item.rank}`}
+            </span>
           </span>
 
           {item.category && (
-            <span
-              style={{
-                padding: '2px 8px',
-                backgroundColor: 'var(--nb-paper)',
-                border: '1.5px solid var(--nb-black)',
-                fontFamily: 'var(--nb-font-heading)',
-                fontSize: '0.6875rem',
-                fontWeight: 700,
-                textTransform: 'uppercase',
-              }}
-            >
-              {item.category.name}
-            </span>
+            <span className="nb-rec-category-pill">{item.category.name}</span>
           )}
         </div>
 
-        {/* Final Score (3 Decimals) */}
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px',
-            padding: '4px 10px',
-            backgroundColor: 'var(--nb-lavender)',
-            border: '2px solid var(--nb-black)',
-            boxShadow: '2px 2px 0 var(--nb-black)',
-          }}
-        >
-          <span
-            style={{
-              fontFamily: 'var(--nb-font-heading)',
-              fontSize: '0.6875rem',
-              fontWeight: 800,
-              textTransform: 'uppercase',
-            }}
-          >
-            Skor Akhir:
-          </span>
-          <span
-            style={{
-              fontFamily: 'var(--nb-font-mono)',
-              fontSize: '1rem',
-              fontWeight: 900,
-              color: 'var(--nb-black)',
-            }}
-          >
-            {item.displayScore}
-          </span>
+        <div className="nb-cluster" style={{ gap: '6px' }}>
+          {typeof ratingAvg === 'number' && ratingAvg > 0 && (
+            <span className="nb-rec-metric-pill nb-rec-metric-pill--rating">
+              <Star size={13} strokeWidth={2.5} aria-hidden="true" />
+              <span>{ratingAvg.toFixed(1)} / 5.0</span>
+            </span>
+          )}
+          {typeof salesCount === 'number' && salesCount > 0 && (
+            <span className="nb-rec-metric-pill">
+              <TrendingUp size={13} strokeWidth={2.5} aria-hidden="true" />
+              <span>{salesCount} Terjual</span>
+            </span>
+          )}
         </div>
       </div>
 
-      {/* Main Info: Book Details */}
-      <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-start' }}>
-        {/* Cover Thumbnail / Placeholder */}
-        <div
-          style={{
-            width: '64px',
-            height: '88px',
-            backgroundColor: 'var(--nb-yellow)',
-            border: '2px solid var(--nb-black)',
-            boxShadow: '2px 2px 0 var(--nb-black)',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '4px',
-            flexShrink: 0,
-            textAlign: 'center',
-          }}
-          aria-hidden="true"
+      {/* Isi Utama: Sampul Nyata + Info Buku + Keunggulan */}
+      <div className="nb-rec-card-main">
+        <Link
+          to={ROUTES.BOOK_DETAIL(item.ebookId)}
+          className="nb-rec-cover"
+          aria-label={`Lihat detail ${item.title}`}
         >
-          <BookOpen size={22} color="var(--nb-black)" />
-          <span
-            style={{
-              fontFamily: 'var(--nb-font-mono)',
-              fontSize: '9px',
-              fontWeight: 900,
-              marginTop: '4px',
-            }}
-          >
-            E-BOOK
-          </span>
-        </div>
+          {hasCoverImage ? (
+            <img
+              src={item.coverUrl ?? ''}
+              alt={`Sampul ${item.title}`}
+              onError={() => setImgError(true)}
+              style={{
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                display: 'block',
+              }}
+            />
+          ) : (
+            <BookCoverArtwork
+              title={item.title}
+              author={item.author}
+              accent={coverAccent}
+            />
+          )}
+        </Link>
 
-        {/* Title, Author, Price */}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <h2
-            style={{
-              fontFamily: 'var(--nb-font-heading)',
-              fontSize: '1.0625rem',
-              fontWeight: 800,
-              lineHeight: 1.3,
-              margin: '0 0 4px 0',
-              color: 'var(--nb-black)',
-            }}
-          >
-            {item.title}
+        <div className="nb-rec-info">
+          <h2 className="nb-rec-title">
+            <Link
+              to={ROUTES.BOOK_DETAIL(item.ebookId)}
+              style={{ color: 'inherit', textDecoration: 'none' }}
+            >
+              {item.title}
+            </Link>
           </h2>
 
-          <div
-            style={{
-              fontFamily: 'var(--nb-font-body)',
-              fontSize: '0.8125rem',
-              color: 'var(--nb-text-muted)',
-              marginBottom: '6px',
-            }}
-          >
-            Penulis: <strong>{item.author}</strong>
-          </div>
+          <p className="nb-body-sm" style={{ color: 'var(--nb-text-muted)', margin: '0 0 8px 0' }}>
+            Penulis: <strong style={{ color: 'var(--nb-black)' }}>{item.author}</strong>
+          </p>
 
-          <div
-            style={{
-              fontFamily: 'var(--nb-font-mono)',
-              fontSize: '0.9375rem',
-              fontWeight: 800,
-              color: 'var(--nb-black)',
-            }}
-          >
-            {formatCurrency(parsedPrice)}
+          {/* Tag Keunggulan Bahasa Pembeli */}
+          {strengths.length > 0 && (
+            <div className="nb-rec-strengths">
+              {strengths.map((label) => (
+                <span key={label} className="nb-rec-strength-chip">
+                  <Check size={12} strokeWidth={3} aria-hidden="true" />
+                  <span>{label}</span>
+                </span>
+              ))}
+            </div>
+          )}
+
+          {/* Harga */}
+          <div style={{ marginTop: '10px', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <span className="nb-rec-price-stamp">
+              {formatCurrency(parsedPrice)}
+            </span>
+            <button
+              type="button"
+              onClick={() => onOpenDetails(item)}
+              className="nb-rec-why-btn"
+            >
+              <Info size={14} strokeWidth={2.5} aria-hidden="true" />
+              <span>Kenapa direkomendasikan?</span>
+            </button>
           </div>
         </div>
       </div>
 
-      {/* Segmented ScoreBar for Criteria Contributions */}
-      <SawScoreBar score={item.sawScore} steps={item.calculationSteps} />
-
-      {/* Action Buttons */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '10px',
-          borderTop: '2px solid var(--nb-black)',
-          paddingTop: '12px',
-          marginTop: '4px',
-        }}
-      >
+      {/* Baris Tombol Aksi */}
+      <div className="nb-rec-card-actions">
         <button
           type="button"
-          onClick={() => onOpenDetails(item)}
-          style={{
-            height: '36px',
-            padding: '0 14px',
-            backgroundColor: 'var(--nb-white)',
-            border: '2px solid var(--nb-black)',
-            boxShadow: '2px 2px 0 var(--nb-black)',
-            fontFamily: 'var(--nb-font-heading)',
-            fontSize: '0.75rem',
-            fontWeight: 800,
-            cursor: 'pointer',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px',
-          }}
+          onClick={handleBuyClick}
+          className="nb-pressable nb-rec-btn-buy"
         >
-          <Calculator size={15} aria-hidden="true" />
-          <span>Lihat Cara Skor Dihitung</span>
+          <ShoppingBag size={16} strokeWidth={2.5} aria-hidden="true" />
+          <span>Beli Sekarang</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleCartClick}
+          className={`nb-pressable nb-rec-btn-cart ${alreadyInCart ? 'is-in-cart' : ''}`.trim()}
+        >
+          {alreadyInCart ? (
+            <>
+              <Check size={16} strokeWidth={2.5} aria-hidden="true" />
+              <span>Di Troli</span>
+            </>
+          ) : (
+            <>
+              <ShoppingCart size={16} strokeWidth={2.5} aria-hidden="true" />
+              <span>+ Troli</span>
+            </>
+          )}
         </button>
 
         <Link
           to={ROUTES.BOOK_DETAIL(item.ebookId)}
-          style={{
-            height: '36px',
-            padding: '0 16px',
-            backgroundColor: 'var(--nb-yellow)',
-            border: '2px solid var(--nb-black)',
-            boxShadow: '2px 2px 0 var(--nb-black)',
-            fontFamily: 'var(--nb-font-heading)',
-            fontSize: '0.75rem',
-            fontWeight: 800,
-            textDecoration: 'none',
-            color: 'var(--nb-black)',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px',
-          }}
+          className="nb-pressable nb-rec-btn-detail"
         >
-          <BookOpen size={15} aria-hidden="true" />
-          <span>Buka di Katalog</span>
+          <BookOpen size={15} strokeWidth={2.25} aria-hidden="true" />
+          <span>Detail</span>
         </Link>
       </div>
     </article>

@@ -19,6 +19,7 @@ import {
   AuthContext,
   type AuthContextValue,
 } from '../../features/auth/hooks/useAuth';
+import { CartProvider } from '../../features/cart/context/CartProvider';
 
 export function AppProviders({ children }: { children: ReactNode }) {
   const [customer, setCustomer] = useState<CustomerProfile | null>(() =>
@@ -79,5 +80,9 @@ export function AppProviders({ children }: { children: ReactNode }) {
     [customer, apiHealth, login, register, logout, loginWithDemoAccount],
   );
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      <CartProvider>{children}</CartProvider>
+    </AuthContext.Provider>
+  );
 }

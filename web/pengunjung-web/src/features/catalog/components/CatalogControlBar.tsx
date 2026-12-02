@@ -111,24 +111,18 @@ export function CatalogControlBar({
         </div>
 
         {/* Sort & View Mode Switcher */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            flexWrap: 'wrap',
-          }}
-        >
+        <div className="nb-control-bar-tools">
           {/* Sort Selector */}
-          <div style={{ position: 'relative' }}>
+          <div style={{ position: 'relative', flex: '1 1 180px', minWidth: 0 }}>
             <select
               id="sort-select"
               value={filters.sortBy}
               onChange={(e) => onSortChange(e.target.value as CatalogSortOption)}
               aria-label="Urutkan katalog"
               style={{
-                height: '40px',
-                paddingInline: '12px',
+                width: '100%',
+                minHeight: '44px',
+                paddingInline: '10px',
                 backgroundColor: 'var(--nb-paper)',
                 border: '2px solid var(--nb-black)',
                 boxShadow: '3px 3px 0 0 var(--nb-black)',
@@ -141,7 +135,7 @@ export function CatalogControlBar({
               }}
             >
               <option value="saw_desc">Urutkan: Rekomendasi Terbaik</option>
-              <option value="newest">Terbaru & Rilis Terkini</option>
+              <option value="newest">Terbaru &amp; Rilis Terkini</option>
               <option value="price_asc">Harga: Terendah ke Tertinggi</option>
               <option value="price_desc">Harga: Tertinggi ke Terendah</option>
               <option value="rating_desc">Rating Pembaca Tertinggi</option>
@@ -153,6 +147,7 @@ export function CatalogControlBar({
           <div
             style={{
               display: 'flex',
+              flexShrink: 0,
               border: '2px solid var(--nb-black)',
               boxShadow: '3px 3px 0 0 var(--nb-black)',
               backgroundColor: '#f5f4ec',
@@ -166,8 +161,8 @@ export function CatalogControlBar({
               aria-label="Tampilan Grid"
               aria-pressed={viewMode === 'grid'}
               style={{
-                width: '40px',
-                height: '40px',
+                width: '44px',
+                height: '44px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -189,8 +184,8 @@ export function CatalogControlBar({
               aria-label="Tampilan List"
               aria-pressed={viewMode === 'list'}
               style={{
-                width: '40px',
-                height: '40px',
+                width: '44px',
+                height: '44px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',

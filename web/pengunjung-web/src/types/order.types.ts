@@ -12,9 +12,22 @@ export interface QrisPayload {
   qrId?: string;
   referenceId?: string;
   qrString?: string;
+  amount?: number;
+  currency?: string;
   status?: string;
   channelCode?: string;
   expiresAt?: string | null;
+}
+
+export interface OrderItemSnapshot {
+  ebookId: string;
+  title: string;
+  author: string;
+  categoryName: string;
+  unitPrice: number;
+  coverAccent: 'yellow' | 'blue' | 'orange' | 'green' | 'pink';
+  coverCode: string;
+  coverImage?: string;
 }
 
 export interface Order {
@@ -27,6 +40,7 @@ export interface Order {
   bookCategory: string;
   bookCoverAccent: 'yellow' | 'blue' | 'orange' | 'green' | 'pink';
   bookCoverCode: string;
+  items: OrderItemSnapshot[];
   orderDate: string;
   expiresAt: string;
   totalAmount: number;

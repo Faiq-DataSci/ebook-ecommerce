@@ -58,13 +58,13 @@ export function NavbarGuideModal({
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
           <SimulationBadge />
           <Badge tone="yellow">Model Bisnis: Single-Store B2C</Badge>
-          <Badge tone="lavender">SPK: Metode SAW (Backend)</Badge>
+          <Badge tone="lavender">Rekomendasi E-Book Pilihan</Badge>
         </div>
 
         <p className="nb-body">
-          Panduan resmi alur penelusuran katalog, pemesanan e-book individual,
-          verifikasi pembayaran, hingga aktivasi hak baca berkas PDF di{' '}
-          <strong>Pustaka Saya</strong>.
+          Panduan resmi alur penelusuran katalog, penambahan ke keranjang
+          belanja, checkout pesanan QRIS, verifikasi pembayaran, hingga aktivasi
+          hak baca berkas PDF di <strong>Pustaka Saya</strong>.
         </p>
 
         <div
@@ -101,11 +101,11 @@ export function NavbarGuideModal({
               1
             </span>
             <div>
-              <p className="nb-label">1. Telusuri Katalog &amp; Rekomendasi SAW</p>
+              <p className="nb-label">1. Telusuri Katalog &amp; Rekomendasi E-Book</p>
               <p className="nb-body-sm" style={{ color: 'var(--nb-text-muted)' }}>
                 Pengunjung dapat menjelajahi seluruh koleksi e-book secara bebas,
-                menyaring menurut kategori literatur, dan melihat peringkat rekomendasi
-                Metode Simple Additive Weighting (SAW).
+                menyaring menurut kategori literatur, dan melihat daftar rekomendasi
+                e-book terbaik pilihan sistem.
               </p>
             </div>
           </div>
@@ -137,10 +137,11 @@ export function NavbarGuideModal({
               2
             </span>
             <div>
-              <p className="nb-label">2. Masuk Akun &amp; Pesan E-Book Individual</p>
+              <p className="nb-label">2. Tambah ke Keranjang &amp; Checkout QRIS</p>
               <p className="nb-body-sm" style={{ color: 'var(--nb-text-muted)' }}>
-                Masuk atau daftar akun pelanggan untuk membuat pesanan. Setiap transaksi
-                dicatat beserta status pembayaran (Menunggu Pembayaran, Diproses, atau Lunas).
+                Tambahkan satu atau beberapa e-book ke Keranjang Belanja, lalu
+                masuk akun pelanggan untuk meninjau pesanan dan menyelesaikan
+                pembayaran melalui QRIS Dinamis.
               </p>
             </div>
           </div>

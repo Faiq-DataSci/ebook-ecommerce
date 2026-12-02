@@ -1,16 +1,78 @@
-import { Calculator, Info, X } from 'lucide-react';
+import { useEffect } from 'react';
+import { Award, CheckCircle2, X } from 'lucide-react';
 import { formatCurrency } from '../../../utils/formatCurrency';
-import type { SawRecommendationItem } from '../types/recommendation.types';
+import type {
+  SawCalculationStep,
+  SawRecommendationItem,
+} from '../types/recommendation.types';
 
 interface SawCalculationDetailModalProps {
   item: SawRecommendationItem | null;
   onClose: () => void;
 }
 
+const BAR_TONES = [
+  'var(--nb-yellow)',
+  'var(--nb-green)',
+  'var(--nb-blue)',
+  'var(--nb-lavender)',
+  'var(--nb-orange)',
+];
+
+function formatFactorLabel(step: SawCalculationStep): {
+  title: string;
+  valueText: string;
+  hint: string;
+} {
+  const key = `${step.field} ${step.criterionName}`.toLowerCase();
+  if (key.includes('price') || key.includes('harga')) {
+    return {
+      title: 'Kesesuaian Harga',
+      valueText: formatCurrency(step.rawValue),
+      hint: 'Semakin terjangkau dibanding e-book sejenis, nilainya makin tinggi.',
+    };
+  }
+  if (key.includes('rating') || key.includes('ulasan')) {
+    return {
+      title: 'Rating Pembaca',
+      valueText: `${Number(step.rawValue).toFixed(1)} / 5.0`,
+      hint: 'Berdasarkan penilaian rata-rata pembaca di BUKU KITA.',
+    };
+  }
+  if (key.includes('sales') || key.includes('jual') || key.includes('populer')) {
+    return {
+      title: 'Popularitas Pembeli',
+      valueText: `${step.rawValue} terjual`,
+      hint: 'Tingginya minat pembaca yang telah membeli judul ini.',
+    };
+  }
+  if (key.includes('page') || key.includes('halaman')) {
+    return {
+      title: 'Kelengkapan Materi',
+      valueText: `${step.rawValue} halaman`,
+      hint: 'Cakupan kedalaman pembahasan pada berkas e-book.',
+    };
+  }
+  return {
+    title: step.criterionName || 'Faktor Penilaian',
+    valueText: String(step.rawValue),
+    hint: 'Salah satu aspek penilaian kualitas e-book di toko ini.',
+  };
+}
+
 export function SawCalculationDetailModal({
   item,
   onClose,
 }: SawCalculationDetailModalProps) {
+  useEffect(() => {
+    if (!item) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [item, onClose]);
+
   if (!item) return null;
 
   return (
@@ -23,20 +85,20 @@ export function SawCalculationDetailModal({
         alignItems: 'center',
         justifyContent: 'center',
         zIndex: 1000,
-        padding: '16px',
+        padding: '14px',
       }}
       role="dialog"
       aria-modal="true"
-      aria-labelledby="saw-modal-title"
+      aria-labelledby="rec-why-modal-title"
       onClick={onClose}
     >
       <div
         style={{
           backgroundColor: 'var(--nb-white)',
-          border: '4px solid var(--nb-black)',
-          boxShadow: '10px 10px 0 var(--nb-black)',
+          border: '3px solid var(--nb-black)',
+          boxShadow: '8px 8px 0 var(--nb-black)',
           width: '100%',
-          maxWidth: '720px',
+          maxWidth: '580px',
           maxHeight: '90vh',
           display: 'flex',
           flexDirection: 'column',
@@ -47,8 +109,8 @@ export function SawCalculationDetailModal({
         {/* Modal Header */}
         <div
           style={{
-            padding: '16px 20px',
-            backgroundColor: 'var(--nb-lavender)',
+            padding: '14px 18px',
+            backgroundColor: 'var(--nb-yellow)',
             borderBottom: '3px solid var(--nb-black)',
             display: 'flex',
             alignItems: 'center',
@@ -56,56 +118,52 @@ export function SawCalculationDetailModal({
             gap: '12px',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Calculator size={20} aria-hidden="true" />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+            <Award size={20} strokeWidth={2.5} aria-hidden="true" />
             <h2
-              id="saw-modal-title"
-              style={{
-                fontFamily: 'var(--nb-font-heading)',
-                fontSize: '1.125rem',
-                fontWeight: 900,
-                margin: 0,
-              }}
+              id="rec-why-modal-title"
+              className="nb-h3"
+              style={{ margin: 0, fontSize: '1.0625rem' }}
             >
-              Transparansi Perhitungan SAW
+              Kenapa E-Book Ini Direkomendasikan?
             </h2>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup Dialog"
+            aria-label="Tutup dialog penjelasan rekomendasi"
             style={{
-              width: '32px',
-              height: '32px',
+              width: '44px',
+              height: '44px',
               backgroundColor: 'var(--nb-white)',
               border: '2px solid var(--nb-black)',
               boxShadow: '2px 2px 0 var(--nb-black)',
-              display: 'flex',
+              display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
               cursor: 'pointer',
-              fontWeight: 800,
+              flexShrink: 0,
             }}
           >
-            <X size={18} aria-hidden="true" />
+            <X size={18} strokeWidth={2.5} aria-hidden="true" />
           </button>
         </div>
 
         {/* Modal Body */}
         <div
           style={{
-            padding: '20px 22px',
+            padding: '16px 18px',
             overflowY: 'auto',
             display: 'flex',
             flexDirection: 'column',
-            gap: '16px',
+            gap: '14px',
           }}
         >
-          {/* Target Ebook Quick Info */}
+          {/* Ringkasan Buku */}
           <div
             style={{
-              padding: '12px 16px',
+              padding: '12px 14px',
               backgroundColor: 'var(--nb-paper)',
               border: '2px solid var(--nb-black)',
               boxShadow: '2px 2px 0 var(--nb-black)',
@@ -116,194 +174,116 @@ export function SawCalculationDetailModal({
               gap: '10px',
             }}
           >
-            <div>
-              <div
-                style={{
-                  fontFamily: 'var(--nb-font-heading)',
-                  fontSize: '1rem',
-                  fontWeight: 900,
-                }}
-              >
+            <div style={{ minWidth: 0 }}>
+              <p className="nb-label" style={{ fontSize: '0.9375rem', margin: 0 }}>
                 {item.title}
-              </div>
-              <div
-                style={{
-                  fontFamily: 'var(--nb-font-body)',
-                  fontSize: '0.8125rem',
-                  color: 'var(--nb-text-muted)',
-                }}
-              >
+              </p>
+              <p className="nb-body-sm" style={{ color: 'var(--nb-text-muted)', marginTop: '2px' }}>
                 Penulis: {item.author}
-              </div>
+              </p>
             </div>
 
-            <div
+            <span
+              className="nb-mono"
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
+                padding: '4px 10px',
+                backgroundColor: 'var(--nb-black)',
+                color: 'var(--nb-yellow)',
+                fontSize: '0.75rem',
+                fontWeight: 800,
               }}
             >
-              <span
-                style={{
-                  padding: '4px 10px',
-                  backgroundColor: 'var(--nb-yellow)',
-                  border: '2px solid var(--nb-black)',
-                  fontFamily: 'var(--nb-font-heading)',
-                  fontSize: '0.8125rem',
-                  fontWeight: 800,
-                }}
-              >
-                Rank #{item.rank}
-              </span>
-              <span
-                style={{
-                  padding: '4px 10px',
-                  backgroundColor: 'var(--nb-black)',
-                  color: 'var(--nb-white)',
-                  border: '2px solid var(--nb-black)',
-                  fontFamily: 'var(--nb-font-mono)',
-                  fontSize: '0.875rem',
-                  fontWeight: 800,
-                }}
-              >
-                Skor: {item.displayScore}
-              </span>
-            </div>
+              Peringkat #{item.rank}
+            </span>
           </div>
 
-          {/* Table Breakdown Steps (design.md §11.2) */}
-          <div style={{ overflowX: 'auto' }}>
-            <table
-              style={{
-                width: '100%',
-                borderCollapse: 'collapse',
-                textAlign: 'left',
-                fontSize: '0.8125rem',
-              }}
-            >
-              <thead>
-                <tr style={{ backgroundColor: 'var(--nb-yellow)' }}>
-                  <th style={{ padding: '8px 10px', border: '2px solid var(--nb-black)' }}>
-                    Kriteria
-                  </th>
-                  <th style={{ padding: '8px 10px', border: '2px solid var(--nb-black)' }}>
-                    Jenis
-                  </th>
-                  <th style={{ padding: '8px 10px', border: '2px solid var(--nb-black)', textAlign: 'right' }}>
-                    Bobot (w)
-                  </th>
-                  <th style={{ padding: '8px 10px', border: '2px solid var(--nb-black)', textAlign: 'right' }}>
-                    Nilai Asli (x)
-                  </th>
-                  <th style={{ padding: '8px 10px', border: '2px solid var(--nb-black)', textAlign: 'right' }}>
-                    Normalisasi (r)
-                  </th>
-                  <th style={{ padding: '8px 10px', border: '2px solid var(--nb-black)', textAlign: 'right' }}>
-                    Kontribusi (w × r)
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {item.calculationSteps.map((step) => {
-                  const displayRaw =
-                    step.field === 'price' || step.criterionId === 'C1'
-                      ? formatCurrency(step.rawValue)
-                      : step.field === 'pageCount'
-                        ? `${step.rawValue} hal.`
-                        : String(step.rawValue);
+          {/* Faktor Penilaian dalam Bahasa Sederhana */}
+          <div className="nb-stack-3">
+            {item.calculationSteps.map((step, idx) => {
+              const info = formatFactorLabel(step);
+              const pct = Math.max(8, Math.min(100, Math.round(step.normalizedValue * 100)));
+              const barColor = BAR_TONES[idx % BAR_TONES.length];
 
-                  return (
-                    <tr key={step.criterionId} style={{ backgroundColor: 'var(--nb-white)' }}>
-                      <td style={{ padding: '8px 10px', border: '2px solid var(--nb-black)', fontWeight: 700 }}>
-                        {step.criterionId}: {step.criterionName}
-                      </td>
-                      <td style={{ padding: '8px 10px', border: '2px solid var(--nb-black)' }}>
-                        <span
-                          style={{
-                            padding: '1px 6px',
-                            backgroundColor: step.type === 'BENEFIT' ? 'var(--nb-green)' : 'var(--nb-pink)',
-                            color: step.type === 'BENEFIT' ? 'var(--nb-black)' : 'var(--nb-white)',
-                            border: '1px solid var(--nb-black)',
-                            fontSize: '0.6875rem',
-                            fontWeight: 800,
-                          }}
-                        >
-                          {step.type}
-                        </span>
-                      </td>
-                      <td style={{ padding: '8px 10px', border: '2px solid var(--nb-black)', textAlign: 'right', fontFamily: 'var(--nb-font-mono)' }}>
-                        {step.weight.toFixed(2)}
-                      </td>
-                      <td style={{ padding: '8px 10px', border: '2px solid var(--nb-black)', textAlign: 'right', fontFamily: 'var(--nb-font-mono)' }}>
-                        {displayRaw}
-                      </td>
-                      <td style={{ padding: '8px 10px', border: '2px solid var(--nb-black)', textAlign: 'right', fontFamily: 'var(--nb-font-mono)', fontWeight: 700 }}>
-                        {step.normalizedValue.toFixed(4)}
-                      </td>
-                      <td style={{ padding: '8px 10px', border: '2px solid var(--nb-black)', textAlign: 'right', fontFamily: 'var(--nb-font-mono)', fontWeight: 800 }}>
-                        {step.weightedContribution.toFixed(4)}
-                      </td>
-                    </tr>
-                  );
-                })}
-                {/* Total Row */}
-                <tr style={{ backgroundColor: 'var(--nb-paper)', fontWeight: 900 }}>
-                  <td colSpan={5} style={{ padding: '10px', border: '2px solid var(--nb-black)', textAlign: 'right', textTransform: 'uppercase' }}>
-                    Total Nilai Preferensi (Skor Akhir V):
-                  </td>
-                  <td style={{ padding: '10px', border: '2px solid var(--nb-black)', textAlign: 'right', fontFamily: 'var(--nb-font-mono)', fontSize: '0.9375rem', backgroundColor: 'var(--nb-lavender)' }}>
-                    {item.displayScore}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+              return (
+                <div
+                  key={step.criterionId}
+                  style={{
+                    padding: '10px 12px',
+                    backgroundColor: 'var(--nb-white)',
+                    border: '2px solid var(--nb-black)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '6px',
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '8px',
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <span className="nb-label" style={{ fontSize: '0.84rem' }}>
+                      {info.title}
+                    </span>
+                    <span className="nb-mono" style={{ fontSize: '0.8125rem', fontWeight: 800 }}>
+                      {info.valueText}
+                    </span>
+                  </div>
+
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      height: '12px',
+                      width: '100%',
+                      backgroundColor: 'var(--nb-paper)',
+                      border: '1.5px solid var(--nb-black)',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: `${pct}%`,
+                        height: '100%',
+                        backgroundColor: barColor,
+                        borderRight: pct < 100 ? '1.5px solid var(--nb-black)' : 'none',
+                      }}
+                    />
+                  </div>
+
+                  <p className="nb-body-sm" style={{ fontSize: '0.75rem', color: 'var(--nb-text-muted)', margin: 0 }}>
+                    {info.hint}
+                  </p>
+                </div>
+              );
+            })}
           </div>
 
-          {/* Explanation in plain terms */}
           <div
             style={{
-              padding: '12px 14px',
+              padding: '10px 12px',
               backgroundColor: 'var(--nb-paper)',
               border: '2px solid var(--nb-black)',
-              fontSize: '0.75rem',
-              lineHeight: 1.5,
               display: 'flex',
-              flexDirection: 'column',
-              gap: '6px',
+              alignItems: 'flex-start',
+              gap: '8px',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 800 }}>
-              <Info size={16} aria-hidden="true" />
-              <span>Prinsip Rumus SAW (Simple Additive Weighting):</span>
-            </div>
-            <div>
-              • <strong>Kriteria Benefit:</strong> Semakin tinggi nilainya semakin baik (rumus: <code>r_ij = x_ij / max(x)</code>).
-            </div>
-            <div>
-              • <strong>Kriteria Cost:</strong> Semakin rendah harganya semakin terjangkau (rumus: <code>r_ij = min(x) / x_ij</code>).
-            </div>
-            <div>
-              • <strong>Skor Akhir (V):</strong> Penjumlahan seluruh perkalian bobot kriteria dengan nilai normalisasinya (<code>Σ w_j × r_ij</code>).
-            </div>
+            <CheckCircle2 size={16} strokeWidth={2.5} aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }} />
+            <p className="nb-body-sm" style={{ fontSize: '0.75rem', color: 'var(--nb-text-muted)', margin: 0 }}>
+              Peringkat rekomendasi disusun secara objektif oleh sistem toko
+              berdasarkan data terbaru agar Anda lebih mudah memilih e-book
+              terbaik sesuai kebutuhan belajar.
+            </p>
           </div>
-
-          <p
-            style={{
-              margin: 0,
-              fontSize: '0.6875rem',
-              color: 'var(--nb-text-muted)',
-              fontStyle: 'italic',
-            }}
-          >
-            * Catatan Transparansi: Rekomendasi adalah hasil model objektif dari kriteria dan bobot yang ditetapkan oleh Admin toko, bukan jaminan bahwa e-book ini cocok untuk seluruh kebutuhan pembaca.
-          </p>
         </div>
 
         {/* Modal Footer */}
         <div
           style={{
-            padding: '14px 20px',
+            padding: '12px 18px',
             backgroundColor: 'var(--nb-paper)',
             borderTop: '2px solid var(--nb-black)',
             display: 'flex',
@@ -313,19 +293,20 @@ export function SawCalculationDetailModal({
           <button
             type="button"
             onClick={onClose}
+            className="nb-pressable"
             style={{
-              height: '38px',
+              minHeight: '44px',
               padding: '0 20px',
               backgroundColor: 'var(--nb-yellow)',
               border: '2px solid var(--nb-black)',
-              boxShadow: '2px 2px 0 var(--nb-black)',
+              boxShadow: '3px 3px 0 var(--nb-black)',
               fontFamily: 'var(--nb-font-heading)',
-              fontSize: '0.8125rem',
+              fontSize: '0.84rem',
               fontWeight: 800,
               cursor: 'pointer',
             }}
           >
-            Tutup Rincian
+            Mengerti &amp; Tutup
           </button>
         </div>
       </div>

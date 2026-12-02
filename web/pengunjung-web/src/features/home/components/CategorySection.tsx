@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion, type Variants } from 'motion/react';
-import { Layers, Sparkles } from 'lucide-react';
+import { BookOpen, CheckCircle2, Layers } from 'lucide-react';
 import type { Category } from '../../../types/book.types';
 import { ROUTES } from '../../../constants/routes';
 import { CategoryCard } from '../../../components/shared/CategoryCard';
@@ -37,6 +37,7 @@ const itemVariants: Variants = {
 export function CategorySection({ categories }: CategorySectionProps) {
   const reduceMotion = useReducedMotion();
   const totalBooks = categories.reduce((sum, c) => sum + (c.bookCount || 0), 0);
+  const isSimulation = categories.some((c) => c.isSimulation);
 
   return (
     <section
@@ -57,7 +58,7 @@ export function CategorySection({ categories }: CategorySectionProps) {
             alignItems: 'flex-end',
             justifyContent: 'space-between',
             gap: 'var(--nb-space-4)',
-            marginBottom: 'clamp(1.75rem, 3.5vw, 2.75rem)',
+            marginBottom: 'clamp(1.5rem, 3vw, 2.5rem)',
           }}
         >
           <div>
@@ -67,30 +68,31 @@ export function CategorySection({ categories }: CategorySectionProps) {
                 gap: '8px',
                 flexWrap: 'wrap',
                 alignItems: 'center',
-                marginBottom: '12px',
+                marginBottom: '10px',
               }}
             >
-              <SimulationBadge />
+              {isSimulation ? (
+                <SimulationBadge />
+              ) : (
+                <Badge
+                  tone="green"
+                  icon={<CheckCircle2 size={14} strokeWidth={2.5} aria-hidden="true" />}
+                >
+                  Kategori Katalog Resmi
+                </Badge>
+              )}
 
               <Badge
                 tone="yellow"
                 icon={<Layers size={14} strokeWidth={2.5} aria-hidden="true" />}
               >
-                Taksonomi Literatur
-              </Badge>
-
-              <Badge
-                tone="white"
-                icon={<Sparkles size={13} strokeWidth={2.25} aria-hidden="true" />}
-              >
-                <span className="nb-mono" style={{ fontSize: '0.75rem', fontWeight: 800 }}>
-                  {categories.length} BIDANG KEILMUAN
-                </span>
+                {categories.length} Kategori Aktif
               </Badge>
             </div>
             <h2 className="nb-h1">Kategori &amp; Bidang E-Book</h2>
             <p className="nb-body" style={{ color: 'var(--nb-text-muted)', marginTop: '4px' }}>
-              Pilih bidang bahasan untuk menyaring daftar e-book di katalog digital resmi dengan kriteria kurasi terverifikasi.
+              Pilih bidang bahasan yang dikelola resmi oleh pengelola toko untuk
+              menyaring daftar e-book di katalog digital.
             </p>
           </div>
 
@@ -117,30 +119,49 @@ export function CategorySection({ categories }: CategorySectionProps) {
           </Link>
         </motion.div>
 
-        {/* Grid Kartu Kategori dengan Stagger Reveal */}
-        <motion.div
-          className="nb-grid-cards"
-          initial={reduceMotion ? false : 'hidden'}
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.12 }}
-          variants={containerVariants}
-        >
-          {categories.map((category, idx) => (
-            <motion.div key={category.id} variants={itemVariants}>
-              <CategoryCard category={category} index={idx} />
-            </motion.div>
-          ))}
-        </motion.div>
+        {/* Grid Kartu Kategori (tersinkronisasi langsung dengan kategori aktif dari Admin) */}
+        {categories.length === 0 ? (
+          <div
+            style={{
+              padding: '24px',
+              backgroundColor: 'var(--nb-white)',
+              border: 'var(--nb-border)',
+              boxShadow: 'var(--nb-shadow-sm)',
+              textAlign: 'center',
+            }}
+          >
+            <p className="nb-label" style={{ marginBottom: '4px' }}>
+              Belum Ada Kategori E-Book Aktif
+            </p>
+            <p className="nb-body-sm" style={{ color: 'var(--nb-text-muted)' }}>
+              Kategori baru yang diaktifkan oleh admin akan tampil otomatis di bagian ini.
+            </p>
+          </div>
+        ) : (
+          <motion.div
+            className="nb-category-grid"
+            initial={reduceMotion ? false : 'hidden'}
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.1 }}
+            variants={containerVariants}
+          >
+            {categories.map((category, idx) => (
+              <motion.div key={category.id} variants={itemVariants}>
+                <CategoryCard category={category} index={idx} />
+              </motion.div>
+            ))}
+          </motion.div>
+        )}
 
-        {/* Banner Ringkasan Neubrutalis Kurasi */}
+        {/* Banner Ringkasan Katalog */}
         <motion.div
           initial={reduceMotion ? false : { opacity: 0, y: 14 }}
           whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.3 }}
           transition={{ duration: 0.3, delay: 0.15 }}
           style={{
-            marginTop: 'clamp(2rem, 3.5vw, 3rem)',
-            padding: '16px 20px',
+            marginTop: 'clamp(1.75rem, 3vw, 2.75rem)',
+            padding: '14px 18px',
             backgroundColor: 'var(--nb-white)',
             border: 'var(--nb-border)',
             boxShadow: 'var(--nb-shadow)',
@@ -154,12 +175,12 @@ export function CategorySection({ categories }: CategorySectionProps) {
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
             <Badge
               tone="yellow"
-              icon={<Sparkles size={14} strokeWidth={2.25} aria-hidden="true" />}
+              icon={<BookOpen size={14} strokeWidth={2.25} aria-hidden="true" />}
             >
-              Metrik Katalog
+              Ringkasan Kategori
             </Badge>
             <span className="nb-body-sm" style={{ fontWeight: 600 }}>
-              {categories.length} Bidang Keilmuan • {totalBooks.toLocaleString('id-ID')} Total Judul Terkurasi • Format Resmi PDF Digital
+              {categories.length} Kategori Aktif • {totalBooks.toLocaleString('id-ID')} Total Judul E-Book • Format Resmi PDF Digital
             </span>
           </div>
 
@@ -174,6 +195,7 @@ export function CategorySection({ categories }: CategorySectionProps) {
               textDecoration: 'underline',
               textUnderlineOffset: '3px',
               fontWeight: 700,
+              minHeight: '44px',
             }}
           >
             Saring Menurut Kategori di Katalog
@@ -183,4 +205,3 @@ export function CategorySection({ categories }: CategorySectionProps) {
     </section>
   );
 }
-

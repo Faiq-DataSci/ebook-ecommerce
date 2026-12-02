@@ -2,9 +2,11 @@ import { Link } from 'react-router-dom';
 import { Eye } from 'lucide-react';
 import type { Order } from '../../../types/order.types';
 import { ROUTES } from '../../../constants/routes';
+import { getOrderItems } from '../../../services/order.service';
 import { formatCurrency } from '../../../utils/formatCurrency';
 import { formatDate } from '../../../utils/formatDate';
 import {
+  Badge,
   OrderStatusBadge,
   PaymentStatusBadge,
   SimulationBadge,
@@ -51,7 +53,11 @@ export function OrderTable({ orders }: OrderTableProps) {
             <span className="nb-label">
               Daftar Riwayat Pesanan & Status Verifikasi Pembayaran Pelanggan
             </span>
-            <SimulationBadge />
+            {orders.some((item) => item.isSimulation) ? (
+              <SimulationBadge />
+            ) : (
+              <Badge tone="green">Data Live Backend</Badge>
+            )}
           </div>
         </caption>
 
@@ -115,7 +121,11 @@ export function OrderTable({ orders }: OrderTableProps) {
         </thead>
 
         <tbody>
-          {orders.map((order, index) => (
+          {orders.map((order, index) => {
+            const orderItems = getOrderItems(order);
+            const extraCount = orderItems.length - 1;
+
+            return (
             <tr
               key={order.id}
               style={{
@@ -132,9 +142,12 @@ export function OrderTable({ orders }: OrderTableProps) {
               </td>
 
               <td style={{ padding: '14px 16px' }}>
-                <p className="nb-label" style={{ marginBottom: '2px' }}>
-                  {order.bookTitle}
-                </p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px', marginBottom: '2px' }}>
+                  <p className="nb-label">{order.bookTitle}</p>
+                  {extraCount > 0 && (
+                    <Badge tone="blue">+{extraCount} e-book lainnya</Badge>
+                  )}
+                </div>
                 <p
                   className="nb-body-sm"
                   style={{ color: 'var(--nb-text-muted)' }}
@@ -192,7 +205,8 @@ export function OrderTable({ orders }: OrderTableProps) {
                 </Link>
               </td>
             </tr>
-          ))}
+            );
+          })}
         </tbody>
       </table>
     </div>

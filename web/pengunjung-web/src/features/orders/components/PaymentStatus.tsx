@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Check,
   CheckSquare,
@@ -12,6 +12,9 @@ import {
 } from 'lucide-react';
 import type { QrisPayload } from '../../../types/order.types';
 import type { PaymentStatus as PaymentStatusType } from '../../../types/payment.types';
+import { formatCurrency } from '../../../utils/formatCurrency';
+import { formatDate } from '../../../utils/formatDate';
+import { QrisQrCode } from '../../../components/shared/QrisQrCode';
 import {
   AccessStatusBadge,
   PaymentStatusBadge,
@@ -25,6 +28,8 @@ interface PaymentStatusProps {
   verificationStatusText: string;
   instructions: string[];
   qrPayload?: QrisPayload | null;
+  amount?: number;
+  expiresAt?: string;
   paymentProvider?: string;
   paymentMethod?: string;
   transactionReference?: string;
@@ -33,11 +38,26 @@ interface PaymentStatusProps {
   onRefreshStatus?: () => void;
 }
 
+function formatRemainingTime(expiresAtIso?: string): string | null {
+  if (!expiresAtIso) return null;
+  const targetMs = new Date(expiresAtIso).getTime();
+  if (Number.isNaN(targetMs)) return null;
+  const diffSec = Math.floor((targetMs - Date.now()) / 1000);
+  if (diffSec <= 0) return 'Batas waktu habis';
+
+  const hours = Math.floor(diffSec / 3600);
+  const minutes = Math.floor((diffSec % 3600) / 60);
+  const seconds = diffSec % 60;
+  return `${String(hours).padStart(2, '0')}j ${String(minutes).padStart(2, '0')}m ${String(seconds).padStart(2, '0')}d`;
+}
+
 export function PaymentStatus({
   status,
   verificationStatusText,
   instructions,
   qrPayload,
+  amount,
+  expiresAt,
   paymentProvider,
   paymentMethod,
   transactionReference,
@@ -46,37 +66,57 @@ export function PaymentStatus({
   onRefreshStatus,
 }: PaymentStatusProps) {
   const [copied, setCopied] = useState(false);
+  const [nowTick, setNowTick] = useState(() => Date.now());
+
+  const effectiveExpiresAt = qrPayload?.expiresAt ?? expiresAt;
+  const effectiveAmount =
+    typeof amount === 'number'
+      ? amount
+      : typeof qrPayload?.amount === 'number'
+        ? qrPayload.amount
+        : undefined;
+
+  useEffect(() => {
+    if (status !== 'pending' || !effectiveExpiresAt) return;
+    const timer = window.setInterval(() => {
+      setNowTick(Date.now());
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [status, effectiveExpiresAt]);
+
+  // Gunakan nowTick agar countdown diperbarui setiap detik
+  const remainingText =
+    status === 'pending' && nowTick > 0
+      ? formatRemainingTime(effectiveExpiresAt)
+      : null;
 
   const headerTone =
     status === 'paid'
       ? 'green'
       : status === 'pending'
-        ? 'orange'
+        ? 'yellow'
         : 'pink';
 
   const statusHeading =
     status === 'paid'
       ? 'Pembayaran Terverifikasi (Lunas)'
       : status === 'pending'
-        ? 'Pembayaran Menunggu Verifikasi'
+        ? 'Scan Kode QRIS untuk Membayar'
         : status === 'failed'
-          ? 'Pembayaran Gagal Diverifikasi'
-          : 'Pesanan Kedaluwarsa (Waktu Pembayaran Habis)';
+          ? 'Pembayaran Gagal / Dibatalkan'
+          : 'Pesanan Kedaluwarsa';
 
   const statusIcon =
     status === 'paid' ? (
-      <CheckSquare size={24} strokeWidth={2.5} aria-hidden="true" />
+      <CheckSquare size={22} strokeWidth={2.5} aria-hidden="true" />
     ) : status === 'pending' ? (
-      <Clock size={24} strokeWidth={2.5} aria-hidden="true" />
+      <QrCode size={22} strokeWidth={2.5} aria-hidden="true" />
     ) : (
-      <XSquare size={24} strokeWidth={2.5} aria-hidden="true" />
+      <XSquare size={22} strokeWidth={2.5} aria-hidden="true" />
     );
 
   const qrString = qrPayload?.qrString?.trim() || '';
   const showQrisBox = status === 'pending' && Boolean(qrString);
-  const qrImageUrl = qrString
-    ? `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=${encodeURIComponent(qrString)}`
-    : '';
 
   const handleCopyQr = async () => {
     if (!qrString) return;
@@ -90,14 +130,9 @@ export function PaymentStatus({
   };
 
   return (
-    <Card tone="white" zone="C" padding="lg">
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 'var(--nb-space-4)',
-        }}
-      >
+    <Card tone="white" zone="B" padding="md">
+      <div className="nb-stack-4">
+        {/* Baris Badge Provider & Status Akses */}
         <div
           style={{
             display: 'flex',
@@ -115,8 +150,8 @@ export function PaymentStatus({
               style={{
                 backgroundColor: 'var(--nb-yellow)',
                 border: 'var(--nb-border-thin)',
-                padding: '4px 10px',
-                fontSize: '11px',
+                padding: '3px 8px',
+                fontSize: '0.6875rem',
               }}
             >
               {(paymentProvider || 'XENDIT').toUpperCase()} •{' '}
@@ -134,176 +169,263 @@ export function PaymentStatus({
           />
         </div>
 
+        {/* Status Banner Utama */}
         <div
           style={{
             display: 'flex',
-            alignItems: 'center',
-            gap: '12px',
+            alignItems: 'flex-start',
+            gap: '10px',
             backgroundColor: `var(--nb-${headerTone})`,
             border: 'var(--nb-border-thin)',
-            padding: 'var(--nb-space-4)',
+            padding: 'var(--nb-space-3) var(--nb-space-4)',
           }}
         >
-          {statusIcon}
-          <div>
+          <span style={{ flexShrink: 0, marginTop: '2px' }}>{statusIcon}</span>
+          <div style={{ minWidth: 0 }}>
             <h2 className="nb-h3">{statusHeading}</h2>
-            <p className="nb-body-sm" style={{ fontWeight: 600 }}>
+            <p className="nb-body-sm" style={{ fontWeight: 600, marginTop: '2px' }}>
               {verificationStatusText}
             </p>
           </div>
         </div>
 
-        <div>
-          <PaymentStatusBadge status={status} />
-        </div>
-
+        {/* Kotak QRIS Dinamis (Lokal SVG, Selalu Tampil saat Pending) */}
         {showQrisBox && (
-          <div
-            style={{
-              backgroundColor: 'var(--nb-white)',
-              border: 'var(--nb-border-default)',
-              boxShadow: '3px 3px 0px var(--nb-black)',
-              padding: 'var(--nb-space-4)',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: '12px',
-            }}
-          >
+          <div className="nb-qris-panel">
+            {/* Total Tagihan + Hitung Mundur */}
+            {typeof effectiveAmount === 'number' && (
+              <div className="nb-qris-amount-bar">
+                <div>
+                  <span
+                    className="nb-mono"
+                    style={{
+                      display: 'block',
+                      fontSize: '0.6875rem',
+                      color: 'var(--nb-text-muted)',
+                      textTransform: 'uppercase',
+                    }}
+                  >
+                    Total Tagihan QRIS
+                  </span>
+                  <span className="nb-mono" style={{ fontSize: '1.25rem', fontWeight: 800 }}>
+                    {formatCurrency(effectiveAmount)}
+                  </span>
+                </div>
+                {remainingText && (
+                  <div style={{ textAlign: 'right' }}>
+                    <span
+                      className="nb-mono"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        fontSize: '0.6875rem',
+                        color: 'var(--nb-text-muted)',
+                      }}
+                    >
+                      <Clock size={12} strokeWidth={2.5} aria-hidden="true" />
+                      Sisa Waktu
+                    </span>
+                    <span
+                      className="nb-mono"
+                      style={{
+                        display: 'block',
+                        fontSize: '0.8125rem',
+                        fontWeight: 800,
+                      }}
+                    >
+                      {remainingText}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Header QRIS */}
             <div
               style={{
                 display: 'flex',
                 alignItems: 'center',
+                justifyContent: 'space-between',
                 gap: '8px',
                 width: '100%',
-                justifyContent: 'space-between',
+                flexWrap: 'wrap',
               }}
             >
               <span
                 className="nb-label"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  fontSize: '0.8125rem',
+                }}
               >
-                <QrCode size={18} strokeWidth={2.5} aria-hidden="true" />
-                QRIS Dinamis ({(paymentProvider || 'Xendit').toUpperCase()})
+                <QrCode size={16} strokeWidth={2.5} aria-hidden="true" />
+                {isSimulation
+                  ? 'QRIS Pratinjau (DATA SIMULASI)'
+                  : `QRIS Dinamis (${(paymentProvider || 'Xendit').toUpperCase()})`}
               </span>
               {qrPayload?.qrId && (
                 <span
-                  className="nb-body-sm"
+                  className="nb-mono"
                   style={{
-                    fontFamily: 'var(--nb-font-mono)',
-                    fontSize: '11px',
+                    fontSize: '0.6875rem',
                     color: 'var(--nb-text-muted)',
                   }}
                 >
-                  {qrPayload.qrId.slice(0, 14)}...
+                  ID: {qrPayload.qrId.slice(0, 16)}
                 </span>
               )}
             </div>
 
-            <div
-              style={{
-                padding: '10px',
-                backgroundColor: '#FFFFFF',
-                border: '2px solid var(--nb-black)',
-              }}
-            >
-              <img
-                src={qrImageUrl}
-                alt="Kode QRIS Pembayaran Xendit"
-                width={200}
-                height={200}
-                style={{ display: 'block' }}
-              />
-            </div>
+            {/* SVG QR Code Lokal (Zero Network Dependency) */}
+            <QrisQrCode
+              value={qrString}
+              size={212}
+              label={
+                isSimulation
+                  ? 'Kode QRIS Pratinjau DATA SIMULASI'
+                  : 'Kode QRIS Pembayaran Xendit'
+              }
+            />
+
+            {effectiveExpiresAt && (
+              <p
+                className="nb-mono"
+                style={{
+                  fontSize: '0.72rem',
+                  color: 'var(--nb-text-muted)',
+                  textAlign: 'center',
+                }}
+              >
+                Berlaku hingga {formatDate(effectiveExpiresAt, true)}
+              </p>
+            )}
 
             {transactionReference && (
               <div
-                className="nb-body-sm"
+                className="nb-mono"
                 style={{
-                  fontFamily: 'var(--nb-font-mono)',
-                  fontSize: '11.5px',
+                  fontSize: '0.72rem',
                   textAlign: 'center',
                   wordBreak: 'break-all',
+                  color: 'var(--nb-text-muted)',
                 }}
               >
                 Ref: {transactionReference}
               </div>
             )}
 
-            <div style={{ display: 'flex', gap: '8px', width: '100%', flexWrap: 'wrap' }}>
-              <Button
-                variant="secondary"
-                onClick={handleCopyQr}
-                style={{ flex: 1 }}
-              >
-                {copied ? (
-                  <>
-                    <Check size={16} aria-hidden="true" />
-                    <span>QR Disalin</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy size={16} aria-hidden="true" />
-                    <span>Salin String QRIS</span>
-                  </>
-                )}
-              </Button>
+            {/* 3 Langkah Cepat Membayar dengan QRIS */}
+            <ol className="nb-qris-steps">
+              <li>
+                <span className="nb-qris-step-num" aria-hidden="true">1</span>
+                <span>
+                  Buka aplikasi e-wallet (GoPay, OVO, DANA, ShopeePay) atau
+                  mobile banking berlogo <strong>QRIS</strong>.
+                </span>
+              </li>
+              <li>
+                <span className="nb-qris-step-num" aria-hidden="true">2</span>
+                <span>
+                  Pindai kode QRIS di atas. Nominal tagihan akan terisi otomatis.
+                </span>
+              </li>
+              <li>
+                <span className="nb-qris-step-num" aria-hidden="true">3</span>
+                <span>
+                  Setelah bayar, klik <strong>Cek Status Pembayaran</strong>{' '}
+                  atau tunggu verifikasi otomatis server.
+                </span>
+              </li>
+            </ol>
 
+            {/* Tombol Aksi QR */}
+            <div className="nb-qris-actions">
               {onRefreshStatus && (
                 <Button
                   variant="primary"
-                  onClick={onRefreshStatus}
+                  size="lg"
+                  fullWidth
+                  isLoading={isRefreshing}
                   disabled={isRefreshing}
-                  style={{ flex: 1 }}
+                  onClick={onRefreshStatus}
+                  leftIcon={
+                    <RefreshCw size={17} strokeWidth={2.25} aria-hidden="true" />
+                  }
                 >
-                  <RefreshCw size={16} aria-hidden="true" />
-                  <span>{isRefreshing ? 'Memeriksa...' : 'Cek Status'}</span>
+                  {isRefreshing
+                    ? 'Memeriksa Status...'
+                    : 'Periksa Status Pembayaran'}
                 </Button>
               )}
+
+              <Button
+                variant="secondary"
+                fullWidth
+                onClick={handleCopyQr}
+                leftIcon={
+                  copied ? (
+                    <Check size={16} strokeWidth={2.5} aria-hidden="true" />
+                  ) : (
+                    <Copy size={16} strokeWidth={2.25} aria-hidden="true" />
+                  )
+                }
+              >
+                {copied ? 'Kode QRIS Tersalin' : 'Salin Kode QRIS'}
+              </Button>
             </div>
           </div>
         )}
 
-        <div
-          style={{
-            backgroundColor: 'var(--nb-paper)',
-            border: 'var(--nb-border-thin)',
-            padding: 'var(--nb-space-4)',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              marginBottom: '8px',
-            }}
-          >
-            {status === 'paid' ? (
-              <ShieldCheck size={18} strokeWidth={2.25} aria-hidden="true" />
-            ) : (
-              <Lock size={18} strokeWidth={2.25} aria-hidden="true" />
-            )}
-            <span className="nb-label">
-              Informasi Verifikasi & Petunjuk Status:
-            </span>
-          </div>
+        {/* Status Badge + Ringkasan Verifikasi untuk Non-Pending atau Info Tambahan */}
+        {!showQrisBox && (
+          <div className="nb-stack-3">
+            <div>
+              <PaymentStatusBadge status={status} />
+            </div>
 
-          <ul
-            style={{
-              paddingLeft: '20px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '6px',
-            }}
-          >
-            {instructions.map((line, index) => (
-              <li key={index} className="nb-body-sm">
-                {line}
-              </li>
-            ))}
-          </ul>
-        </div>
+            <div
+              style={{
+                backgroundColor: 'var(--nb-paper)',
+                border: 'var(--nb-border-thin)',
+                padding: 'var(--nb-space-3) var(--nb-space-4)',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  marginBottom: '8px',
+                }}
+              >
+                {status === 'paid' ? (
+                  <ShieldCheck size={18} strokeWidth={2.25} aria-hidden="true" />
+                ) : (
+                  <Lock size={18} strokeWidth={2.25} aria-hidden="true" />
+                )}
+                <span className="nb-label">Keterangan Status Pembayaran:</span>
+              </div>
+
+              <ul
+                style={{
+                  paddingLeft: '18px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '6px',
+                }}
+              >
+                {instructions.map((line, index) => (
+                  <li key={index} className="nb-body-sm">
+                    {line}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
       </div>
     </Card>
   );

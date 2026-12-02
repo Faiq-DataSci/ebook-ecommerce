@@ -1,8 +1,10 @@
 import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
+  ArrowRight,
+  Award,
   BookMarked,
-  Compass,
+  BookOpen,
   Home,
   Info,
   Lock,
@@ -10,7 +12,7 @@ import {
   LogOut,
   ReceiptText,
   Search,
-  Sparkles,
+  ShoppingCart,
   UserCheck,
   UserPlus,
   X,
@@ -36,7 +38,12 @@ interface NavbarFlyoutDrawerProps {
   onOpenGuideModal: () => void;
   isHomeActive: boolean;
   isCatalogActive: boolean;
+  isRecommendationsActive: boolean;
+  isCartActive: boolean;
+  cartCount: number;
+  selectedCartCount: number;
   isLibraryActive: boolean;
+  isOrdersActive: boolean;
   isAccountActive: boolean;
 }
 
@@ -55,12 +62,22 @@ export function NavbarFlyoutDrawer({
   onOpenGuideModal,
   isHomeActive,
   isCatalogActive,
+  isRecommendationsActive,
+  isCartActive,
+  cartCount,
+  selectedCartCount,
   isLibraryActive,
+  isOrdersActive,
   isAccountActive,
 }: NavbarFlyoutDrawerProps) {
   const navigate = useNavigate();
 
   if (!isOpen) return null;
+
+  const goToProtectedLogin = (targetRoute: string) => {
+    onClose();
+    navigate(`${ROUTES.LOGIN}?redirect=${encodeURIComponent(targetRoute)}`);
+  };
 
   return (
     <div
@@ -69,14 +86,12 @@ export function NavbarFlyoutDrawer({
       aria-modal="true"
       aria-label="Panel Pencarian dan Menu Toko"
     >
-      {/* Backdrop */}
       <div
         className="nb-menu-backdrop"
         onClick={onClose}
         aria-hidden="true"
       />
 
-      {/* Slide-out Panel */}
       <div className="nb-menu-panel" id="nb-menu-flyout">
         {/* Panel Header */}
         <div className="nb-menu-panel-header">
@@ -85,7 +100,7 @@ export function NavbarFlyoutDrawer({
               {APP_CONFIG.BRAND_NAME}
             </h3>
             <p className="nb-mono" style={{ fontSize: '0.6875rem' }}>
-              Pusat Pencarian & Navigasi Toko
+              Pencarian &amp; Navigasi Toko
             </p>
           </div>
 
@@ -100,18 +115,18 @@ export function NavbarFlyoutDrawer({
 
         {/* Panel Body */}
         <div className="nb-menu-panel-body">
-          {/* 1. Quick Search Box */}
+          {/* 1. Pencarian Cepat */}
           <form
             role="search"
             onSubmit={onQuickSearchSubmit}
             className="nb-menu-search-box"
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
               <label htmlFor="menu-search-input" className="nb-label">
                 Cari Judul / Penulis E-Book
               </label>
               <span className="nb-mono" style={{ fontSize: '0.6875rem', color: 'var(--nb-text-muted)' }}>
-                Katalog Digital B2C
+                Katalog B2C
               </span>
             </div>
 
@@ -122,7 +137,7 @@ export function NavbarFlyoutDrawer({
                 type="search"
                 value={quickSearch}
                 onChange={(e) => onQuickSearchChange(e.target.value)}
-                placeholder="Ketik judul buku, nama penulis, atau topik..."
+                placeholder="Ketik judul buku, penulis, atau topik..."
                 autoFocus
                 style={{
                   width: '100%',
@@ -143,7 +158,7 @@ export function NavbarFlyoutDrawer({
                   style={{
                     background: 'none',
                     border: 'none',
-                    padding: '8px',
+                    padding: '10px',
                     cursor: 'pointer',
                   }}
                 >
@@ -153,19 +168,18 @@ export function NavbarFlyoutDrawer({
             </div>
 
             <Button type="submit" variant="primary">
-              Cari di Katalog Sekarang
+              Cari di Katalog
             </Button>
 
-            {/* Popular Keywords / Chips */}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', marginTop: '4px' }}>
-              <span className="nb-mono" style={{ fontSize: '0.75rem', color: 'var(--nb-text-muted)' }}>
-                Pencarian Cepat:
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
+              <span className="nb-mono" style={{ fontSize: '0.72rem', color: 'var(--nb-text-muted)' }}>
+                Topik Populer:
               </span>
               {[
-                'Algoritma SAW',
-                'Pemrograman',
+                'Pemrograman Web',
                 'Sistem Informasi',
                 'Basis Data',
+                'UI/UX',
                 'Arsitektur',
               ].map((keyword) => (
                 <button
@@ -180,7 +194,7 @@ export function NavbarFlyoutDrawer({
             </div>
           </form>
 
-          {/* 2. Dynamic Session & Authentication Card */}
+          {/* 2. Status Sesi Akun */}
           <div
             style={{
               backgroundColor: isAuthenticated ? 'var(--nb-paper)' : 'var(--nb-white)',
@@ -196,7 +210,7 @@ export function NavbarFlyoutDrawer({
               <SimulationBadge />
               {isAuthenticated ? (
                 <span className="nb-nav-badge-pill nb-nav-badge-pill--green">
-                  ✨ Sesi Akun Aktif (+Katalog & Akun)
+                  Akun Pelanggan Aktif
                 </span>
               ) : (
                 <span className="nb-nav-badge-pill" style={{ backgroundColor: 'var(--nb-yellow)' }}>
@@ -208,24 +222,33 @@ export function NavbarFlyoutDrawer({
             {isAuthenticated && customer ? (
               <>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span className="nb-user-avatar" style={{ width: '36px', height: '36px', fontSize: '1rem' }}>
+                  <span className="nb-user-avatar" style={{ width: '36px', height: '36px', fontSize: '1rem', flexShrink: 0 }}>
                     {customer.fullName.charAt(0).toUpperCase()}
                   </span>
-                  <div>
+                  <div style={{ minWidth: 0 }}>
                     <p className="nb-label" style={{ fontSize: '0.9375rem' }}>
                       {customer.fullName}
                     </p>
-                    <p className="nb-mono" style={{ fontSize: '0.75rem', color: 'var(--nb-text-muted)' }}>
-                      {customer.email} • Peran: {customer.role}
+                    <p className="nb-mono" style={{ fontSize: '0.75rem', color: 'var(--nb-text-muted)', wordBreak: 'break-all' }}>
+                      {customer.email}
                     </p>
                   </div>
                 </div>
 
-                <p className="nb-body-sm" style={{ color: 'var(--nb-text-muted)' }}>
-                  Menu navigasi <strong>Katalog E-Book</strong> dan <strong>Akun Pelanggan</strong> telah ditambahkan dan aktif untuk akun Anda.
-                </p>
-
-                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '4px' }}>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  {selectedCartCount > 0 && (
+                    <Button
+                      variant="primary"
+                      onClick={() => {
+                        onClose();
+                        navigate(ROUTES.CHECKOUT);
+                      }}
+                      leftIcon={<ShoppingCart size={16} />}
+                      rightIcon={<ArrowRight size={15} />}
+                    >
+                      Checkout ({selectedCartCount})
+                    </Button>
+                  )}
                   <Button
                     variant="secondary"
                     onClick={() => {
@@ -234,14 +257,14 @@ export function NavbarFlyoutDrawer({
                     }}
                     leftIcon={<UserCheck size={16} />}
                   >
-                    Buka Akun Saya
+                    Akun Saya
                   </Button>
                   <Button
                     variant="destructive"
                     onClick={onLogout}
                     leftIcon={<LogOut size={16} />}
                   >
-                    Keluar Akun
+                    Keluar
                   </Button>
                 </div>
               </>
@@ -249,11 +272,13 @@ export function NavbarFlyoutDrawer({
               <>
                 <div>
                   <h4 className="nb-h4" style={{ fontSize: '0.9375rem', marginBottom: '2px' }}>
-                    Masuk Akun untuk Akses Pustaka Saya & Akun
+                    Masuk untuk Keranjang, Checkout &amp; Pustaka
                   </h4>
                   <p className="nb-body-sm" style={{ color: 'var(--nb-text-muted)' }}>
-                    Katalog terbuka bebas untuk seluruh pengunjung. Masuk akun untuk membaca e-book di{' '}
-                    <strong>Pustaka Saya</strong> dan mengelola <strong>Akun Pelanggan</strong>.
+                    Pengunjung dapat menelusuri katalog dan rekomendasi e-book secara
+                    bebas. Masuk ke akun pelanggan untuk memakai{' '}
+                    <strong>Keranjang Belanja</strong>, <strong>Checkout QRIS</strong>,
+                    dan membaca di <strong>Pustaka Saya</strong>.
                   </p>
                 </div>
 
@@ -282,16 +307,16 @@ export function NavbarFlyoutDrawer({
                     variant="blue"
                     isLoading={isDemoLoggingIn}
                     onClick={onDemoLogin}
-                    leftIcon={<Sparkles size={16} />}
+                    leftIcon={<UserCheck size={16} />}
                   >
-                    Coba Demo Akun (1-Klik)
+                    Demo Pelanggan
                   </Button>
                 </div>
               </>
             )}
           </div>
 
-          {/* 3. Navigation Grid Tiles */}
+          {/* 3. Pintasan Menu Navigasi */}
           <div>
             <p
               className="nb-label"
@@ -302,7 +327,7 @@ export function NavbarFlyoutDrawer({
                 fontSize: '0.75rem',
               }}
             >
-              Pintas Navigasi Menu Toko
+              Navigasi Toko
             </p>
 
             <div className="nb-menu-tile-grid">
@@ -313,62 +338,110 @@ export function NavbarFlyoutDrawer({
                 className={`nb-menu-tile ${isHomeActive ? 'nb-menu-tile--home-active' : ''}`}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Home size={18} strokeWidth={2.5} />
+                  <Home size={18} strokeWidth={2.5} aria-hidden="true" />
                   <span className="nb-nav-badge-pill" style={{ backgroundColor: 'var(--nb-yellow)' }}>
-                    {isHomeActive ? 'Aktif' : 'Beranda'}
+                    {isHomeActive ? 'Aktif' : 'Publik'}
                   </span>
                 </div>
                 <div>
-                  <h4 className="nb-h4" style={{ fontSize: '0.9375rem' }}>Beranda Storefront</h4>
+                  <h4 className="nb-h4" style={{ fontSize: '0.9rem' }}>Beranda</h4>
                   <p className="nb-body-sm" style={{ fontSize: '0.75rem', color: 'var(--nb-text-muted)' }}>
-                    Etalase utama dan buku unggulan
+                    Etalase utama &amp; buku unggulan
                   </p>
                 </div>
               </Link>
 
-              {/* Katalog E-Book */}
+              {/* Katalog */}
               <Link
                 to={ROUTES.CATALOG}
                 onClick={onClose}
                 className={`nb-menu-tile ${isCatalogActive ? 'nb-menu-tile--catalog-active' : 'nb-menu-tile--unlocked-catalog'}`}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Compass size={18} strokeWidth={2.5} />
+                  <BookOpen size={18} strokeWidth={2.5} aria-hidden="true" />
                   <span className="nb-nav-badge-pill nb-nav-badge-pill--blue">
                     {isCatalogActive ? 'Aktif' : 'Katalog'}
                   </span>
                 </div>
                 <div>
-                  <h4 className="nb-h4" style={{ fontSize: '0.9375rem' }}>Katalog E-Book</h4>
+                  <h4 className="nb-h4" style={{ fontSize: '0.9rem' }}>Katalog E-Book</h4>
                   <p className="nb-body-sm" style={{ fontSize: '0.75rem', color: 'var(--nb-text-muted)' }}>
-                    Koleksi lengkap dan genre buku digital
+                    Cari &amp; saring seluruh koleksi
                   </p>
                 </div>
               </Link>
 
-              {/* Rekomendasi SPK SAW */}
+              {/* Rekomendasi E-Book */}
               <Link
                 to={ROUTES.RECOMMENDATIONS}
                 onClick={onClose}
-                className="nb-menu-tile"
-                style={{
-                  backgroundColor: 'var(--nb-white)',
-                  border: 'var(--nb-border)',
-                }}
+                className={`nb-menu-tile ${isRecommendationsActive ? 'nb-menu-tile--account-active' : ''}`}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Sparkles size={18} strokeWidth={2.5} />
-                  <span className="nb-nav-badge-pill" style={{ backgroundColor: 'var(--nb-lavender)', color: 'var(--nb-black)' }}>
-                    SPK SAW
+                  <Award size={18} strokeWidth={2.5} aria-hidden="true" />
+                  <span className="nb-nav-badge-pill nb-nav-badge-pill--lavender">
+                    {isRecommendationsActive ? 'Aktif' : 'Pilihan'}
                   </span>
                 </div>
                 <div>
-                  <h4 className="nb-h4" style={{ fontSize: '0.9375rem' }}>Rekomendasi SPK</h4>
+                  <h4 className="nb-h4" style={{ fontSize: '0.9rem' }}>Rekomendasi E-Book</h4>
                   <p className="nb-body-sm" style={{ fontSize: '0.75rem', color: 'var(--nb-text-muted)' }}>
-                    Peringkat objektif berbasis metode SAW
+                    Pilihan e-book terbaik untuk Anda
                   </p>
                 </div>
               </Link>
+
+              {/* Keranjang Belanja */}
+              {isAuthenticated ? (
+                <Link
+                  to={ROUTES.CART}
+                  onClick={onClose}
+                  className={`nb-menu-tile ${isCartActive ? 'nb-menu-tile--home-active' : ''}`}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <ShoppingCart size={18} strokeWidth={2.5} aria-hidden="true" />
+                    <span
+                      className="nb-nav-badge-pill"
+                      style={{
+                        backgroundColor: cartCount > 0 ? 'var(--nb-yellow)' : 'var(--nb-paper)',
+                      }}
+                    >
+                      {cartCount > 0 ? `${cartCount} Item` : 'Kosong'}
+                    </span>
+                  </div>
+                  <div>
+                    <h4 className="nb-h4" style={{ fontSize: '0.9rem' }}>Keranjang Belanja</h4>
+                    <p className="nb-body-sm" style={{ fontSize: '0.75rem', color: 'var(--nb-text-muted)' }}>
+                      Pilih e-book &amp; lanjut checkout QRIS
+                    </p>
+                  </div>
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => goToProtectedLogin(ROUTES.CART)}
+                  className="nb-menu-tile nb-menu-tile--locked"
+                  style={{ textAlign: 'left' }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                      <ShoppingCart size={17} strokeWidth={2.25} aria-hidden="true" />
+                      <Lock size={14} strokeWidth={2.25} aria-hidden="true" />
+                    </div>
+                    <span className="nb-nav-badge-pill" style={{ backgroundColor: 'var(--nb-muted)' }}>
+                      Perlu Masuk
+                    </span>
+                  </div>
+                  <div>
+                    <h4 className="nb-h4" style={{ fontSize: '0.9rem', color: 'var(--nb-disabled-text)' }}>
+                      Keranjang Belanja
+                    </h4>
+                    <p className="nb-body-sm" style={{ fontSize: '0.75rem', color: 'var(--nb-text-muted)' }}>
+                      Masuk akun untuk menambah &amp; checkout
+                    </p>
+                  </div>
+                </button>
+              )}
 
               {/* Pustaka Saya */}
               {isAuthenticated ? (
@@ -378,19 +451,66 @@ export function NavbarFlyoutDrawer({
                   className={`nb-menu-tile ${isLibraryActive ? 'nb-menu-tile--library-active' : ''}`}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <BookMarked size={18} strokeWidth={2.5} />
+                    <BookMarked size={18} strokeWidth={2.5} aria-hidden="true" />
                     <span className="nb-nav-badge-pill nb-nav-badge-pill--green">
                       {isLibraryActive ? 'Aktif' : 'Pustaka'}
                     </span>
                   </div>
                   <div>
-                    <h4 className="nb-h4" style={{ fontSize: '0.9375rem' }}>Pustaka Saya</h4>
+                    <h4 className="nb-h4" style={{ fontSize: '0.9rem' }}>Pustaka Saya</h4>
                     <p className="nb-body-sm" style={{ fontSize: '0.75rem', color: 'var(--nb-text-muted)' }}>
-                      Akses PDF buku yang telah dibeli
+                      Baca PDF e-book yang sudah lunas
                     </p>
                   </div>
                 </Link>
-              ) : null}
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => goToProtectedLogin(ROUTES.LIBRARY)}
+                  className="nb-menu-tile nb-menu-tile--locked"
+                  style={{ textAlign: 'left' }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                      <BookMarked size={17} strokeWidth={2.25} aria-hidden="true" />
+                      <Lock size={14} strokeWidth={2.25} aria-hidden="true" />
+                    </div>
+                    <span className="nb-nav-badge-pill" style={{ backgroundColor: 'var(--nb-muted)' }}>
+                      Perlu Masuk
+                    </span>
+                  </div>
+                  <div>
+                    <h4 className="nb-h4" style={{ fontSize: '0.9rem', color: 'var(--nb-disabled-text)' }}>
+                      Pustaka Saya
+                    </h4>
+                    <p className="nb-body-sm" style={{ fontSize: '0.75rem', color: 'var(--nb-text-muted)' }}>
+                      Masuk akun untuk membaca e-book
+                    </p>
+                  </div>
+                </button>
+              )}
+
+              {/* Riwayat Pesanan (Authenticated) */}
+              {isAuthenticated && (
+                <Link
+                  to={ROUTES.ORDERS}
+                  onClick={onClose}
+                  className={`nb-menu-tile ${isOrdersActive ? 'nb-menu-tile--home-active' : ''}`}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <ReceiptText size={18} strokeWidth={2.5} aria-hidden="true" />
+                    <span className="nb-nav-badge-pill" style={{ backgroundColor: 'var(--nb-orange)' }}>
+                      {isOrdersActive ? 'Aktif' : 'Faktur'}
+                    </span>
+                  </div>
+                  <div>
+                    <h4 className="nb-h4" style={{ fontSize: '0.9rem' }}>Riwayat Pesanan</h4>
+                    <p className="nb-body-sm" style={{ fontSize: '0.75rem', color: 'var(--nb-text-muted)' }}>
+                      Status QRIS &amp; faktur transaksi
+                    </p>
+                  </div>
+                </Link>
+              )}
 
               {/* Akun Pelanggan */}
               {isAuthenticated ? (
@@ -400,86 +520,60 @@ export function NavbarFlyoutDrawer({
                   className={`nb-menu-tile ${isAccountActive ? 'nb-menu-tile--account-active' : 'nb-menu-tile--unlocked-account'}`}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <UserCheck size={18} strokeWidth={2.5} />
+                    <UserCheck size={18} strokeWidth={2.5} aria-hidden="true" />
                     <span className="nb-nav-badge-pill nb-nav-badge-pill--lavender">
                       {isAccountActive ? 'Aktif' : 'Profil'}
                     </span>
                   </div>
                   <div>
-                    <h4 className="nb-h4" style={{ fontSize: '0.9375rem' }}>Akun Pelanggan</h4>
+                    <h4 className="nb-h4" style={{ fontSize: '0.9rem' }}>Akun Pelanggan</h4>
                     <p className="nb-body-sm" style={{ fontSize: '0.75rem', color: 'var(--nb-text-muted)' }}>
-                      Profil, keamanan & data akun
+                      Profil, keamanan &amp; ringkasan akun
                     </p>
                   </div>
                 </Link>
               ) : (
-                <div
+                <button
+                  type="button"
+                  onClick={() => goToProtectedLogin(ROUTES.ACCOUNT)}
                   className="nb-menu-tile nb-menu-tile--locked"
-                  onClick={() => {
-                    onClose();
-                    navigate(`${ROUTES.LOGIN}?redirect=${encodeURIComponent(ROUTES.ACCOUNT)}`);
-                  }}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      onClose();
-                      navigate(`${ROUTES.LOGIN}?redirect=${encodeURIComponent(ROUTES.ACCOUNT)}`);
-                    }
-                  }}
+                  style={{ textAlign: 'left' }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Lock size={18} strokeWidth={2.25} />
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                      <UserCheck size={17} strokeWidth={2.25} aria-hidden="true" />
+                      <Lock size={14} strokeWidth={2.25} aria-hidden="true" />
+                    </div>
                     <span className="nb-nav-badge-pill" style={{ backgroundColor: 'var(--nb-muted)' }}>
                       Perlu Masuk
                     </span>
                   </div>
                   <div>
-                    <h4 className="nb-h4" style={{ fontSize: '0.9375rem', color: 'var(--nb-disabled-text)' }}>
+                    <h4 className="nb-h4" style={{ fontSize: '0.9rem', color: 'var(--nb-disabled-text)' }}>
                       Akun Pelanggan
                     </h4>
                     <p className="nb-body-sm" style={{ fontSize: '0.75rem', color: 'var(--nb-text-muted)' }}>
-                      Masuk akun untuk membuka profil & riwayat
+                      Masuk untuk kelola profil &amp; pesanan
                     </p>
                   </div>
-                </div>
+                </button>
               )}
 
-              {/* Riwayat Pembelian */}
-              {isAuthenticated ? (
-                <Link
-                  to={ROUTES.ORDERS}
-                  onClick={onClose}
-                  className="nb-menu-tile"
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <ReceiptText size={18} strokeWidth={2.5} />
-                    <span className="nb-nav-badge-pill">Faktur</span>
-                  </div>
-                  <div>
-                    <h4 className="nb-h4" style={{ fontSize: '0.9375rem' }}>Riwayat Pesanan</h4>
-                    <p className="nb-body-sm" style={{ fontSize: '0.75rem', color: 'var(--nb-text-muted)' }}>
-                      Status pembayaran & riwayat transaksi
-                    </p>
-                  </div>
-                </Link>
-              ) : null}
-
-              {/* Alur Pembelian & Hak Akses */}
+              {/* Alur & Panduan */}
               <button
                 type="button"
                 onClick={onOpenGuideModal}
                 className="nb-menu-tile"
                 style={{ textAlign: 'left', background: 'var(--nb-white)' }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Info size={18} strokeWidth={2.5} />
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                  <Info size={18} strokeWidth={2.5} aria-hidden="true" />
                   <span className="nb-nav-badge-pill">Panduan</span>
                 </div>
                 <div>
-                  <h4 className="nb-h4" style={{ fontSize: '0.9375rem' }}>Alur &amp; Panduan</h4>
+                  <h4 className="nb-h4" style={{ fontSize: '0.9rem' }}>Alur &amp; Panduan</h4>
                   <p className="nb-body-sm" style={{ fontSize: '0.75rem', color: 'var(--nb-text-muted)' }}>
-                    Mekanisme B2C dan lisensi PDF
+                    Cara belanja &amp; lisensi PDF
                   </p>
                 </div>
               </button>
@@ -490,7 +584,7 @@ export function NavbarFlyoutDrawer({
         {/* Panel Footer */}
         <div
           style={{
-            padding: 'var(--nb-space-4) var(--nb-space-5)',
+            padding: 'var(--nb-space-3) var(--nb-space-4)',
             borderTop: 'var(--nb-border-thin)',
             backgroundColor: 'var(--nb-paper)',
             display: 'flex',
@@ -500,15 +594,12 @@ export function NavbarFlyoutDrawer({
             gap: '8px',
           }}
         >
-          <span className="nb-mono" style={{ fontSize: '0.75rem', color: 'var(--nb-text-muted)' }}>
+          <span className="nb-mono" style={{ fontSize: '0.72rem', color: 'var(--nb-text-muted)' }}>
             {APP_CONFIG.SYSTEM_NAME}
           </span>
 
-          <Button
-            variant="secondary"
-            onClick={onClose}
-          >
-            Selesai / Tutup
+          <Button variant="secondary" onClick={onClose}>
+            Tutup Menu
           </Button>
         </div>
       </div>

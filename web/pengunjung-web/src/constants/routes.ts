@@ -3,6 +3,8 @@ export const ROUTES = {
   CATALOG: '/catalog',
   RECOMMENDATIONS: '/recommendations',
   BOOK_DETAIL: (id = ':id') => `/books/${id}`,
+  CART: '/cart',
+  CHECKOUT: '/checkout',
   LOGIN: '/login',
   REGISTER: '/register',
   LIBRARY: '/library',

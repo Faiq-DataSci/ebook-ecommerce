@@ -184,12 +184,12 @@ export function BookReviewsSection({
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
             <SimulationBadge />
             <Badge tone="yellow">Ulasan Produk E-Book</Badge>
-            <Badge tone="lavender">Kriteria C1 (Rating) SPK SAW</Badge>
+            <Badge tone="lavender">Penilaian Pembaca</Badge>
           </div>
           <h2 className="nb-h2">Ulasan &amp; Penilaian Pembaca</h2>
           <p className="nb-body-sm" style={{ color: 'var(--nb-text-muted)', marginTop: '4px' }}>
-            Penilaian pembaca menjadi salah satu komponen kriteria kualitas (Benefit) pada
-            perhitungan rekomendasi Metode Simple Additive Weighting (SAW) di backend.
+            Penilaian pembaca membantu calon pembeli lain memilih e-book terbaik
+            sesuai kebutuhan belajar mereka.
           </p>
         </div>
 
@@ -301,7 +301,7 @@ export function BookReviewsSection({
                 className="nb-pressable"
                 aria-pressed={isActive}
                 style={{
-                  minHeight: '36px',
+                  minHeight: '44px',
                   paddingInline: '12px',
                   backgroundColor: isActive ? 'var(--nb-yellow)' : 'var(--nb-white)',
                   color: 'var(--nb-black)',
@@ -326,7 +326,7 @@ export function BookReviewsSection({
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as ReviewSort)}
             style={{
-              minHeight: '36px',
+              minHeight: '44px',
               paddingInline: '10px',
               backgroundColor: 'var(--nb-white)',
               border: '2px solid var(--nb-black)',
@@ -349,8 +349,8 @@ export function BookReviewsSection({
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-          gap: 'var(--nb-space-5)',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
+          gap: 'var(--nb-space-4)',
         }}
       >
         {filteredAndSortedReviews.map((review) => (

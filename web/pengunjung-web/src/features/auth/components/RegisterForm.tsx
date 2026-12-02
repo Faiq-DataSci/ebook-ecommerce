@@ -303,7 +303,7 @@ export function RegisterForm() {
               </span>
               <span className="nb-body-sm">
                 Saya memahami bahwa akses e-book digital hanya diberikan setelah
-                status pembayaran terverifikasi (Aturan Bisnis E-Book Store).
+                status pembayaran terverifikasi (Aturan Bisnis BUKU KITA).
               </span>
             </label>
 

@@ -70,28 +70,46 @@ export const paymentService = {
             'Menunggu Verifikasi: Hak akses e-book masih terkunci hingga pembayaran terkonfirmasi.',
           isSimulation,
         };
-      case 'failed':
+      case 'failed': {
+        const isCancelledByUser =
+          !previewStatusOverride && order.orderStatus === 'cancelled';
         return {
-          transactionId: order.transactionReference ?? 'Verifikasi Ditolak / Gagal',
+          transactionId:
+            order.transactionReference ??
+            (isCancelledByUser
+              ? 'Pesanan Dibatalkan Pelanggan'
+              : 'Verifikasi Ditolak / Gagal'),
           orderId: order.id,
           orderNumber: order.orderNumber,
           paymentStatus: 'failed',
           amount: order.totalAmount,
-          paymentChannelLabel: isSimulation
-            ? 'Otorisasi pembayaran tidak berhasil (DATA SIMULASI)'
-            : `${providerLabel} — Gagal`,
+          paymentChannelLabel: isCancelledByUser
+            ? isSimulation
+              ? 'Pesanan dibatalkan sebelum pembayaran (DATA SIMULASI)'
+              : `${providerLabel}: Dibatalkan`
+            : isSimulation
+              ? 'Otorisasi pembayaran tidak berhasil (DATA SIMULASI)'
+              : `${providerLabel}: Gagal`,
           paymentProvider: order.paymentProvider,
           paymentMethod: order.paymentMethod,
           qrPayload: order.qrPayload,
-          instructions: [
-            'Pembayaran tidak berhasil diverifikasi oleh sistem.',
-            'Tidak ada hak akses e-book yang diberikan untuk pesanan berstatus gagal.',
-            'Silakan buat pesanan baru dari halaman detail e-book apabila Anda ingin membeli ulang.',
-          ],
-          verificationStatusText:
-            'Gagal: Pembayaran tidak valid dan akses e-book tidak diberikan.',
+          instructions: isCancelledByUser
+            ? [
+                'Pesanan ini telah dibatalkan sebelum pembayaran diselesaikan.',
+                'Tidak ada tagihan aktif maupun hak akses e-book yang diberikan.',
+                'Anda dapat menambahkan kembali e-book ke keranjang kapan saja.',
+              ]
+            : [
+                'Pembayaran tidak berhasil diverifikasi oleh sistem.',
+                'Tidak ada hak akses e-book yang diberikan untuk pesanan berstatus gagal.',
+                'Silakan buat pesanan baru dari keranjang atau halaman detail e-book apabila Anda ingin membeli ulang.',
+              ],
+          verificationStatusText: isCancelledByUser
+            ? 'Dibatalkan: Pesanan ditutup atas permintaan pelanggan dan akses e-book terkunci.'
+            : 'Gagal: Pembayaran tidak valid dan akses e-book tidak diberikan.',
           isSimulation,
         };
+      }
       case 'expired':
         return {
           transactionId:
@@ -102,7 +120,7 @@ export const paymentService = {
           amount: order.totalAmount,
           paymentChannelLabel: isSimulation
             ? 'Waktu pembayaran habis sebelum verifikasi diterima (DATA SIMULASI)'
-            : `${providerLabel} — Kedaluwarsa`,
+            : `${providerLabel}: Kedaluwarsa`,
           paymentProvider: order.paymentProvider,
           paymentMethod: order.paymentMethod,
           qrPayload: order.qrPayload,

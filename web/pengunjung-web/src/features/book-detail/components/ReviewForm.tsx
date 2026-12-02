@@ -55,8 +55,8 @@ export function ReviewForm({
           </div>
           <h3 className="nb-h3">Masuk Akun untuk Menulis Ulasan Produk</h3>
           <p className="nb-body-sm" style={{ color: 'var(--nb-text-muted)' }}>
-            Untuk menjaga kredibilitas penilaian e-book pada perhitungan kriteria SAW,
-            ulasan hanya dapat dikirimkan oleh pelanggan yang masuk ke akunnya.
+            Untuk menjaga keaslian penilaian pembaca, ulasan hanya dapat
+            dikirimkan oleh pelanggan yang masuk ke akunnya.
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginTop: '4px' }}>
             <Link

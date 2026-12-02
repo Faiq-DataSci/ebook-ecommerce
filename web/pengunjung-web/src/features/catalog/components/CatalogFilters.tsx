@@ -275,7 +275,7 @@ export function CatalogFilters({
           className="nb-pressable"
           style={{
             width: '100%',
-            height: '38px',
+            minHeight: '44px',
             backgroundColor: 'var(--nb-white)',
             color: 'var(--nb-black)',
             border: '2px solid var(--nb-black)',
@@ -310,7 +310,7 @@ export function CatalogFilters({
             backgroundColor: 'var(--nb-white)',
             border: '3px solid var(--nb-black)',
             boxShadow: '4px 4px 0 0 var(--nb-black)',
-            padding: '10px 14px',
+            padding: '2px 6px',
           }}
         >
           <button
@@ -320,14 +320,16 @@ export function CatalogFilters({
               display: 'inline-flex',
               alignItems: 'center',
               gap: '8px',
+              flex: 1,
+              minHeight: '44px',
               background: 'transparent',
               border: 'none',
               fontFamily: 'var(--nb-font-heading)',
               fontWeight: 700,
-              fontSize: '0.9375rem',
+              fontSize: '0.9rem',
               color: 'var(--nb-black)',
               cursor: 'pointer',
-              padding: 0,
+              padding: '4px 8px',
             }}
           >
             <SlidersHorizontal size={18} strokeWidth={2.5} />
@@ -358,11 +360,14 @@ export function CatalogFilters({
               style={{
                 background: 'none',
                 border: 'none',
-                color: 'var(--nb-pink)',
+                color: 'var(--nb-black)',
                 textDecoration: 'underline',
                 fontSize: '0.75rem',
                 fontWeight: 700,
                 cursor: 'pointer',
+                minHeight: '44px',
+                minWidth: '44px',
+                paddingInline: '8px',
               }}
             >
               Reset

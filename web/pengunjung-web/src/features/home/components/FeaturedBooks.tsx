@@ -57,9 +57,11 @@ export function FeaturedBooks({ books }: FeaturedBooksProps) {
           }}
         >
           <div>
-            <div style={{ marginBottom: '8px' }}>
-              <SimulationBadge />
-            </div>
+            {books.some((book) => book.isSimulation) && (
+              <div style={{ marginBottom: '8px' }}>
+                <SimulationBadge />
+              </div>
+            )}
             <h2 className="nb-h1">Pilihan E-Book Unggulan</h2>
             <p className="nb-body" style={{ color: 'var(--nb-text-muted)', marginTop: '4px' }}>
               Koleksi buku kurasi pilihan dengan materi praktis dan standar industri.

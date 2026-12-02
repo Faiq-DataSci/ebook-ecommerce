@@ -1,13 +1,16 @@
 import { Link } from 'react-router-dom';
 import {
-  Terminal,
-  Sparkles,
-  Palette,
-  TrendingUp,
-  Server,
   BookOpen,
-  GraduationCap,
+  Cpu,
+  Database,
   FolderGit2,
+  GraduationCap,
+  Layers,
+  Palette,
+  Server,
+  ShieldCheck,
+  Terminal,
+  TrendingUp,
 } from 'lucide-react';
 import type { Category } from '../../types/book.types';
 import { ROUTES } from '../../constants/routes';
@@ -28,18 +31,38 @@ const accentBgMap: Record<Category['accentColor'], string> = {
   lavender: 'var(--nb-lavender)',
 };
 
-function getCategoryIcon(slug: string, id: string) {
-  const key = `${slug} ${id}`.toLowerCase();
-  if (key.includes('tech') || key.includes('teknologi')) {
+function getCategoryIcon(slug: string, name: string, id: string) {
+  const key = `${slug} ${name} ${id}`.toLowerCase();
+  if (
+    key.includes('pemrograman') ||
+    key.includes('program') ||
+    key.includes('software') ||
+    key.includes('tech') ||
+    key.includes('teknologi')
+  ) {
     return <Terminal size={22} strokeWidth={2.25} aria-hidden="true" />;
   }
-  if (key.includes('ai') || key.includes('data') || key.includes('kecerdasan')) {
-    return <Sparkles size={22} strokeWidth={2.25} aria-hidden="true" />;
+  if (
+    key.includes('basis') ||
+    key.includes('database') ||
+    key.includes('sains') ||
+    key.includes('data')
+  ) {
+    return <Database size={22} strokeWidth={2.25} aria-hidden="true" />;
   }
-  if (key.includes('design') || key.includes('desain')) {
+  if (/\bai\b/.test(key) || key.includes('kecerdasan')) {
+    return <Cpu size={22} strokeWidth={2.25} aria-hidden="true" />;
+  }
+  if (key.includes('sistem') || key.includes('arsitektur')) {
+    return <Layers size={22} strokeWidth={2.25} aria-hidden="true" />;
+  }
+  if (key.includes('keamanan') || key.includes('siber') || key.includes('security')) {
+    return <ShieldCheck size={22} strokeWidth={2.25} aria-hidden="true" />;
+  }
+  if (key.includes('design') || key.includes('desain') || key.includes('ui/ux')) {
     return <Palette size={22} strokeWidth={2.25} aria-hidden="true" />;
   }
-  if (key.includes('bisnis') || key.includes('business')) {
+  if (key.includes('bisnis') || key.includes('business') || key.includes('ekonomi')) {
     return <TrendingUp size={22} strokeWidth={2.25} aria-hidden="true" />;
   }
   if (key.includes('devops') || key.includes('cloud') || key.includes('infra')) {
@@ -56,7 +79,10 @@ function getCategoryIcon(slug: string, id: string) {
 
 export function CategoryCard({ category, index }: CategoryCardProps) {
   const bgColor = accentBgMap[category.accentColor] ?? 'var(--nb-white)';
-  const indexCode = index !== undefined ? `#CAT-0${index + 1}` : undefined;
+  const indexCode =
+    index !== undefined
+      ? `#CAT-${String(index + 1).padStart(2, '0')}`
+      : undefined;
 
   return (
     <Link
@@ -77,7 +103,7 @@ export function CategoryCard({ category, index }: CategoryCardProps) {
         }}
       >
         <div className="nb-category-icon-box">
-          {getCategoryIcon(category.slug, category.id)}
+          {getCategoryIcon(category.slug, category.name, category.id)}
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
@@ -95,6 +121,7 @@ export function CategoryCard({ category, index }: CategoryCardProps) {
             letterSpacing: '-0.01em',
             marginBottom: '6px',
             color: 'var(--nb-black)',
+            wordBreak: 'break-word',
           }}
         >
           {category.name}

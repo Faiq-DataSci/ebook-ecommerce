@@ -2,10 +2,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ReceiptText } from 'lucide-react';
 import type { Order } from '../../../types/order.types';
 import { ROUTES } from '../../../constants/routes';
+import { getOrderItems } from '../../../services/order.service';
 import { formatDate } from '../../../utils/formatDate';
 import { EmptyState } from '../../../components/shared/EmptyState';
 import { PriceDisplay } from '../../../components/shared/PriceDisplay';
-import { OrderStatusBadge, PaymentStatusBadge } from '../../../components/ui/Badge';
+import { Badge, OrderStatusBadge, PaymentStatusBadge } from '../../../components/ui/Badge';
 import { Card } from '../../../components/ui/Card';
 
 interface AccountRecentOrdersCardProps {
@@ -65,7 +66,9 @@ export function AccountRecentOrdersCard({
               gap: 'var(--nb-space-4)',
             }}
           >
-            {recentOrders.map((order) => (
+            {recentOrders.map((order) => {
+              const itemCount = getOrderItems(order).length;
+              return (
               <Card key={order.id} tone="paper" zone="C" padding="md">
                 <div className="nb-stack-3">
                   <div
@@ -87,7 +90,12 @@ export function AccountRecentOrdersCard({
                   </div>
 
                   <div>
-                    <h3 className="nb-h3">{order.bookTitle}</h3>
+                    <div className="nb-cluster" style={{ gap: '6px' }}>
+                      <h3 className="nb-h3">{order.bookTitle}</h3>
+                      {itemCount > 1 && (
+                        <Badge tone="blue">+{itemCount - 1} lainnya</Badge>
+                      )}
+                    </div>
                     <p
                       className="nb-body-sm"
                       style={{ color: 'var(--nb-text-muted)' }}
@@ -120,7 +128,8 @@ export function AccountRecentOrdersCard({
                   </div>
                 </div>
               </Card>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

@@ -127,7 +127,9 @@ function getCategoryToneAndIconType(
     name.includes('software') ||
     name.includes('backend') ||
     name.includes('teknologi') ||
-    name.includes('programming')
+    name.includes('pemrograman') ||
+    name.includes('programming') ||
+    name.includes('sistem informasi')
   ) {
     return {
       tone: 'blue',
@@ -137,8 +139,10 @@ function getCategoryToneAndIconType(
 
   if (
     id === 'cat-ai' ||
-    name.includes('ai') ||
+    /\bai\b/.test(name) ||
     name.includes('data') ||
+    name.includes('sains') ||
+    name.includes('kecerdasan') ||
     name.includes('machine learning')
   ) {
     return {
@@ -201,64 +205,8 @@ function getCategoryToneAndIconType(
   };
 }
 
-function getCleanCategoryName(categoryId?: string, categoryName?: string): string {
-  const id = (categoryId ?? '').toLowerCase();
-  const name = categoryName ?? '';
-
-  if (
-    id === 'cat-technology' ||
-    name.toLowerCase().includes('software') ||
-    name.toLowerCase().includes('computer')
-  ) {
-    return 'Teknologi';
-  }
-  if (
-    id === 'cat-ai' ||
-    name.toLowerCase().includes('ai') ||
-    name.toLowerCase().includes('data')
-  ) {
-    return 'AI & Data';
-  }
-  if (
-    id === 'cat-design' ||
-    name.toLowerCase().includes('desain') ||
-    name.toLowerCase().includes('ui/ux')
-  ) {
-    return 'Desain';
-  }
-  if (
-    id === 'cat-business' ||
-    name.toLowerCase().includes('bisnis') ||
-    name.toLowerCase().includes('startup') ||
-    name.toLowerCase().includes('finansial')
-  ) {
-    return 'Bisnis';
-  }
-  if (
-    id === 'cat-devops' ||
-    name.toLowerCase().includes('devops') ||
-    name.toLowerCase().includes('cloud') ||
-    name.toLowerCase().includes('security') ||
-    name.toLowerCase().includes('cyber')
-  ) {
-    return 'DevOps';
-  }
-  if (
-    id === 'cat-education' ||
-    name.toLowerCase().includes('pendidikan')
-  ) {
-    return 'Pendidikan';
-  }
-  if (
-    id === 'cat-fiction' ||
-    name.toLowerCase().includes('fiksi') ||
-    name.toLowerCase().includes('novel') ||
-    name.toLowerCase().includes('sastra')
-  ) {
-    return 'Novel';
-  }
-
-  return name;
+function getCleanCategoryName(_categoryId?: string, categoryName?: string): string {
+  return (categoryName ?? '').trim() || 'Umum';
 }
 
 export function CategoryBadge({
@@ -307,13 +255,14 @@ export function CategoryBadge({
         textTransform: 'uppercase',
         letterSpacing: '0.03em',
         userSelect: 'none',
-        flexShrink: 0,
+        maxWidth: '100%',
+        overflow: 'hidden',
       }}
     >
-      <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+      <span style={{ display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}>
         {icon}
       </span>
-      <span>{displayName}</span>
+      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{displayName}</span>
     </span>
   );
 }

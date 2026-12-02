@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertCircle, RefreshCw, Sparkles } from 'lucide-react';
+import { AlertCircle, Award, RefreshCw } from 'lucide-react';
 import { bookService } from '../../../services/book.service';
 import type { Category } from '../../../types/book.types';
 import { recommendationService } from '../services/recommendation.service';
@@ -26,18 +26,31 @@ export function RecommendationsPage() {
 
   const [selectedItem, setSelectedItem] = useState<SawRecommendationItem | null>(null);
 
-  // Load initial categories
   useEffect(() => {
     let isMounted = true;
-    bookService.getCategories().then((cats) => {
-      if (isMounted) setCategories(cats);
-    });
+    const syncCats = () => {
+      bookService.getCategories().then((cats) => {
+        if (isMounted) setCategories(cats);
+      });
+    };
+    syncCats();
+
+    const handleFocus = () => {
+      if (document.visibilityState === 'visible') {
+        syncCats();
+      }
+    };
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleFocus);
+
     return () => {
       isMounted = false;
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleFocus);
     };
   }, []);
 
-  // Fetch SAW recommendations
+  // Memanggil endpoint backend SAW secara transparan di balik layar
   const fetchRecommendations = async (currentFilter: SawRecommendationFilter) => {
     setIsLoading(true);
     setIsError(false);
@@ -49,7 +62,7 @@ export function RecommendationsPage() {
       setErrorMessage(
         err instanceof Error
           ? err.message
-          : 'Terjadi kesalahan saat memuat rekomendasi SAW',
+          : 'Rekomendasi e-book belum dapat dimuat saat ini.',
       );
     } finally {
       setIsLoading(false);
@@ -72,7 +85,7 @@ export function RecommendationsPage() {
           setErrorMessage(
             err instanceof Error
               ? err.message
-              : 'Terjadi kesalahan saat memuat rekomendasi SAW',
+              : 'Rekomendasi e-book belum dapat dimuat saat ini.',
           );
           setIsLoading(false);
         }
@@ -84,166 +97,141 @@ export function RecommendationsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const handleFilterChange = (next: SawRecommendationFilter) => {
+    setFilter(next);
+    fetchRecommendations(next);
+  };
+
   return (
-    <div className="nb-container nb-section" style={{ minHeight: '80vh' }}>
-      {/* 1. Page Header (Zona B, Lavender Accent) */}
-      <RecommendationHeader
-        isSimulation={response?.isSimulation ?? true}
-        calculatedAt={response?.calculatedAt || '-'}
-        totalAlternatives={response?.totalAlternatives || 0}
-      />
+    <div className="nb-section" style={{ backgroundColor: 'var(--nb-paper)', minHeight: '80vh' }}>
+      <div className="nb-container">
+        {/* 1. Header Rekomendasi E-Book */}
+        <RecommendationHeader
+          isSimulation={response?.isSimulation ?? true}
+          calculatedAt={response?.calculatedAt || '-'}
+          totalAlternatives={response?.totalAlternatives || 0}
+        />
 
-      {/* 2. Filter Bar */}
-      <RecommendationFilterBar
-        categories={categories}
-        filter={filter}
-        onFilterChange={(next) => setFilter(next)}
-        onApplyCalculation={() => fetchRecommendations(filter)}
-        isLoading={isLoading}
-      />
+        {/* 2. Bar Filter Kategori & Jumlah */}
+        <RecommendationFilterBar
+          categories={categories}
+          filter={filter}
+          onFilterChange={handleFilterChange}
+          onApplyCalculation={() => fetchRecommendations(filter)}
+          isLoading={isLoading}
+        />
 
-      {/* 3. Loading State (Skeleton) */}
-      {isLoading && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          {[1, 2, 3].map((idx) => (
-            <div
-              key={idx}
-              className="nb-card"
+        {/* 3. Loading State */}
+        {isLoading && (
+          <div className="nb-stack-4">
+            {[1, 2, 3].map((idx) => (
+              <div
+                key={idx}
+                className="nb-skeleton"
+                style={{
+                  height: '150px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontFamily: 'var(--nb-font-mono)',
+                  fontSize: '0.84rem',
+                  fontWeight: 700,
+                }}
+              >
+                <span>Menyiapkan rekomendasi e-book pilihan #{idx}...</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* 4. Error State */}
+        {!isLoading && isError && (
+          <div
+            style={{
+              padding: '24px',
+              backgroundColor: 'var(--nb-white)',
+              border: '3px solid var(--nb-black)',
+              boxShadow: '4px 4px 0 var(--nb-black)',
+              textAlign: 'center',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '12px',
+            }}
+          >
+            <AlertCircle size={34} color="var(--nb-pink)" aria-hidden="true" />
+            <h2 className="nb-h3" style={{ margin: 0 }}>
+              Rekomendasi E-Book Belum Dapat Dimuat
+            </h2>
+            <p className="nb-body-sm" style={{ color: 'var(--nb-text-muted)', margin: 0 }}>
+              {errorMessage || 'Terjadi kendala saat mengambil daftar rekomendasi dari server.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => fetchRecommendations(filter)}
+              className="nb-pressable"
               style={{
-                height: '140px',
-                backgroundColor: 'var(--nb-muted)',
-                border: '3px solid var(--nb-black)',
-                boxShadow: '4px 4px 0 var(--nb-black)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontFamily: 'var(--nb-font-mono)',
+                minHeight: '44px',
+                padding: '0 20px',
+                backgroundColor: 'var(--nb-yellow)',
+                border: '2px solid var(--nb-black)',
+                boxShadow: '3px 3px 0 var(--nb-black)',
+                fontFamily: 'var(--nb-font-heading)',
                 fontSize: '0.875rem',
-                fontWeight: 700,
+                fontWeight: 800,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
               }}
             >
-              <span>Menghitung peringkat SAW e-book #{idx}...</span>
-            </div>
-          ))}
-        </div>
-      )}
+              <RefreshCw size={16} aria-hidden="true" />
+              <span>Coba Muat Ulang</span>
+            </button>
+          </div>
+        )}
 
-      {/* 4. Error State */}
-      {!isLoading && isError && (
-        <div
-          className="nb-card"
-          style={{
-            padding: '24px',
-            backgroundColor: 'var(--nb-paper)',
-            border: '3px solid var(--nb-black)',
-            boxShadow: '4px 4px 0 var(--nb-black)',
-            textAlign: 'center',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '12px',
-          }}
-        >
-          <AlertCircle size={36} color="var(--nb-pink)" />
-          <h2
+        {/* 5. Empty State */}
+        {!isLoading && !isError && response && response.items.length === 0 && (
+          <div
             style={{
-              fontFamily: 'var(--nb-font-heading)',
-              fontSize: '1.25rem',
-              fontWeight: 800,
-              margin: 0,
+              padding: '28px 20px',
+              backgroundColor: 'var(--nb-white)',
+              border: '3px solid var(--nb-black)',
+              boxShadow: '4px 4px 0 var(--nb-black)',
+              textAlign: 'center',
             }}
           >
-            Gagal Menjalankan Rekomendasi
-          </h2>
-          <p
-            style={{
-              fontFamily: 'var(--nb-font-body)',
-              fontSize: '0.875rem',
-              color: 'var(--nb-text-muted)',
-              margin: 0,
-            }}
-          >
-            {errorMessage || 'Tidak dapat terhubung ke engine kalkulasi SAW backend.'}
-          </p>
-          <button
-            type="button"
-            onClick={() => fetchRecommendations(filter)}
-            style={{
-              marginTop: '8px',
-              height: '40px',
-              padding: '0 20px',
-              backgroundColor: 'var(--nb-yellow)',
-              border: '2px solid var(--nb-black)',
-              boxShadow: '2px 2px 0 var(--nb-black)',
-              fontFamily: 'var(--nb-font-heading)',
-              fontSize: '0.875rem',
-              fontWeight: 800,
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-            }}
-          >
-            <RefreshCw size={16} aria-hidden="true" />
-            <span>Coba Lagi</span>
-          </button>
-        </div>
-      )}
+            <Award size={34} style={{ margin: '0 auto 10px' }} aria-hidden="true" />
+            <h2 className="nb-h3" style={{ margin: '0 0 8px 0' }}>
+              Belum Ada Rekomendasi pada Kategori Ini
+            </h2>
+            <p className="nb-body-sm" style={{ color: 'var(--nb-text-muted)', margin: 0 }}>
+              Coba pilih kategori lain atau tampilkan semua kategori untuk melihat
+              e-book pilihan terbaik di BUKU KITA.
+            </p>
+          </div>
+        )}
 
-      {/* 5. Empty State */}
-      {!isLoading && !isError && response && response.items.length === 0 && (
-        <div
-          className="nb-card"
-          style={{
-            padding: '32px 24px',
-            backgroundColor: 'var(--nb-paper)',
-            border: '3px solid var(--nb-black)',
-            boxShadow: '4px 4px 0 var(--nb-black)',
-            textAlign: 'center',
-          }}
-        >
-          <Sparkles size={36} style={{ margin: '0 auto 12px' }} />
-          <h2
-            style={{
-              fontFamily: 'var(--nb-font-heading)',
-              fontSize: '1.25rem',
-              fontWeight: 800,
-              margin: '0 0 8px 0',
-            }}
-          >
-            Tidak Ada E-Book yang Memenuhi Kriteria
-          </h2>
-          <p
-            style={{
-              fontFamily: 'var(--nb-font-body)',
-              fontSize: '0.875rem',
-              color: 'var(--nb-text-muted)',
-              margin: 0,
-            }}
-          >
-            Coba ubah filter kategori atau periksa apakah e-book pada kategori ini memiliki data lengkap pada kriteria harga, rating, dan penjualan.
-          </p>
-        </div>
-      )}
+        {/* 6. Daftar Kartu Rekomendasi */}
+        {!isLoading && !isError && response && response.items.length > 0 && (
+          <div className="nb-rec-list">
+            {response.items.map((item) => (
+              <RecommendationRankCard
+                key={item.ebookId}
+                item={item}
+                onOpenDetails={(selected) => setSelectedItem(selected)}
+              />
+            ))}
+          </div>
+        )}
 
-      {/* 6. Results List (Ranked Cards) */}
-      {!isLoading && !isError && response && response.items.length > 0 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-          {response.items.map((item) => (
-            <RecommendationRankCard
-              key={item.ebookId}
-              item={item}
-              onOpenDetails={(selected) => setSelectedItem(selected)}
-            />
-          ))}
-        </div>
-      )}
-
-      {/* 7. Calculation Transparency Detail Modal */}
-      <SawCalculationDetailModal
-        item={selectedItem}
-        onClose={() => setSelectedItem(null)}
-      />
+        {/* 7. Modal Penjelasan Rekomendasi (Bahasa Pembeli) */}
+        <SawCalculationDetailModal
+          item={selectedItem}
+          onClose={() => setSelectedItem(null)}
+        />
+      </div>
     </div>
   );
 }

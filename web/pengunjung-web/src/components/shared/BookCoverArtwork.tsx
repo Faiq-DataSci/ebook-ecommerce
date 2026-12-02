@@ -29,103 +29,22 @@ export function BookCoverArtwork({
     <div
       role="img"
       aria-label={`Sampul ilustrasi untuk e-book ${title} karya ${author}`}
+      className={`nb-cover-art ${size === 'lg' ? 'nb-cover-art--lg' : ''}`.trim()}
       style={{
-        aspectRatio: '2 / 3',
-        width: '100%',
         backgroundColor: coverBgMap[accent] ?? 'var(--nb-yellow)',
-        border: 'var(--nb-border-thin)',
-        boxShadow: 'var(--nb-shadow-sm)',
-        padding: size === 'lg' ? 'var(--nb-space-5)' : 'var(--nb-space-3)',
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
-        position: 'relative',
-        overflow: 'hidden',
       }}
     >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '6px',
-          borderBottom: 'var(--nb-border-thin)',
-          paddingBottom: '6px',
-        }}
-      >
-        <span
-          className="nb-mono"
-          style={{
-            backgroundColor: 'var(--nb-white)',
-            border: 'var(--nb-border-thin)',
-            padding: '1px 6px',
-            fontSize: '0.6875rem',
-            fontWeight: 700,
-            textTransform: 'uppercase',
-          }}
-        >
-          FORMAT PDF
-        </span>
-        <span
-          className="nb-mono"
-          style={{
-            backgroundColor: 'var(--nb-paper)',
-            border: '1px solid var(--nb-black)',
-            padding: '1px 6px',
-            fontSize: '0.625rem',
-            fontWeight: 700,
-            textTransform: 'uppercase',
-          }}
-        >
-          E-BOOK RESMI
-        </span>
+      <div className="nb-cover-art-header">
+        <span className="nb-mono nb-cover-art-pdf">PDF</span>
+        <span className="nb-mono nb-cover-art-sub">E-BOOK</span>
       </div>
 
-      <div
-        style={{
-          backgroundColor: 'var(--nb-white)',
-          border: 'var(--nb-border-thin)',
-          boxShadow: 'var(--nb-shadow-sm)',
-          padding: size === 'lg' ? 'var(--nb-space-4)' : 'var(--nb-space-2)',
-          marginBlock: 'var(--nb-space-2)',
-        }}
-      >
-        <p
-          style={{
-            fontFamily: 'var(--nb-font-heading)',
-            fontWeight: 700,
-            fontSize: size === 'lg' ? '1.2rem' : '0.9375rem',
-            lineHeight: 1.2,
-            textTransform: 'uppercase',
-          }}
-        >
-          {title}
-        </p>
+      <div className="nb-cover-art-titlebox">
+        <p className="nb-cover-art-title">{title}</p>
       </div>
 
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '6px',
-          backgroundColor: 'var(--nb-paper)',
-          border: 'var(--nb-border-thin)',
-          padding: '4px 8px',
-        }}
-      >
-        <span
-          className="nb-body-sm"
-          style={{
-            fontWeight: 600,
-            fontSize: '0.75rem',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {author}
-        </span>
+      <div className="nb-cover-art-authorbox">
+        <span className="nb-cover-art-author">{author}</span>
       </div>
     </div>
   );
@@ -147,21 +66,11 @@ export function BookCover({
       !imgError,
   );
 
-  const formats = book.formats && book.formats.length > 0 ? book.formats : ['PDF', 'EPUB'];
+  const formats = book.formats && book.formats.length > 0 ? book.formats : ['PDF'];
 
   if (hasRealImage) {
     return (
-      <div
-        style={{
-          position: 'relative',
-          width: '100%',
-          aspectRatio: '2 / 3',
-          border: '2px solid var(--nb-black)',
-          boxShadow: '3px 3px 0 0 var(--nb-black)',
-          overflow: 'hidden',
-          backgroundColor: 'var(--nb-muted)',
-        }}
-      >
+      <div className="nb-cover-photo">
         <img
           src={book.coverImage}
           alt={`Sampul buku digital ${book.title}`}
@@ -173,29 +82,9 @@ export function BookCover({
             display: 'block',
           }}
         />
-        <div
-          style={{
-            position: 'absolute',
-            bottom: '8px',
-            left: '8px',
-            display: 'flex',
-            gap: '4px',
-            zIndex: 2,
-          }}
-        >
-          {formats.map((fmt) => (
-            <span
-              key={fmt}
-              className="nb-mono"
-              style={{
-                padding: '1px 5px',
-                backgroundColor: 'var(--nb-paper)',
-                border: '1px solid var(--nb-black)',
-                fontSize: '0.625rem',
-                fontWeight: 700,
-                color: 'var(--nb-black)',
-              }}
-            >
+        <div className="nb-cover-formats">
+          {formats.slice(0, 2).map((fmt) => (
+            <span key={fmt} className="nb-mono nb-cover-fmt-tag">
               {fmt}
             </span>
           ))}
@@ -215,33 +104,6 @@ export function BookCover({
         accent={book.coverAccent}
         size={size}
       />
-      <div
-        style={{
-          position: 'absolute',
-          bottom: '8px',
-          left: '8px',
-          display: 'flex',
-          gap: '4px',
-          zIndex: 2,
-        }}
-      >
-        {formats.map((fmt) => (
-          <span
-            key={fmt}
-            className="nb-mono"
-            style={{
-              padding: '1px 5px',
-              backgroundColor: 'var(--nb-paper)',
-              border: '1px solid var(--nb-black)',
-              fontSize: '0.625rem',
-              fontWeight: 700,
-              color: 'var(--nb-black)',
-            }}
-          >
-            {fmt}
-          </span>
-        ))}
-      </div>
     </div>
   );
 }

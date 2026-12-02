@@ -29,12 +29,6 @@ const toneColorMap: Record<CardTone, string> = {
   muted: 'var(--nb-muted)',
 };
 
-const paddingMap = {
-  sm: 'var(--nb-space-4)',
-  md: 'var(--nb-space-5)',
-  lg: 'var(--nb-space-6)',
-};
-
 export function Card({
   tone = 'white',
   zone = 'B',
@@ -45,21 +39,20 @@ export function Card({
   style,
   ...rest
 }: CardProps) {
-  const shadowByZone =
+  const zoneClass =
     zone === 'A'
-      ? 'var(--nb-shadow-lg)'
+      ? 'nb-card-zone-a'
       : zone === 'C'
-        ? 'var(--nb-shadow-sm)'
-        : 'var(--nb-shadow)';
+        ? 'nb-card-zone-c'
+        : 'nb-card-zone-b';
+
+  const padClass = `nb-card-pad-${padding}`;
 
   return (
     <div
-      className={`${interactive ? 'nb-pressable' : ''} ${className}`.trim()}
+      className={`nb-card-box ${zoneClass} ${padClass} ${interactive ? 'nb-pressable' : ''} ${className}`.trim()}
       style={{
         backgroundColor: toneColorMap[tone],
-        border: zone === 'C' ? 'var(--nb-border-thin)' : 'var(--nb-border)',
-        boxShadow: interactive ? undefined : shadowByZone,
-        padding: paddingMap[padding],
         ...style,
       }}
       {...rest}

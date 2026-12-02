@@ -72,7 +72,7 @@ export function Pagination({
           onClick={() => onPageChange(currentPage - 1)}
           className="nb-pressable"
           style={{
-            minHeight: '40px',
+            minHeight: '44px',
             paddingInline: '14px',
             backgroundColor:
               currentPage <= 1 ? 'var(--nb-muted)' : 'var(--nb-white)',
@@ -103,8 +103,8 @@ export function Pagination({
               onClick={() => onPageChange(pageNumber)}
               className="nb-pressable"
               style={{
-                width: '40px',
-                height: '40px',
+                minWidth: '44px',
+                minHeight: '44px',
                 backgroundColor: isActive
                   ? 'var(--nb-yellow)'
                   : 'var(--nb-white)',
@@ -130,7 +130,7 @@ export function Pagination({
           onClick={() => onPageChange(currentPage + 1)}
           className="nb-pressable"
           style={{
-            minHeight: '40px',
+            minHeight: '44px',
             paddingInline: '14px',
             backgroundColor:
               currentPage >= totalPages ? 'var(--nb-muted)' : 'var(--nb-white)',

@@ -1,4 +1,4 @@
-import { BadgeCheck, Sparkles } from 'lucide-react';
+import { Award, BadgeCheck } from 'lucide-react';
 
 interface CatalogBottomBannerProps {
   onOpenCalculator?: () => void;
@@ -70,7 +70,7 @@ export function CatalogBottomBanner({ onOpenCalculator }: CatalogBottomBannerPro
             display: 'inline-flex',
             alignItems: 'center',
             gap: '6px',
-            minHeight: '40px',
+            minHeight: '44px',
             paddingInline: '16px',
             backgroundColor: 'var(--nb-lavender)',
             color: 'var(--nb-black)',
@@ -84,7 +84,7 @@ export function CatalogBottomBanner({ onOpenCalculator }: CatalogBottomBannerPro
             cursor: 'pointer',
           }}
         >
-          <Sparkles size={18} strokeWidth={2.25} />
+          <Award size={18} strokeWidth={2.25} aria-hidden="true" />
           Lihat Pilihan Terbaik
         </button>
       </div>

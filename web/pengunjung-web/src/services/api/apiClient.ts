@@ -51,6 +51,7 @@ export async function fetchPublicApi<T>(
     const cleanPath = path.startsWith('/') ? path : `/${path}`;
     const response = await fetch(`${APP_CONFIG.API_BASE_URL}${cleanPath}`, {
       method: 'GET',
+      cache: 'no-store',
       headers: {
         Accept: 'application/json',
       },
@@ -72,11 +73,37 @@ export async function fetchPublicApi<T>(
 
 const ACCESS_TOKEN_KEY = 'ebook_store_access_token';
 
+const RAW_SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL || '').trim();
+const RAW_SUPABASE_ANON_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
+
+export const SUPABASE_AUTH_CONFIG = {
+  url: RAW_SUPABASE_URL.replace(/\/+$/, ''),
+  anonKey: RAW_SUPABASE_ANON_KEY,
+  isConfigured: Boolean(
+    RAW_SUPABASE_URL &&
+      RAW_SUPABASE_ANON_KEY &&
+      !RAW_SUPABASE_URL.includes('PROJECT_REF') &&
+      !RAW_SUPABASE_ANON_KEY.includes('ganti_dengan'),
+  ),
+} as const;
+
 export function getStoredAccessToken(): string | null {
   try {
     return window.localStorage.getItem(ACCESS_TOKEN_KEY);
   } catch {
     return null;
+  }
+}
+
+export function setStoredAccessToken(token: string | null): void {
+  try {
+    if (token) {
+      window.localStorage.setItem(ACCESS_TOKEN_KEY, token);
+    } else {
+      window.localStorage.removeItem(ACCESS_TOKEN_KEY);
+    }
+  } catch {
+    // Ignore storage quota or private browsing errors
   }
 }
 
@@ -99,6 +126,7 @@ export async function fetchAuthenticatedApi<T>(
     const cleanPath = path.startsWith('/') ? path : `/${path}`;
     const response = await fetch(`${APP_CONFIG.API_BASE_URL}${cleanPath}`, {
       method: options?.method ?? 'GET',
+      cache: 'no-store',
       headers: {
         Accept: 'application/json',
         'Content-Type': 'application/json',

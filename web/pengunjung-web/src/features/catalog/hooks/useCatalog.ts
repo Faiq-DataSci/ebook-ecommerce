@@ -25,7 +25,6 @@ export function useCatalog() {
   const [books, setBooks] = useState<Book[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [authors, setAuthors] = useState<string[]>([]);
-  const [cartCount, setCartCount] = useState<number>(3); // Initial Stitch mockup cart count
   const [viewState, setViewState] = useState<'loading' | 'ready' | 'error'>(
     'loading',
   );
@@ -94,27 +93,43 @@ export function useCatalog() {
 
   useEffect(() => {
     let ignore = false;
-    Promise.all([
-      bookService.getAllBooks(),
-      bookService.getCategories(),
-      bookService.getAuthors(),
-    ])
-      .then(([allBooks, allCategories, allAuthors]) => {
-        if (!ignore) {
-          setBooks(allBooks);
-          setCategories(allCategories);
-          setAuthors(allAuthors);
-          setViewState('ready');
-        }
-      })
-      .catch(() => {
-        if (!ignore) {
-          setViewState('error');
-        }
-      });
+
+    const syncCatalog = () => {
+      Promise.all([
+        bookService.getAllBooks(),
+        bookService.getCategories(),
+        bookService.getAuthors(),
+      ])
+        .then(([allBooks, allCategories, allAuthors]) => {
+          if (!ignore) {
+            setBooks(allBooks);
+            setCategories(allCategories);
+            setAuthors(allAuthors);
+            setViewState('ready');
+          }
+        })
+        .catch(() => {
+          if (!ignore) {
+            setViewState('error');
+          }
+        });
+    };
+
+    syncCatalog();
+
+    const handleFocus = () => {
+      if (document.visibilityState === 'visible') {
+        syncCatalog();
+      }
+    };
+
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleFocus);
 
     return () => {
       ignore = true;
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleFocus);
     };
   }, []);
 
@@ -331,11 +346,6 @@ export function useCatalog() {
     );
   };
 
-  const addToCart = (book: Book) => {
-    setCartCount((prev) => prev + 1);
-    showToast(`Ditambahkan ke troli: "${book.title}"`, 'yellow');
-  };
-
   const hasActiveFilters = Boolean(
     filters.search ||
       filters.categoryId ||
@@ -361,7 +371,6 @@ export function useCatalog() {
     viewMode,
     viewState,
     toasts,
-    cartCount,
     hasActiveFilters,
     setViewState,
     setViewMode,
@@ -377,7 +386,6 @@ export function useCatalog() {
     resetFilters,
     showToast,
     dismissToast,
-    addToCart,
     retryFetch: fetchCatalogData,
   };
 }
