@@ -137,6 +137,77 @@ export class OrderRepository {
     })
   }
 
+  async createFreeOrderTransaction(params: {
+    userId: string
+    orderNumber: string
+    expiresAt: Date
+    items: Array<{ ebookId: string; unitPrice: string }>
+    paymentRef: string
+  }) {
+    return prisma.$transaction(async (tx) => {
+      const now = new Date()
+
+      const order = await tx.order.create({
+        data: {
+          userId: params.userId,
+          orderNumber: params.orderNumber,
+          totalAmount: '0.00',
+          status: 'PAID',
+          expiresAt: params.expiresAt,
+          items: {
+            create: params.items.map((item) => ({
+              ebookId: item.ebookId,
+              unitPrice: item.unitPrice,
+            })),
+          },
+        },
+        select: orderDetailSelect,
+      })
+
+      for (const item of params.items) {
+        await tx.ebookAccess.upsert({
+          where: {
+            userId_ebookId: {
+              userId: params.userId,
+              ebookId: item.ebookId,
+            },
+          },
+          update: {
+            isRevoked: false,
+            orderId: order.id,
+            grantedAt: now,
+          },
+          create: {
+            userId: params.userId,
+            ebookId: item.ebookId,
+            orderId: order.id,
+            isRevoked: false,
+            grantedAt: now,
+          },
+        })
+
+        await tx.ebook.update({
+          where: { id: item.ebookId },
+          data: {
+            salesCount: {
+              increment: 1,
+            },
+          },
+        })
+      }
+
+      // Sesuai constraint DB (payments.amount > 0 & transactions.amount > 0),
+      // pesanan gratis Rp 0 tidak membuat baris Payment/Transaction bernilai 0.
+      return {
+        order: {
+          ...order,
+          payments: [],
+        },
+        payment: null,
+      }
+    })
+  }
+
   async findOrdersByUserId(userId: string, query: GetOrdersQuery) {
     const skip = (query.page - 1) * query.limit
     const take = query.limit

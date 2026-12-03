@@ -1,5 +1,7 @@
 import { prisma } from '../../../config/prisma.js'
 import { AppError } from '../../../utils/app-error.js'
+import { recordSecurityEvent } from '../../../utils/audit-logger.js'
+import { paymentService } from '../../payments/payment.service.js'
 import type {
   GetAdminOrdersQuery,
   GetAdminPaymentsQuery,
@@ -626,5 +628,91 @@ export async function toggleAdminAccessByIdRecord(
     orderNumber: existing.order.orderNumber,
     grantedAt: updated.grantedAt.toISOString(),
     isRevoked: updated.isRevoked,
+  }
+}
+
+export async function simulateAdminOrderPaymentRecord(
+  orderId: string,
+  eventType: 'settlement' | 'expire' | 'cancel',
+  actorSupabaseId?: string,
+) {
+  paymentService.assertTestModeAllowed()
+
+  const existing = await prisma.order.findUnique({
+    where: { id: orderId },
+    include: orderInclude,
+  })
+
+  if (!existing) {
+    throw new AppError(404, 'ORDER_NOT_FOUND', 'Pesanan tidak ditemukan')
+  }
+
+  const latestPayment = existing.payments[0]
+  if (!latestPayment || !latestPayment.externalRef) {
+    throw new AppError(
+      404,
+      'PAYMENT_NOT_FOUND',
+      'Data pembayaran untuk pesanan ini tidak ditemukan',
+    )
+  }
+
+  if (latestPayment.status !== 'PENDING' || existing.status !== 'PENDING') {
+    throw new AppError(
+      409,
+      'PAYMENT_ALREADY_FINAL',
+      `Pesanan ${existing.orderNumber} sudah berstatus ${existing.status} (${latestPayment.status}) dan tidak dapat disimulasikan ulang`,
+    )
+  }
+
+  let xenditSimulated = false
+  let xenditPaymentId: string | null = null
+
+  if (eventType === 'settlement') {
+    const simResult = await paymentService.simulateXenditSettlementIfAvailable(latestPayment)
+    xenditSimulated = simResult.xenditSimulated
+    xenditPaymentId = simResult.xenditPaymentId
+  }
+
+  const mappedStatus =
+    eventType === 'settlement' ? 'PAID' : eventType === 'expire' ? 'EXPIRED' : 'CANCEL'
+
+  const webhookResult = await paymentService.processWebhook({
+    externalRef: latestPayment.externalRef,
+    status: mappedStatus,
+    amount: Number(latestPayment.amount),
+    orderNumber: existing.orderNumber,
+  })
+
+  recordSecurityEvent({
+    action: 'ADMIN_SIMULATE_PAYMENT_WEBHOOK',
+    entityType: 'ORDER',
+    entityId: existing.id,
+    actorSupabaseId,
+    metadata: {
+      orderNumber: existing.orderNumber,
+      externalRef: latestPayment.externalRef,
+      eventType,
+      mappedStatus,
+      amount: Number(latestPayment.amount),
+      xenditSimulated,
+      xenditPaymentId,
+    },
+  })
+
+  const updated = await prisma.order.findUnique({
+    where: { id: orderId },
+    include: orderInclude,
+  })
+
+  if (!updated) {
+    throw new AppError(404, 'ORDER_NOT_FOUND', 'Pesanan tidak ditemukan')
+  }
+
+  return {
+    isDemoMode: true,
+    order: mapRawOrder(updated),
+    webhookResult,
+    xenditSimulated,
+    xenditPaymentId,
   }
 }

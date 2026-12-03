@@ -2,6 +2,8 @@ import { env } from '../../config/env.js'
 import { createXenditDynamicQris } from '../../integrations/payment/xendit.client.js'
 import type { AuthenticatedUser } from '../../middlewares/auth.middleware.js'
 import { AppError } from '../../utils/app-error.js'
+import { invalidateCatalogAndSawCache } from '../../utils/ttl-cache.js'
+import { paymentService } from '../payments/payment.service.js'
 import { userRepository, type UserRepository } from '../users/user.repository.js'
 import { orderRepository, type OrderRepository } from './order.repository.js'
 import type { CreateOrderInput, GetOrdersQuery } from './order.schema.js'
@@ -52,6 +54,20 @@ export class OrderService {
       ebookId: ebook.id,
       unitPrice: Number(ebook.price).toFixed(2),
     }))
+
+    // E-book gratis (Rp 0) tidak dikirim ke Xendit QRIS (nominal minimum gateway Rp 1);
+    // langsung diverifikasi dan diaktifkan hak bacanya secara atomik di backend.
+    if (totalNumber <= 0) {
+      const freeResult = await this.orderRepo.createFreeOrderTransaction({
+        userId: user.id,
+        orderNumber,
+        expiresAt,
+        items,
+        paymentRef,
+      })
+      invalidateCatalogAndSawCache()
+      return freeResult
+    }
 
     const provider = process.env.PAYMENT_GATEWAY_PROVIDER || env.PAYMENT_GATEWAY_PROVIDER
     const serverKey = process.env.PAYMENT_GATEWAY_SERVER_KEY || env.PAYMENT_GATEWAY_SERVER_KEY
@@ -136,6 +152,17 @@ export class OrderService {
     // IDOR protection: only owner or ADMIN can view order
     if (order.userId !== user.id && authUser.role !== 'ADMIN') {
       throw new AppError(403, 'FORBIDDEN', 'Anda tidak berhak mengakses pesanan ini')
+    }
+
+    // Sinkronkan status PENDING dengan Xendit API (memungkinkan pelunasan dari Xendit Dashboard tanpa ngrok)
+    if (order.status === 'PENDING') {
+      const synced = await paymentService.syncPendingOrderWithXendit(order.id)
+      if (synced) {
+        const refreshed = await this.orderRepo.findOrderById(orderId)
+        if (refreshed) {
+          return refreshed
+        }
+      }
     }
 
     return order

@@ -5,6 +5,8 @@ import { sendSuccess } from '../../utils/response.js'
 import {
   isXenditWebhookPayload,
   normalizeWebhookPayload,
+  type DemoQrisLookupInput,
+  type DemoQrisPayInput,
   type PaymentWebhookPayload,
 } from './payment.schema.js'
 import { paymentService } from './payment.service.js'
@@ -39,6 +41,45 @@ export async function paymentWebhookController(
 
     const normalized = normalizeWebhookPayload(payload)
     const result = await paymentService.processWebhook(normalized)
+    sendSuccess(res, result, 200, undefined, result.message)
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function demoQrisStatusController(
+  _req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const status = paymentService.getDemoQrisStatus()
+    sendSuccess(res, status, 200, undefined, status.label)
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function demoQrisLookupController(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const result = await paymentService.lookupDemoQris(req.body as DemoQrisLookupInput)
+    sendSuccess(res, result, 200, undefined, 'Tagihan QRIS demo ditemukan')
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function demoQrisPayController(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const result = await paymentService.payDemoQris(req.body as DemoQrisPayInput)
     sendSuccess(res, result, 200, undefined, result.message)
   } catch (err) {
     next(err)

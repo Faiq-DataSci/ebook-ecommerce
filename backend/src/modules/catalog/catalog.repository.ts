@@ -23,6 +23,11 @@ export const publicEbookSelect = {
       slug: true,
     },
   },
+  _count: {
+    select: {
+      reviews: true,
+    },
+  },
 } as const
 
 export class CatalogRepository {

@@ -175,6 +175,10 @@ export const toggleOrderAccessSchema = z.object({
   isRevoked: z.boolean(),
 })
 
+export const simulateAdminOrderPaymentSchema = z.object({
+  eventType: z.enum(['settlement', 'expire', 'cancel']).default('settlement'),
+})
+
 const optionalDateString = z
   .string()
   .trim()
@@ -223,6 +227,7 @@ export type GetAdminOrdersQuery = z.infer<typeof getAdminOrdersQuerySchema>
 export type GetAdminPaymentsQuery = z.infer<typeof getAdminPaymentsQuerySchema>
 export type AdminOrderIdParam = z.infer<typeof adminOrderIdParamSchema>
 export type ToggleOrderAccessInput = z.infer<typeof toggleOrderAccessSchema>
+export type SimulateAdminOrderPaymentInput = z.infer<typeof simulateAdminOrderPaymentSchema>
 
 export type GetAdminTransactionsQuery = z.infer<typeof getAdminTransactionsQuerySchema>
 export type GetAdminSalesReportQuery = z.infer<typeof getAdminSalesReportQuerySchema>

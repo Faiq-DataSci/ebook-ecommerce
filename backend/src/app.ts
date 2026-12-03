@@ -32,7 +32,9 @@ const allowedOrigins = env.CORS_ORIGINS.split(',')
 
 const isLocalhostDevOrigin = (origin: string): boolean =>
   env.NODE_ENV === 'development' &&
-  /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
+  /^https?:\/\/(localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3})(:\d+)?$/.test(
+    origin,
+  )
 
 export const app = express()
 
@@ -84,8 +86,8 @@ app.use('/api/v1/admin', noStoreCacheHeaders, sensitiveEndpointLimiter, adminRou
 
 app.use('/api/v1/auth', noStoreCacheHeaders, sensitiveEndpointLimiter, authRouter)
 app.use('/api/v1/users', noStoreCacheHeaders, userRouter)
-app.use('/api/v1/categories', categoriesRouter)
-app.use('/api/v1/ebooks', ebooksRouter)
+app.use('/api/v1/categories', noStoreCacheHeaders, categoriesRouter)
+app.use('/api/v1/ebooks', noStoreCacheHeaders, ebooksRouter)
 app.use('/api/v1/orders', noStoreCacheHeaders, orderRouter)
 app.use('/api/v1/payments', noStoreCacheHeaders, sensitiveEndpointLimiter, paymentRouter)
 app.use('/api/v1/transactions', transactionRouter)

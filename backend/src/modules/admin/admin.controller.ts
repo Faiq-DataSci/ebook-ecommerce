@@ -335,3 +335,21 @@ export async function toggleAccessById(req: Request, res: Response, next: NextFu
   }
 }
 
+export async function simulateOrderPayment(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { id } = req.params as { id: string }
+    const { eventType } = req.body as { eventType: 'settlement' | 'expire' | 'cancel' }
+    const actorSupabaseId = req.user?.id
+    const result = await adminService.simulateOrderPayment(id, eventType, actorSupabaseId)
+    const msg =
+      eventType === 'settlement'
+        ? 'Simulasi pembayaran lunas (Xendit Test Mode) berhasil diproses ke database'
+        : eventType === 'expire'
+          ? 'Simulasi kedaluwarsa pembayaran berhasil diproses ke database'
+          : 'Simulasi pembatalan pembayaran berhasil diproses ke database'
+    sendSuccess(res, result, 200, undefined, msg)
+  } catch (err) {
+    next(err)
+  }
+}
+

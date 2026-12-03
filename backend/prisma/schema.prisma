@@ -46,6 +46,7 @@ model User {
   orders         Order[]
   transactions   Transaction[]
   ebookAccesses  EbookAccess[]
+  reviews        EbookReview[]
   auditLogs      AuditLog[]
 
   @@map("users")
@@ -85,6 +86,7 @@ model Ebook {
   category      Category      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   orderItems    OrderItem[]
   ebookAccesses EbookAccess[]
+  reviews       EbookReview[]
 
   @@index([categoryId])
   @@index([isActive])
@@ -217,4 +219,24 @@ model SawCriterion {
 
   @@index([isActive, sortOrder])
   @@map("saw_criteria")
+}
+
+model EbookReview {
+  id                 String   @id @default(uuid()) @db.Uuid
+  ebookId            String   @map("ebook_id") @db.Uuid
+  userId             String   @map("user_id") @db.Uuid
+  rating             Int
+  title              String   @db.VarChar(120)
+  comment            String   @db.VarChar(2000)
+  isVerifiedPurchase Boolean  @default(false) @map("is_verified_purchase")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  ebook              Ebook    @relation(fields: [ebookId], references: [id], onDelete: Cascade)
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, ebookId])
+  @@index([ebookId, createdAt])
+  @@index([ebookId, rating])
+  @@map("ebook_reviews")
 }

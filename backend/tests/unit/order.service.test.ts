@@ -138,7 +138,7 @@ describe('OrderService Unit Tests', () => {
     })
 
     expect(result.order.totalAmount).toBe('125000.00')
-    expect(result.payment.amount).toBe('125000.00')
+    expect(result.payment?.amount).toBe('125000.00')
     expect(mockOrderRepo.createOrderTransaction).toHaveBeenCalledWith(
       expect.objectContaining({
         userId: mockDbUser.id,
@@ -149,6 +149,43 @@ describe('OrderService Unit Tests', () => {
         ],
       }),
     )
+  })
+
+  it('createOrder completes free Rp 0 ebooks immediately without calling payment gateway', async () => {
+    const freeEbook = {
+      id: '00000000-0000-4000-8000-000000000099',
+      title: 'AI Engineering (Gratis)',
+      price: 0 as any,
+      isActive: true,
+    }
+    const mockOrderRepo = {
+      findUserAccesses: vi.fn().mockResolvedValue([]),
+      findActiveEbooksByIds: vi.fn().mockResolvedValue([freeEbook]),
+      createFreeOrderTransaction: vi.fn().mockImplementation(async (params) => ({
+        order: {
+          id: 'ord-free-1',
+          userId: params.userId,
+          orderNumber: params.orderNumber,
+          totalAmount: '0.00',
+          status: 'PAID',
+          items: params.items,
+          payments: [],
+        },
+        payment: null,
+      })),
+    } as unknown as OrderRepository
+    const mockUserRepo = {
+      findBySupabaseId: vi.fn().mockResolvedValue(mockDbUser),
+    } as unknown as UserRepository
+
+    const service = new OrderService(mockOrderRepo, mockUserRepo)
+    const result = await service.createOrder(mockAuthCustomer, {
+      ebookIds: [freeEbook.id],
+    })
+
+    expect(result.order.status).toBe('PAID')
+    expect(result.payment).toBeNull()
+    expect(mockOrderRepo.createFreeOrderTransaction).toHaveBeenCalledTimes(1)
   })
 
   it('getMyOrders returns paginated order list with metadata', async () => {

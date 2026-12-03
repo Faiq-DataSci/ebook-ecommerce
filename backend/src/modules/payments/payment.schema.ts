@@ -49,6 +49,38 @@ export type PaymentWebhookInput = z.infer<typeof internalPaymentWebhookSchema>
 export type XenditQrWebhookInput = z.infer<typeof xenditQrWebhookSchema>
 export type PaymentWebhookPayload = z.infer<typeof paymentWebhookSchema>
 
+export const demoQrisWalletSourceEnum = z.enum([
+  'GOPAY_DEMO',
+  'DANA_DEMO',
+  'OVO_DEMO',
+  'SHOPEEPAY_DEMO',
+  'QRIS_DEMO',
+])
+
+export const demoQrisLookupSchema = z
+  .object({
+    qrString: z.string().trim().min(5, 'Kode QRIS terlalu pendek').optional(),
+    externalRef: z.string().trim().min(3, 'Referensi pembayaran tidak valid').optional(),
+    orderNumber: z.string().trim().min(3, 'Nomor pesanan tidak valid').optional(),
+  })
+  .refine((val) => Boolean(val.qrString || val.externalRef || val.orderNumber), {
+    message: 'Minimal salah satu dari qrString, externalRef, atau orderNumber wajib diisi',
+  })
+
+export const demoQrisPaySchema = z
+  .object({
+    qrString: z.string().trim().min(5, 'Kode QRIS terlalu pendek').optional(),
+    externalRef: z.string().trim().min(3, 'Referensi pembayaran tidak valid').optional(),
+    orderNumber: z.string().trim().min(3, 'Nomor pesanan tidak valid').optional(),
+    walletSource: demoQrisWalletSourceEnum.default('GOPAY_DEMO'),
+  })
+  .refine((val) => Boolean(val.qrString || val.externalRef || val.orderNumber), {
+    message: 'Minimal salah satu dari qrString, externalRef, atau orderNumber wajib diisi',
+  })
+
+export type DemoQrisLookupInput = z.infer<typeof demoQrisLookupSchema>
+export type DemoQrisPayInput = z.infer<typeof demoQrisPaySchema>
+
 export function isXenditWebhookPayload(
   payload: PaymentWebhookPayload,
 ): payload is XenditQrWebhookInput {

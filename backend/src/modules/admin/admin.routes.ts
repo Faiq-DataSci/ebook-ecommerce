@@ -21,6 +21,7 @@ import {
   getAdminTransactions,
   getDashboard,
   getSawWeights,
+  simulateOrderPayment,
   toggleAccessById,
   toggleCategoryStatus,
   toggleCustomerStatus,
@@ -47,6 +48,7 @@ import {
   getAdminPaymentsQuerySchema,
   getAdminSalesReportQuerySchema,
   getAdminTransactionsQuerySchema,
+  simulateAdminOrderPaymentSchema,
   toggleAccessByIdSchema,
   toggleCategoryStatusSchema,
   toggleCustomerStatusSchema,
@@ -180,6 +182,11 @@ adminRouter.patch(
   '/orders/:id/access',
   validate({ params: adminOrderIdParamSchema, body: toggleOrderAccessSchema }),
   toggleOrderAccess,
+)
+adminRouter.post(
+  '/orders/:id/simulate-payment',
+  validate({ params: adminOrderIdParamSchema, body: simulateAdminOrderPaymentSchema }),
+  simulateOrderPayment,
 )
 adminRouter.patch(
   '/accesses/:id',

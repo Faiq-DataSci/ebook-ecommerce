@@ -18,8 +18,42 @@ export interface XenditQrisResult {
   expiresAt: string | null
 }
 
+export interface XenditQrisPaymentRecord {
+  id: string
+  qrId: string
+  referenceId: string
+  amount: number
+  currency: string
+  status: string
+  channelCode: string | null
+  created: string | null
+}
+
 const XENDIT_DEFAULT_BASE_URL = 'https://api.xendit.co'
 const XENDIT_QR_API_VERSION = '2022-07-31'
+
+export function isXenditTestMode(): boolean {
+  const rawNodeEnv = (process.env.NODE_ENV || env.NODE_ENV).trim().toLowerCase()
+  if (rawNodeEnv === 'production') {
+    return false
+  }
+
+  const rawIsProd = process.env.PAYMENT_GATEWAY_IS_PRODUCTION
+  const isProdFlag =
+    rawIsProd !== undefined
+      ? ['true', '1'].includes(rawIsProd.trim().toLowerCase())
+      : env.PAYMENT_GATEWAY_IS_PRODUCTION
+  if (isProdFlag) {
+    return false
+  }
+
+  const serverKey = (process.env.PAYMENT_GATEWAY_SERVER_KEY || env.PAYMENT_GATEWAY_SERVER_KEY || '').trim()
+  if (serverKey.startsWith('xnd_production_')) {
+    return false
+  }
+
+  return true
+}
 
 function getXenditConfig() {
   const serverKey = process.env.PAYMENT_GATEWAY_SERVER_KEY || env.PAYMENT_GATEWAY_SERVER_KEY
@@ -137,4 +171,51 @@ export async function simulateXenditQrisPayment(
   }
 
   return data
+}
+
+export async function getXenditQrisPayments(qrId: string): Promise<XenditQrisPaymentRecord[]> {
+  const { baseUrl, authHeader } = getXenditConfig()
+
+  const response = await fetch(`${baseUrl}/qr_codes/${encodeURIComponent(qrId)}/payments`, {
+    method: 'GET',
+    headers: {
+      Accept: 'application/json',
+      Authorization: authHeader,
+      'api-version': XENDIT_QR_API_VERSION,
+    },
+  })
+
+  const raw = (await response.json().catch(() => null)) as unknown
+
+  if (!response.ok) {
+    const errObj = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
+    const message =
+      (typeof errObj.message === 'string' && errObj.message) ||
+      (typeof errObj.error_code === 'string' && errObj.error_code) ||
+      `HTTP ${response.status}`
+    throw new AppError(
+      502,
+      'PAYMENT_GATEWAY_ERROR',
+      `Gagal memeriksa status pembayaran QRIS Xendit [${response.status}]: ${message}`,
+    )
+  }
+
+  const list = Array.isArray(raw)
+    ? raw
+    : raw && typeof raw === 'object' && Array.isArray((raw as { data?: unknown }).data)
+      ? ((raw as { data: unknown[] }).data)
+      : []
+
+  return list
+    .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+    .map((item) => ({
+      id: typeof item.id === 'string' ? item.id : '',
+      qrId: typeof item.qr_id === 'string' ? item.qr_id : qrId,
+      referenceId: typeof item.reference_id === 'string' ? item.reference_id : '',
+      amount: typeof item.amount === 'number' ? item.amount : Number(item.amount ?? 0),
+      currency: typeof item.currency === 'string' ? item.currency : 'IDR',
+      status: typeof item.status === 'string' ? item.status.toUpperCase() : 'UNKNOWN',
+      channelCode: typeof item.channel_code === 'string' ? item.channel_code : null,
+      created: typeof item.created === 'string' ? item.created : null,
+    }))
 }

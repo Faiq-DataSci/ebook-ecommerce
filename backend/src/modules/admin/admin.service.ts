@@ -132,6 +132,16 @@ export class AdminService {
   async toggleAccessById(accessId: string, isRevoked: boolean, actorUserId?: string) {
     return this.repo.toggleAccessById(accessId, isRevoked, actorUserId)
   }
+
+  async simulateOrderPayment(
+    orderId: string,
+    eventType: 'settlement' | 'expire' | 'cancel',
+    actorUserId?: string,
+  ) {
+    const res = await this.repo.simulateOrderPayment(orderId, eventType, actorUserId)
+    invalidateCatalogAndSawCache()
+    return res
+  }
 }
 
 export const adminService = new AdminService()

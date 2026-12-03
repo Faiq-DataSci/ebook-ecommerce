@@ -45,6 +45,7 @@ import {
   findAdminPaymentRecords,
   findAdminTransactionRecords,
   getAdminSalesReportRecord,
+  simulateAdminOrderPaymentRecord,
   toggleAdminAccessByIdRecord,
   toggleAdminOrderAccessRecord,
 } from './repositories/admin-transaction.repository.js'
@@ -142,6 +143,14 @@ export class AdminRepository {
 
   async toggleAccessById(accessId: string, isRevoked: boolean, actorUserId?: string) {
     return toggleAdminAccessByIdRecord(accessId, isRevoked, actorUserId)
+  }
+
+  async simulateOrderPayment(
+    orderId: string,
+    eventType: 'settlement' | 'expire' | 'cancel',
+    actorUserId?: string,
+  ) {
+    return simulateAdminOrderPaymentRecord(orderId, eventType, actorUserId)
   }
 }
 
