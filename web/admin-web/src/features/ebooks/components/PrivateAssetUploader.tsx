@@ -1,4 +1,13 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+
+function formatDisplayFileName(rawName?: string): string {
+  if (!rawName) return ''
+  const baseName = rawName.split('/').pop() || rawName
+  return baseName.replace(
+    /^\d{10,}-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-/i,
+    '',
+  )
+}
 
 interface PrivateAssetUploaderProps {
   label: string
@@ -29,6 +38,14 @@ export function PrivateAssetUploader({
   const [uploadProgress, setUploadProgress] = useState<number | null>(null)
   const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (localPreviewUrl) {
+        URL.revokeObjectURL(localPreviewUrl)
+      }
+    }
+  }, [localPreviewUrl])
 
   const handleValidateAndSelect = (file: File) => {
     setErrorMessage(null)
@@ -64,7 +81,10 @@ export function PrivateAssetUploader({
     // Create local preview if image
     if (file.type.startsWith('image/')) {
       const url = URL.createObjectURL(file)
-      setLocalPreviewUrl(url)
+      setLocalPreviewUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev)
+        return url
+      })
     }
 
     // Simulate upload progress animation
@@ -96,10 +116,12 @@ export function PrivateAssetUploader({
     if (e.target.files && e.target.files[0]) {
       handleValidateAndSelect(e.target.files[0])
     }
+    e.target.value = ''
   }
 
   const activePreview = localPreviewUrl || previewUrl
   const hasFile = Boolean(fileName)
+  const displayFileName = formatDisplayFileName(fileName)
 
   return (
     <div className={`nb-asset-uploader-card ${isPrivate ? 'is-private' : 'is-public'}`}>
@@ -147,7 +169,7 @@ export function PrivateAssetUploader({
 
               <div className="nb-file-attached-meta">
                 <span className="nb-file-attached-name" title={fileName}>
-                  {fileName}
+                  {displayFileName}
                 </span>
                 <div className="nb-file-attached-sub">
                   <span className="nb-file-status-badge">
@@ -176,7 +198,13 @@ export function PrivateAssetUploader({
                   type="button"
                   className="nb-btn-delete"
                   onClick={() => {
-                    setLocalPreviewUrl(null)
+                    setLocalPreviewUrl((prev) => {
+                      if (prev) URL.revokeObjectURL(prev)
+                      return null
+                    })
+                    if (fileInputRef.current) {
+                      fileInputRef.current.value = ''
+                    }
                     onFileRemove()
                   }}
                   title="Hapus berkas ini"

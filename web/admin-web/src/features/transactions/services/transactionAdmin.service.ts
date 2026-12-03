@@ -359,3 +359,52 @@ export async function toggleAdminOrderAccess(
         })
   }
 }
+
+export interface SimulateAdminPaymentResult {
+  isDemoMode: boolean
+  order: OrderRecord
+  webhookStatus: string
+  xenditSimulated: boolean
+  xenditPaymentId: string | null
+  message: string
+}
+
+export async function simulateAdminOrderPayment(
+  orderId: string,
+  eventType: 'settlement' | 'expire' | 'cancel',
+): Promise<SimulateAdminPaymentResult> {
+  try {
+    const res = await apiClient.post<{
+      isDemoMode: boolean
+      order: RawAdminOrder
+      webhookResult: {
+        processed: boolean
+        status: string
+        message: string
+      }
+      xenditSimulated: boolean
+      xenditPaymentId: string | null
+    }>(`/admin/orders/${orderId}/simulate-payment`, { eventType })
+
+    return {
+      isDemoMode: Boolean(res.data?.isDemoMode),
+      order: mapRawOrderToRecord(res.data.order),
+      webhookStatus: res.data?.webhookResult?.status ?? 'VERIFIED',
+      xenditSimulated: Boolean(res.data?.xenditSimulated),
+      xenditPaymentId: res.data?.xenditPaymentId ?? null,
+      message:
+        res.message ||
+        res.data?.webhookResult?.message ||
+        'Simulasi pembayaran berhasil diproses ke database.',
+    }
+  } catch (err: unknown) {
+    if (err instanceof ApiError) {
+      throw new Error(err.message, { cause: err })
+    }
+    throw err instanceof Error
+      ? err
+      : new Error('Gagal menjalankan simulasi pembayaran ke backend.', {
+          cause: err,
+        })
+  }
+}

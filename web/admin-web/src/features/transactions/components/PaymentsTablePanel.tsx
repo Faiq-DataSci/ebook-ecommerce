@@ -7,17 +7,21 @@ import {
   StatusBadge,
 } from '../../../shared/components/ui'
 import type { OrderRecord, PaymentAuditRecord, PaymentStatus } from '../types/transactionFinance'
-import { WebhookSimulatorCard } from './WebhookSimulatorCard'
+import { WebhookSimulatorCard, type WebhookSimulationOutcome } from './WebhookSimulatorCard'
 
 interface PaymentsTablePanelProps {
   orders: OrderRecord[]
   payments: PaymentAuditRecord[]
   filteredPayments: PaymentAuditRecord[]
+  dataSource: 'LIVE' | 'SIMULATION' | 'UNAVAILABLE'
   paymentSearch: string
   paymentStatusFilter: PaymentStatus
   setPaymentSearch: (val: string) => void
   setPaymentStatusFilter: (val: PaymentStatus) => void
-  onSimulateWebhook: (orderNumber?: string, eventType?: 'settlement' | 'expire' | 'cancel') => void
+  onSimulateWebhook: (
+    orderNumber: string,
+    eventType: 'settlement' | 'expire' | 'cancel',
+  ) => Promise<WebhookSimulationOutcome>
   onSelectPaymentPayload: (payment: PaymentAuditRecord) => void
 }
 
@@ -43,6 +47,7 @@ export function PaymentsTablePanel({
   orders,
   payments,
   filteredPayments,
+  dataSource,
   paymentSearch,
   paymentStatusFilter,
   setPaymentSearch,
@@ -92,6 +97,7 @@ export function PaymentsTablePanel({
       {/* Simulator Webhook Console (Interactive Control Deck) */}
       <WebhookSimulatorCard
         orders={orders}
+        dataSource={dataSource}
         onFireWebhook={onSimulateWebhook}
       />
 

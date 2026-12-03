@@ -9,12 +9,14 @@ import { OrderDetailModal } from '../components/OrderDetailModal'
 import { OrdersTablePanel } from '../components/OrdersTablePanel'
 import { PaymentsTablePanel } from '../components/PaymentsTablePanel'
 import { RawWebhookModal } from '../components/RawWebhookModal'
+import type { WebhookSimulationOutcome } from '../components/WebhookSimulatorCard'
 import {
   INITIAL_ORDERS_DATA,
   INITIAL_PAYMENTS_DATA,
 } from '../data/transactionFinanceData'
 import {
   fetchAdminTransactionsData,
+  simulateAdminOrderPayment,
   toggleAdminOrderAccess,
 } from '../services/transactionAdmin.service'
 import type {
@@ -258,26 +260,73 @@ export function TransactionFinancePage({
     })
   }
 
-  // Action: Simulate Webhook Payment
-  const handleSimulateWebhook = (
-    targetOrderNumber?: string,
+  // Action: Simulate Webhook Payment (Live Backend Xendit Test Mode or Local DATA SIMULASI)
+  const handleSimulateWebhook = async (
+    targetOrderNumber: string,
     eventType: 'settlement' | 'expire' | 'cancel' = 'settlement',
-  ) => {
+  ): Promise<WebhookSimulationOutcome> => {
+    const startedAt = performance.now()
     const targetOrder = targetOrderNumber
       ? orders.find((o) => o.orderNumber === targetOrderNumber)
       : orders.find((o) => o.status === 'PENDING')
 
     if (!targetOrder) {
-      showToast(
-        'info',
-        'Pesanan yang dipilih tidak ditemukan.',
-      )
-      return
+      const msg = 'Pesanan yang dipilih tidak ditemukan.'
+      showToast('info', msg)
+      return {
+        ok: false,
+        message: msg,
+        durationMs: Math.round(performance.now() - startedAt),
+        mode: dataSource === 'LIVE' ? 'LIVE_TEST_MODE' : 'LOCAL_SIMULATION',
+      }
     }
 
-    const nowFormatted = '23 Nov 2026, ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB'
-    
-    // Update order
+    if (dataSource === 'LIVE') {
+      try {
+        const res = await simulateAdminOrderPayment(targetOrder.id, eventType)
+        const refreshed = await fetchAdminTransactionsData()
+        setOrders(refreshed.orders)
+        setPayments(refreshed.payments)
+        if (selectedOrder && selectedOrder.id === targetOrder.id) {
+          const updatedSelected = refreshed.orders.find((o) => o.id === targetOrder.id) ?? res.order
+          setSelectedOrder(updatedSelected)
+        }
+        showToast('success', res.message)
+        return {
+          ok: true,
+          message: res.message,
+          status: res.webhookStatus,
+          xenditSimulated: res.xenditSimulated,
+          xenditPaymentId: res.xenditPaymentId,
+          durationMs: Math.round(performance.now() - startedAt),
+          mode: 'LIVE_TEST_MODE',
+        }
+      } catch (err: unknown) {
+        const msg =
+          err instanceof Error
+            ? err.message
+            : 'Gagal memproses simulasi pembayaran ke backend.'
+        showToast('error', msg)
+        return {
+          ok: false,
+          message: msg,
+          durationMs: Math.round(performance.now() - startedAt),
+          mode: 'LIVE_TEST_MODE',
+        }
+      }
+    }
+
+    const now = new Date()
+    const nowFormatted =
+      now.toLocaleDateString('id-ID', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      }) +
+      ', ' +
+      now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) +
+      ' WIB'
+
     setOrders((prev) =>
       prev.map((o) => {
         if (o.id !== targetOrder.id) return o
@@ -292,17 +341,11 @@ export function TransactionFinancePage({
             timeline: [
               ...o.timeline,
               {
-                stage: 'Webhook Settlement Diterima',
+                stage: 'Webhook Settlement Diterima (DATA SIMULASI)',
                 timestamp: nowFormatted,
-                description: 'Notifikasi pembayaran lunas (settlement) terverifikasi dengan signature HMAC SHA512.',
+                description: 'Simulasi pembayaran lunas pada pratinjau lokal DATA SIMULASI.',
                 status: 'completed',
-                meta: 'Simulator Gateway: HTTP 200 OK',
-              },
-              {
-                stage: 'Hak Akses E-Book Diaktifkan',
-                timestamp: nowFormatted,
-                description: 'EbookAccess aktif di database. Signed URL baca PDF tersedia.',
-                status: 'completed',
+                meta: 'DATA SIMULASI Lokal',
               },
             ],
           }
@@ -314,11 +357,11 @@ export function TransactionFinancePage({
             timeline: [
               ...o.timeline,
               {
-                stage: 'Webhook Expire Diterima',
+                stage: 'Webhook Expire Diterima (DATA SIMULASI)',
                 timestamp: nowFormatted,
-                description: 'Batas waktu pembayaran habis. Tagihan dibatalkan oleh gateway.',
+                description: 'Batas waktu pembayaran habis (DATA SIMULASI).',
                 status: 'failed',
-                meta: 'Simulator Gateway: HTTP 200 OK',
+                meta: 'DATA SIMULASI Lokal',
               },
             ],
           }
@@ -331,11 +374,11 @@ export function TransactionFinancePage({
             timeline: [
               ...o.timeline,
               {
-                stage: 'Webhook Cancel Diterima',
+                stage: 'Webhook Cancel Diterima (DATA SIMULASI)',
                 timestamp: nowFormatted,
-                description: 'Pesanan dibatalkan/void oleh payment gateway.',
+                description: 'Pesanan dibatalkan (DATA SIMULASI).',
                 status: 'failed',
-                meta: 'Simulator Gateway: HTTP 200 OK',
+                meta: 'DATA SIMULASI Lokal',
               },
             ],
           }
@@ -343,13 +386,18 @@ export function TransactionFinancePage({
       }),
     )
 
-    // Update payment audit
     setPayments((prev) =>
       prev.map((p) => {
         if (p.orderNumber !== targetOrder.orderNumber) return p
         return {
           ...p,
-          status: eventType === 'settlement' ? 'VERIFIED' : eventType === 'expire' ? 'EXPIRED' : 'FAILED',
+          status:
+            eventType === 'settlement'
+              ? 'VERIFIED'
+              : eventType === 'expire'
+                ? 'EXPIRED'
+                : 'FAILED',
+          signatureVerified: eventType === 'settlement',
           receivedAt: nowFormatted,
           rawWebhookPayload: {
             ...p.rawWebhookPayload,
@@ -360,10 +408,16 @@ export function TransactionFinancePage({
       }),
     )
 
-    showToast(
-      'success',
-      `Webhook callback (${eventType.toUpperCase()}) untuk pesanan ${targetOrder.orderNumber} berhasil diproses.`,
-    )
+    const msg = `DATA SIMULASI: Callback (${eventType.toUpperCase()}) untuk pesanan ${targetOrder.orderNumber} diperbarui secara lokal.`
+    showToast('success', msg)
+    return {
+      ok: true,
+      message: msg,
+      status: eventType === 'settlement' ? 'VERIFIED' : eventType === 'expire' ? 'EXPIRED' : 'FAILED',
+      xenditSimulated: false,
+      durationMs: Math.round(performance.now() - startedAt),
+      mode: 'LOCAL_SIMULATION',
+    }
   }
 
   // Action: Export CSV
@@ -534,6 +588,7 @@ export function TransactionFinancePage({
             orders={orders}
             payments={payments}
             filteredPayments={filteredPayments}
+            dataSource={dataSource}
             paymentSearch={paymentSearch}
             paymentStatusFilter={paymentStatusFilter}
             setPaymentSearch={setPaymentSearch}

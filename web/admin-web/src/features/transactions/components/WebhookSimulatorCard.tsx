@@ -1,44 +1,82 @@
 import { useState } from 'react'
 import type { OrderRecord } from '../types/transactionFinance'
 
+export interface WebhookSimulationOutcome {
+  ok: boolean
+  message: string
+  status?: string
+  xenditSimulated?: boolean
+  xenditPaymentId?: string | null
+  durationMs: number
+  mode: 'LIVE_TEST_MODE' | 'LOCAL_SIMULATION'
+}
+
 interface WebhookSimulatorCardProps {
   orders: OrderRecord[]
-  onFireWebhook: (orderNumber: string, eventType: 'settlement' | 'expire' | 'cancel') => void
+  dataSource: 'LIVE' | 'SIMULATION' | 'UNAVAILABLE'
+  onFireWebhook: (
+    orderNumber: string,
+    eventType: 'settlement' | 'expire' | 'cancel',
+  ) => Promise<WebhookSimulationOutcome>
 }
 
 export function WebhookSimulatorCard({
   orders,
+  dataSource,
   onFireWebhook,
 }: WebhookSimulatorCardProps) {
   const pendingOrders = orders.filter((o) => o.status === 'PENDING')
   const availableOrders = pendingOrders.length > 0 ? pendingOrders : orders
 
-  const [selectedOrderNo, setSelectedOrderNo] = useState<string>(
-    availableOrders[0]?.orderNumber ?? '',
-  )
+  const [selectedOrderNo, setSelectedOrderNo] = useState<string>('')
   const [eventType, setEventType] = useState<'settlement' | 'expire' | 'cancel'>('settlement')
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false)
   const [logs, setLogs] = useState<string[]>([
-    `[${new Date().toLocaleTimeString('id-ID')}] Simulator Gateway Siap. Menunggu pemicu callback webhook.`,
+    `[${new Date().toLocaleTimeString('id-ID')}] Simulator Gateway Xendit Test Mode siap. Pilih pesanan PENDING untuk memproses pembayaran demo nyata ke database.`,
   ])
 
-  const targetOrder = orders.find((o) => o.orderNumber === selectedOrderNo) || availableOrders[0]
+  const effectiveSelectedOrderNo = orders.some((o) => o.orderNumber === selectedOrderNo)
+    ? selectedOrderNo
+    : (availableOrders[0]?.orderNumber ?? '')
 
-  const handleTrigger = () => {
-    if (!targetOrder) return
+  const targetOrder =
+    orders.find((o) => o.orderNumber === effectiveSelectedOrderNo) || availableOrders[0]
+  const isTargetPending = targetOrder?.status === 'PENDING'
 
+  const handleTrigger = async () => {
+    if (!targetOrder || isSubmitting) return
+
+    setIsSubmitting(true)
     const timeStr = new Date().toLocaleTimeString('id-ID')
-    const grossAmount = targetOrder.totalAmount.toFixed(2)
+    const endpointLabel =
+      dataSource === 'LIVE'
+        ? `POST /api/v1/admin/orders/${targetOrder.id}/simulate-payment`
+        : 'LOCAL SIMULATION (DATA SIMULASI)'
 
-    const logEntry1 = `[${timeStr}] [REQ] POST /api/v1/payments/webhook HTTP/1.1 | Event: ${eventType.toUpperCase()} | Order: ${targetOrder.orderNumber}`
-    const logEntry2 = `[${timeStr}] [SIG] Validating Xendit x-callback-token: verified [OK]`
-    const logEntry3 = eventType === 'settlement'
-      ? `[${timeStr}] [PAID] Order ${targetOrder.orderNumber} PAID (Rp ${grossAmount}). EbookAccess AKTIF & Signed URL tersedia.`
-      : `[${timeStr}] [STATUS] Order ${targetOrder.orderNumber} diubah ke ${eventType.toUpperCase()}. Akses e-book dinonaktifkan.`
-    const logEntry4 = `[${timeStr}] [HTTP] Response: 200 OK (Execution: 14ms)`
+    setLogs((prev) =>
+      [
+        `[${timeStr}] [REQ] ${endpointLabel} | Event: ${eventType.toUpperCase()} | Order: ${targetOrder.orderNumber}`,
+        ...prev,
+      ].slice(0, 14),
+    )
 
-    setLogs((prev) => [logEntry4, logEntry3, logEntry2, logEntry1, ...prev].slice(0, 10))
+    try {
+      const outcome = await onFireWebhook(targetOrder.orderNumber, eventType)
+      const doneTime = new Date().toLocaleTimeString('id-ID')
 
-    onFireWebhook(targetOrder.orderNumber, eventType)
+      if (outcome.ok) {
+        const xenditLine = outcome.xenditSimulated
+          ? `[${doneTime}] [XENDIT] Test Mode Simulate API SUCCEEDED${outcome.xenditPaymentId ? ` (ID: ${outcome.xenditPaymentId})` : ''}`
+          : `[${doneTime}] [MODE] ${outcome.mode === 'LIVE_TEST_MODE' ? 'Backend DB Test Mode' : 'DATA SIMULASI Lokal'}`
+        const resultLine = `[${doneTime}] [OK ${outcome.durationMs}ms] ${outcome.message}`
+        setLogs((prev) => [resultLine, xenditLine, ...prev].slice(0, 14))
+      } else {
+        const errLine = `[${doneTime}] [ERR ${outcome.durationMs}ms] ${outcome.message}`
+        setLogs((prev) => [errLine, ...prev].slice(0, 14))
+      }
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -46,10 +84,14 @@ export function WebhookSimulatorCard({
       <div className="tf-simulator-top">
         <div className="tf-simulator-info">
           <div className="tf-simulator-title">
-            <span>Simulator Interaktif Webhook Payment Gateway (Xendit QRIS Callback)</span>
+            <span>
+              Simulator Pembayaran Xendit Test Mode (Uang Demo -&gt; Database &amp; Omzet Admin)
+            </span>
           </div>
-          <p style={{ margin: 0, fontSize: '13px', color: 'var(--nb-text-muted)', lineHeight: 1.4 }}>
-            Pilih transaksi sasaran dan tipe event callback untuk menguji otomatisasi siklus pesanan, validasi anti-spoofing signature, dan aktivasi hak baca <code>EbookAccess</code>.
+          <p style={{ margin: 0, fontSize: '13px', color: 'var(--nb-text-muted)', lineHeight: 1.45 }}>
+            {dataSource === 'LIVE'
+              ? 'Terhubung ke backend nyata (Xendit Test Mode). Event settlement memanggil Xendit Simulate API, mengubah Order ke PAID, mencatat Transaction (omzet langsung masuk Dashboard & Keuangan), dan membuka hak baca EbookAccess.'
+              : 'Mode DATA SIMULASI lokal aktif (backend tidak terhubung). Perubahan hanya berlaku di sesi browser ini.'}
           </p>
         </div>
       </div>
@@ -58,12 +100,13 @@ export function WebhookSimulatorCard({
       <div className="tf-sim-controls">
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
           <label htmlFor="sim-order-select" className="tf-spec-label">
-            Pilih Pesanan Sasaran:
+            Pilih Pesanan Sasaran ({pendingOrders.length} PENDING):
           </label>
           <select
             id="sim-order-select"
-            value={selectedOrderNo}
+            value={effectiveSelectedOrderNo}
             onChange={(e) => setSelectedOrderNo(e.target.value)}
+            disabled={orders.length === 0 || isSubmitting}
             style={{
               height: '40px',
               paddingInline: '10px',
@@ -72,14 +115,18 @@ export function WebhookSimulatorCard({
               fontFamily: 'var(--font-heading)',
               fontSize: '13px',
               fontWeight: 700,
-              cursor: 'pointer',
+              cursor: orders.length === 0 ? 'not-allowed' : 'pointer',
             }}
           >
-            {orders.map((o) => (
-              <option key={o.id} value={o.orderNumber}>
-                {o.orderNumber}: {o.customerName} ({o.status} • {o.totalAmountFormatted})
-              </option>
-            ))}
+            {orders.length === 0 ? (
+              <option value="">Belum ada pesanan tersedia</option>
+            ) : (
+              orders.map((o) => (
+                <option key={o.id} value={o.orderNumber}>
+                  {o.orderNumber}: {o.customerName} ({o.status} • {o.totalAmountFormatted})
+                </option>
+              ))
+            )}
           </select>
         </div>
 
@@ -91,6 +138,7 @@ export function WebhookSimulatorCard({
             id="sim-event-select"
             value={eventType}
             onChange={(e) => setEventType(e.target.value as 'settlement' | 'expire' | 'cancel')}
+            disabled={isSubmitting}
             style={{
               height: '40px',
               paddingInline: '10px',
@@ -102,7 +150,7 @@ export function WebhookSimulatorCard({
               cursor: 'pointer',
             }}
           >
-            <option value="settlement">settlement (Pembayaran Lunas & Hak Baca Aktif)</option>
+            <option value="settlement">settlement (Bayar Uang Demo -&gt; Lunas &amp; Hak Baca Aktif)</option>
             <option value="expire">expire (Batas Waktu Bayar Habis)</option>
             <option value="cancel">cancel (Pembatalan Pesanan / Void)</option>
           </select>
@@ -111,16 +159,39 @@ export function WebhookSimulatorCard({
         <button
           type="button"
           className="tf-action-btn"
+          disabled={!targetOrder || !isTargetPending || isSubmitting}
+          title={
+            !targetOrder
+              ? 'Belum ada pesanan untuk disimulasikan'
+              : !isTargetPending
+                ? `Pesanan ${targetOrder.orderNumber} sudah berstatus ${targetOrder.status}`
+                : 'Jalankan simulasi pembayaran Xendit Test Mode ke backend'
+          }
           style={{
-            backgroundColor: eventType === 'settlement' ? 'var(--nb-green)' : eventType === 'expire' ? 'var(--nb-yellow)' : 'var(--nb-pink)',
-            color: eventType === 'settlement' || eventType === 'cancel' ? 'var(--nb-white)' : 'var(--nb-black)',
+            backgroundColor:
+              !targetOrder || !isTargetPending
+                ? 'var(--nb-muted)'
+                : eventType === 'settlement'
+                  ? 'var(--nb-green)'
+                  : eventType === 'expire'
+                    ? 'var(--nb-yellow)'
+                    : 'var(--nb-pink)',
+            color: 'var(--nb-black)',
             minHeight: '40px',
             padding: '0 20px',
             fontSize: '13px',
           }}
-          onClick={handleTrigger}
+          onClick={() => void handleTrigger()}
         >
-          <span>Kirim Callback Webhook</span>
+          <span>
+            {isSubmitting
+              ? 'Memproses ke Backend...'
+              : !targetOrder
+                ? 'Tidak Ada Pesanan'
+                : !isTargetPending
+                  ? `Sudah ${targetOrder.status}`
+                  : 'Kirim Simulasi Pembayaran'}
+          </span>
         </button>
       </div>
 
@@ -129,7 +200,7 @@ export function WebhookSimulatorCard({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
           <span className="tf-spec-label">Live Gateway Console Output:</span>
           <span className="tf-mono" style={{ fontSize: '10.5px', color: 'var(--nb-text-muted)' }}>
-            Real-time Terminal (HMAC SHA512)
+            {dataSource === 'LIVE' ? 'Xendit Test Mode API + DB Sync' : 'DATA SIMULASI Lokal'}
           </span>
         </div>
         <div className="tf-sim-log-terminal">
