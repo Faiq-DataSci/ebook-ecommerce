@@ -13,6 +13,7 @@ import type {
 import { authService } from '../../services/auth.service';
 import {
   checkBackendHealth,
+  SUPABASE_AUTH_CONFIG,
   type ApiHealthStatus,
 } from '../../services/api/apiClient';
 import {
@@ -27,6 +28,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
   );
   const [apiHealth, setApiHealth] = useState<ApiHealthStatus>({
     reachable: false,
+    checked: false,
     mode: 'SIMULASI_LOKAL',
     checkedAt: new Date().toISOString(),
   });
@@ -67,17 +69,35 @@ export function AppProviders({ children }: { children: ReactNode }) {
     return profile;
   }, []);
 
+  const isBackendConnected = apiHealth.reachable;
+  const showSimulationUi = apiHealth.checked && !apiHealth.reachable;
+  const showAuthSimulationUi =
+    showSimulationUi && !SUPABASE_AUTH_CONFIG.isConfigured;
+
   const value = useMemo<AuthContextValue>(
     () => ({
       customer,
       isAuthenticated: Boolean(customer),
       apiHealth,
+      isBackendConnected,
+      showSimulationUi,
+      showAuthSimulationUi,
       login,
       register,
       logout,
       loginWithDemoAccount,
     }),
-    [customer, apiHealth, login, register, logout, loginWithDemoAccount],
+    [
+      customer,
+      apiHealth,
+      isBackendConnected,
+      showSimulationUi,
+      showAuthSimulationUi,
+      login,
+      register,
+      logout,
+      loginWithDemoAccount,
+    ],
   );
 
   return (

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { Book, Category } from '../../../types/book.types';
 import { bookService } from '../../../services/book.service';
 import { ROUTES } from '../../../constants/routes';
+import { useAuth } from '../../auth/hooks/useAuth';
 import { BookCard } from '../../../components/shared/BookCard';
 import { EmptyState } from '../../../components/shared/EmptyState';
 import { Badge, SimulationBadge } from '../../../components/ui/Badge';
@@ -14,6 +15,7 @@ import { FeaturedBooks } from '../components/FeaturedBooks';
 import { PromotionalSection } from '../components/PromotionalSection';
 
 export function HomePage() {
+  const { showSimulationUi } = useAuth();
   const [categories, setCategories] = useState<Category[]>([]);
   const [featuredBooks, setFeaturedBooks] = useState<Book[]>([]);
   const [latestBooks, setLatestBooks] = useState<Book[]>([]);
@@ -89,7 +91,7 @@ export function HomePage() {
         <EmptyState
           tone="pink"
           title="Data Beranda Belum Dapat Dimuat"
-          description="Terjadi kendala saat menyiapkan data katalog contoh. Silakan muat ulang halaman beranda."
+          description="Terjadi kendala saat menyiapkan data katalog. Silakan muat ulang halaman beranda."
           actionLabel="Muat Ulang Beranda"
           onAction={loadHomeData}
         />
@@ -182,8 +184,12 @@ export function HomePage() {
               }}
             >
               <div>
-                <SimulationBadge />
-                <h2 className="nb-h2" style={{ marginTop: '12px', marginBottom: '10px' }}>
+                {showSimulationUi && (
+                  <div style={{ marginBottom: '12px' }}>
+                    <SimulationBadge />
+                  </div>
+                )}
+                <h2 className="nb-h2" style={{ marginBottom: '10px' }}>
                   Alur Pembelian &amp; Hak Akses E-Book
                 </h2>
                 <p className="nb-body" style={{ color: 'var(--nb-text-muted)', lineHeight: 1.6 }}>
@@ -301,7 +307,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <PromotionalSection />
+      {showSimulationUi && <PromotionalSection />}
     </div>
   );
 }

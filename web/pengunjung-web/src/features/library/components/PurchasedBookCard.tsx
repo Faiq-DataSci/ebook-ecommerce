@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen, FileText } from 'lucide-react';
 import type { PurchasedBookAccess } from '../../../types/order.types';
@@ -5,7 +6,6 @@ import { ROUTES } from '../../../constants/routes';
 import { formatDate } from '../../../utils/formatDate';
 import { BookCoverArtwork } from '../../../components/shared/BookCard';
 import {
-  AccessStatusBadge,
   PaymentStatusBadge,
   SimulationBadge,
 } from '../../../components/ui/Badge';
@@ -20,98 +20,96 @@ export function PurchasedBookCard({
   item,
   onOpenReader,
 }: PurchasedBookCardProps) {
+  const [coverFailed, setCoverFailed] = useState(false);
+
   const isAuthorized =
     item.paymentStatus === 'paid' && item.accessStatus === 'granted';
 
+  const trimmedCover = item.coverImage?.trim() ?? '';
+  const hasRealCover = Boolean(
+    trimmedCover &&
+      (trimmedCover.startsWith('http://') ||
+        trimmedCover.startsWith('https://') ||
+        trimmedCover.startsWith('/') ||
+        trimmedCover.startsWith('data:')) &&
+      !coverFailed,
+  );
+
   return (
-    <article
-      className="ebook-card"
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
-        gap: 'var(--nb-space-4)',
-        padding: 'var(--nb-space-5)',
-        backgroundColor: 'var(--nb-white)',
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 'var(--nb-space-3)',
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '8px',
-          }}
-        >
-          <AccessStatusBadge status={item.accessStatus} />
-          {item.isSimulation && <SimulationBadge />}
+    <article className="ebook-card nb-purchased-card">
+      <div className="nb-purchased-content">
+        {item.isSimulation && (
+          <div className="nb-purchased-top-badges">
+            <SimulationBadge />
+          </div>
+        )}
+
+        <div className="nb-purchased-lead">
+          <div className="nb-purchased-cover">
+            {hasRealCover ? (
+              <div className="nb-cover-photo">
+                <img
+                  src={trimmedCover}
+                  alt={`Sampul e-book ${item.title}`}
+                  onError={() => setCoverFailed(true)}
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                    display: 'block',
+                  }}
+                />
+              </div>
+            ) : (
+              <BookCoverArtwork
+                title={item.title}
+                author={item.author}
+                categoryName={item.categoryName}
+                coverCode={item.coverCode}
+                accent={item.coverAccent}
+              />
+            )}
+          </div>
+
+          <div className="nb-purchased-info">
+            <h3 className="nb-h3 nb-purchased-title">{item.title}</h3>
+            <p className="nb-body-sm nb-purchased-author">
+              Penulis: {item.author}
+            </p>
+            <div className="nb-purchased-payment-mobile">
+              <PaymentStatusBadge status={item.paymentStatus} />
+            </div>
+          </div>
         </div>
 
-        <BookCoverArtwork
-          title={item.title}
-          author={item.author}
-          categoryName={item.categoryName}
-          coverCode={item.coverCode}
-          accent={item.coverAccent}
-        />
+        <dl className="nb-purchased-meta">
+          <div className="nb-purchased-meta-row">
+            <dt className="nb-label nb-purchased-meta-label">Tanggal Beli</dt>
+            <dd className="nb-mono nb-purchased-meta-value">
+              {formatDate(item.purchaseDate)}
+            </dd>
+          </div>
 
-        <div>
-          <h3 className="nb-h3" style={{ marginBottom: '4px' }}>
-            {item.title}
-          </h3>
-          <p className="nb-body-sm" style={{ color: 'var(--nb-text-muted)' }}>
-            Penulis: {item.author}
-          </p>
-        </div>
-
-        <dl
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'auto 1fr',
-            gap: '6px 12px',
-            backgroundColor: 'var(--nb-paper)',
-            border: 'var(--nb-border-thin)',
-            padding: 'var(--nb-space-3)',
-          }}
-        >
-          <dt className="nb-label">Tanggal Beli:</dt>
-          <dd className="nb-mono" style={{ fontSize: '0.8125rem' }}>
-            {formatDate(item.purchaseDate)}
-          </dd>
-
-          <dt className="nb-label">No. Pesanan:</dt>
-          <dd className="nb-mono" style={{ fontSize: '0.8125rem' }}>
-            {item.orderNumber}
-          </dd>
+          <div className="nb-purchased-meta-row">
+            <dt className="nb-label nb-purchased-meta-label">No. Pesanan</dt>
+            <dd className="nb-mono nb-purchased-meta-value">
+              {item.orderNumber}
+            </dd>
+          </div>
         </dl>
 
-        <div>
+        <div className="nb-purchased-payment-desktop">
           <PaymentStatusBadge status={item.paymentStatus} />
         </div>
       </div>
 
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 'var(--nb-space-2)',
-          borderTop: 'var(--nb-border-thin)',
-          paddingTop: 'var(--nb-space-3)',
-        }}
-      >
+      <div className="nb-purchased-actions">
         <Button
           variant="primary"
           fullWidth
           disabled={!isAuthorized}
           onClick={() => onOpenReader(item)}
+          className="nb-purchased-read-btn"
           leftIcon={<BookOpen size={18} strokeWidth={2.25} aria-hidden="true" />}
         >
           {isAuthorized
@@ -121,19 +119,7 @@ export function PurchasedBookCard({
 
         <Link
           to={ROUTES.ORDER_DETAIL(item.orderId)}
-          className="nb-pressable"
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '6px',
-            minHeight: '44px',
-            paddingInline: 'var(--nb-space-3)',
-            backgroundColor: 'var(--nb-white)',
-            fontFamily: 'var(--nb-font-heading)',
-            fontWeight: 700,
-            fontSize: '0.875rem',
-          }}
+          className="nb-pressable nb-purchased-receipt-link"
         >
           <FileText size={16} strokeWidth={2.25} aria-hidden="true" />
           <span>Lihat Bukti Transaksi</span>

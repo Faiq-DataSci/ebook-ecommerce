@@ -1,3 +1,4 @@
+import { useAuth } from '../../features/auth/hooks/useAuth';
 import { Badge, SimulationBadge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
@@ -15,6 +16,8 @@ export function NavbarGuideModal({
   onJumpToGuideSection,
   onGoToCatalog,
 }: NavbarGuideModalProps) {
+  const { showSimulationUi } = useAuth();
+
   return (
     <Modal
       isOpen={isOpen}
@@ -56,7 +59,7 @@ export function NavbarGuideModal({
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-          <SimulationBadge />
+          {showSimulationUi && <SimulationBadge />}
           <Badge tone="yellow">Model Bisnis: Single-Store B2C</Badge>
           <Badge tone="lavender">Rekomendasi E-Book Pilihan</Badge>
         </div>

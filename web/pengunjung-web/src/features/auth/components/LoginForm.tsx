@@ -41,7 +41,7 @@ const authCardVariants: Variants = {
 };
 
 export function LoginForm() {
-  const { login, loginWithDemoAccount } = useAuth();
+  const { login, loginWithDemoAccount, showAuthSimulationUi } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const redirectTarget = searchParams.get('redirect') || ROUTES.LIBRARY;
@@ -144,9 +144,11 @@ export function LoginForm() {
           transform: 'rotate(-0.8deg)',
         }}
       >
-        <div style={{ marginBottom: '8px' }}>
-          <SimulationBadge />
-        </div>
+        {showAuthSimulationUi && (
+          <div style={{ marginBottom: '8px' }}>
+            <SimulationBadge />
+          </div>
+        )}
         <h1 className="nb-h1">Masuk Akun Pelanggan</h1>
         <p className="nb-body-sm" style={{ marginTop: '4px' }}>
           Akses koleksi e-book yang telah Anda beli dan pantau status verifikasi
@@ -273,32 +275,34 @@ export function LoginForm() {
             Masuk ke Akun Pelanggan
           </Button>
 
-          <div
-            style={{
-              borderTop: 'var(--nb-border-thin)',
-              paddingTop: 'var(--nb-space-4)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 'var(--nb-space-2)',
-            }}
-          >
-            <span className="nb-label">Alat Bantu Simulasi & Pengujian UI:</span>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-              <Button
-                variant="blue"
-                onClick={handleDemoLogin}
-                leftIcon={<KeyRound size={16} strokeWidth={2.25} aria-hidden="true" />}
-              >
-                Masuk Cepat Akun Contoh (DATA SIMULASI)
-              </Button>
-              <Button
-                variant="secondary"
-                onClick={handlePreviewValidationError}
-              >
-                Tampilkan Contoh State Error
-              </Button>
+          {showAuthSimulationUi && (
+            <div
+              style={{
+                borderTop: 'var(--nb-border-thin)',
+                paddingTop: 'var(--nb-space-4)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 'var(--nb-space-2)',
+              }}
+            >
+              <span className="nb-label">Alat Bantu Simulasi & Pengujian UI:</span>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                <Button
+                  variant="blue"
+                  onClick={handleDemoLogin}
+                  leftIcon={<KeyRound size={16} strokeWidth={2.25} aria-hidden="true" />}
+                >
+                  Masuk Cepat Akun Contoh (DATA SIMULASI)
+                </Button>
+                <Button
+                  variant="secondary"
+                  onClick={handlePreviewValidationError}
+                >
+                  Tampilkan Contoh State Error
+                </Button>
+              </div>
             </div>
-          </div>
+          )}
 
           <p
             className="nb-body-sm"
@@ -335,15 +339,18 @@ export function LoginForm() {
         }
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <SimulationBadge />
+          {showAuthSimulationUi && <SimulationBadge />}
           <p className="nb-body">
-            Fitur pengiriman tautan reset kata sandi akan terhubung ke layanan
-            autentikasi backend (Supabase Auth) pada implementasi produksi.
+            {showAuthSimulationUi
+              ? 'Fitur pengiriman tautan reset kata sandi akan terhubung ke layanan autentikasi backend (Supabase Auth) pada implementasi produksi.'
+              : 'Pemulihan kata sandi diproses melalui layanan autentikasi akun terdaftar. Pastikan Anda menggunakan alamat email yang sama saat mendaftar.'}
           </p>
-          <p className="nb-body-sm" style={{ color: 'var(--nb-text-muted)' }}>
-            Untuk menguji area pelanggan pada pratinjau ini, silakan gunakan
-            tombol Masuk Cepat Akun Contoh pada formulir login.
-          </p>
+          {showAuthSimulationUi && (
+            <p className="nb-body-sm" style={{ color: 'var(--nb-text-muted)' }}>
+              Untuk menguji area pelanggan pada pratinjau ini, silakan gunakan
+              tombol Masuk Cepat Akun Contoh pada formulir login.
+            </p>
+          )}
         </div>
       </Modal>
     </motion.div>

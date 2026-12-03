@@ -33,6 +33,9 @@ interface RawPublicEbook {
     name: string;
     slug: string;
   } | null;
+  _count?: {
+    reviews?: number;
+  } | null;
 }
 
 const CATEGORY_ACCENTS: Category['accentColor'][] = [
@@ -80,6 +83,12 @@ function mapBackendEbook(raw: RawPublicEbook, idx = 0): Book {
       ? parseFloat(String(raw.ratingAvg)) || 0
       : 0;
   const salesCount = raw.salesCount ?? 0;
+  const hasRealReviewCount = typeof raw._count?.reviews === 'number';
+  const reviewCount = hasRealReviewCount
+    ? raw._count!.reviews
+    : salesCount > 0
+      ? salesCount
+      : undefined;
   const slugPrefix = (raw.category?.slug || 'EBK')
     .replace(/[^a-zA-Z0-9]/g, '')
     .slice(0, 3)
@@ -94,7 +103,7 @@ function mapBackendEbook(raw: RawPublicEbook, idx = 0): Book {
     description: raw.description,
     price: priceNum,
     rating: ratingNum > 0 ? Number(ratingNum.toFixed(1)) : undefined,
-    reviewCount: salesCount > 0 ? salesCount : undefined,
+    reviewCount,
     formats: ['PDF'],
     coverImage: raw.coverUrl || '',
     coverAccent: BOOK_ACCENTS[hashIndex(raw.id || String(idx), BOOK_ACCENTS.length)],

@@ -1,14 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion, type Variants } from 'motion/react';
-import { BookMarked, LogOut, ReceiptText } from 'lucide-react';
 import type { Order, PurchasedBookAccess } from '../../../types/order.types';
-import { ROUTES } from '../../../constants/routes';
 import { orderService } from '../../../services/order.service';
 import { useAuth } from '../hooks/useAuth';
 import { EmptyState } from '../../../components/shared/EmptyState';
 import { Badge, SimulationBadge } from '../../../components/ui/Badge';
-import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { Spinner } from '../../../components/ui/Spinner';
 import { AccountProfileCard } from '../components/AccountProfileCard';
@@ -51,8 +47,7 @@ const cardItemVariants: Variants = {
 };
 
 export function AccountPage() {
-  const { customer, logout, apiHealth } = useAuth();
-  const navigate = useNavigate();
+  const { customer, apiHealth, showSimulationUi } = useAuth();
   const reduceMotion = useReducedMotion();
 
   const [orders, setOrders] = useState<Order[]>([]);
@@ -103,11 +98,6 @@ export function AccountPage() {
     setResetFeedback(true);
   };
 
-  const handleLogout = () => {
-    logout();
-    navigate(ROUTES.HOME);
-  };
-
   if (status === 'loading') {
     return (
       <div className="nb-container nb-section">
@@ -145,60 +135,16 @@ export function AccountPage() {
           variants={riseVariants}
         >
           <Card tone="yellow" zone="B" padding="lg">
-            <div
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 'var(--nb-space-4)',
-              }}
-            >
-              <div className="nb-stack-2">
-                <div className="nb-cluster">
-                  <SimulationBadge />
-                  <Badge tone="white">Peran: {customer?.role ?? 'CUSTOMER'}</Badge>
-                </div>
-                <h1 className="nb-h1">Akun Pelanggan Saya</h1>
-                <p className="nb-body">
-                  Kelola informasi profil pelanggan, pantau ringkasan hak akses
-                  pustaka digital, dan periksa transaksi e-book Anda.
-                </p>
-              </div>
-
+            <div className="nb-stack-2">
               <div className="nb-cluster">
-                <Button
-                  variant="secondary"
-                  leftIcon={
-                    <BookMarked size={18} strokeWidth={2.25} aria-hidden="true" />
-                  }
-                  onClick={() => navigate(ROUTES.LIBRARY)}
-                >
-                  Buka Pustaka Saya
-                </Button>
-                <Button
-                  variant="blue"
-                  leftIcon={
-                    <ReceiptText
-                      size={18}
-                      strokeWidth={2.25}
-                      aria-hidden="true"
-                    />
-                  }
-                  onClick={() => navigate(ROUTES.ORDERS)}
-                >
-                  Riwayat Pembelian
-                </Button>
-                <Button
-                  variant="destructive"
-                  leftIcon={
-                    <LogOut size={18} strokeWidth={2.25} aria-hidden="true" />
-                  }
-                  onClick={handleLogout}
-                >
-                  Keluar Akun
-                </Button>
+                {customer?.isSimulation && <SimulationBadge />}
+                <Badge tone="white">Peran: {customer?.role ?? 'CUSTOMER'}</Badge>
               </div>
+              <h1 className="nb-h1">Akun Pelanggan Saya</h1>
+              <p className="nb-body">
+                Kelola informasi profil pelanggan, pantau ringkasan hak akses
+                pustaka digital, dan periksa transaksi e-book Anda.
+              </p>
             </div>
           </Card>
         </motion.div>
@@ -207,7 +153,7 @@ export function AccountPage() {
         <motion.div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))',
             gap: 'var(--nb-space-6)',
           }}
           initial={reduceMotion ? false : 'hidden'}
@@ -226,6 +172,7 @@ export function AccountPage() {
               totalOrdersCount={orders.length}
               pendingOrdersCount={pendingOrders.length}
               totalSpentVerified={totalSpentVerified}
+              isSimulationMode={showSimulationUi}
               onResetSimulationData={handleResetSimulationData}
               resetFeedback={resetFeedback}
             />

@@ -1,12 +1,13 @@
 import { Calendar, Mail, ShieldCheck, UserCheck } from 'lucide-react';
 import type { CustomerProfile } from '../../../types/user.types';
+import type { ApiHealthStatus } from '../../../services/api/apiClient';
 import { formatDate } from '../../../utils/formatDate';
 import { Badge } from '../../../components/ui/Badge';
 import { Card } from '../../../components/ui/Card';
 
 interface AccountProfileCardProps {
   customer: CustomerProfile | null;
-  apiHealth: { mode: string };
+  apiHealth: ApiHealthStatus;
 }
 
 export function AccountProfileCard({
@@ -162,14 +163,22 @@ export function AccountProfileCard({
             <span className="nb-label">Status Koneksi Layanan</span>
           </div>
           <p className="nb-body-sm" style={{ color: 'var(--nb-text-muted)' }}>
-            Mode saat ini:{' '}
-            <strong>
-              {apiHealth.mode === 'BACKEND_TERHUBUNG'
-                ? 'Terhubung ke API Backend'
-                : 'Mode Prototipe Mandiri (DATA SIMULASI)'}
-            </strong>
-            . Otorisasi akses e-book dan validasi transaksi pada lingkungan
-            produksi diverifikasi penuh di backend.
+            {apiHealth.reachable ? (
+              <>
+                Status:{' '}
+                <strong>Terhubung ke Server</strong>. Validasi transaksi dan hak
+                akses baca PDF diverifikasi langsung oleh sistem.
+              </>
+            ) : !apiHealth.checked ? (
+              'Memeriksa status koneksi layanan...'
+            ) : (
+              <>
+                Mode saat ini:{' '}
+                <strong>Mode Prototipe Mandiri (DATA SIMULASI)</strong>.
+                Otorisasi akses e-book dan validasi transaksi pada lingkungan
+                produksi diverifikasi penuh di backend.
+              </>
+            )}
           </p>
         </div>
       </div>

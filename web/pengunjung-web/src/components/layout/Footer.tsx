@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { APP_CONFIG } from '../../constants/app.constants';
 import { ROUTES } from '../../constants/routes';
+import { useAuth } from '../../features/auth/hooks/useAuth';
 import { SimulationBadge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
@@ -9,166 +10,105 @@ import { Modal } from '../ui/Modal';
 type PolicyModalType = 'privacy' | 'terms' | 'support' | null;
 
 export function Footer() {
+  const { showSimulationUi } = useAuth();
   const [activeModal, setActiveModal] = useState<PolicyModalType>(null);
 
   return (
-    <footer
-      className="nb-footer-shell"
-      style={{
-        backgroundColor: 'var(--nb-paper)',
-        color: 'var(--nb-black)',
-        borderTop: 'var(--nb-border-thick)',
-        marginTop: 'auto',
-      }}
-    >
-      <div
-        className="nb-container nb-footer-grid"
-      >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--nb-space-3)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <span
-              style={{
-                backgroundColor: 'var(--nb-yellow)',
-                color: 'var(--nb-black)',
-                border: 'var(--nb-border)',
-                boxShadow: 'var(--nb-shadow-sm)',
-                padding: '6px 14px',
-                fontFamily: 'var(--nb-font-display)',
-                fontWeight: 800,
-                fontSize: '1.125rem',
-              }}
-            >
+    <footer className="nb-footer-shell">
+      <div className="nb-container nb-footer-grid">
+        <div className="nb-footer-col nb-footer-brand-col">
+          <div className="nb-footer-brand-row">
+            <span className="nb-footer-brand-badge">
               {APP_CONFIG.BRAND_NAME}
             </span>
-            <SimulationBadge />
+            {showSimulationUi && <SimulationBadge />}
           </div>
-          <p className="nb-body-sm" style={{ color: 'var(--nb-text-muted)' }}>
-            Etalase web pelanggan untuk {APP_CONFIG.SYSTEM_NAME}. Dirancang sebagai toko
-            buku digital tunggal (Single-Store B2C) dengan akses baca bersyarat setelah
-            verifikasi pembayaran.
+          <p className="nb-footer-desc">
+            Toko e-book digital resmi (Single-Store B2C) dengan akses baca PDF
+            terverifikasi.
           </p>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--nb-space-3)' }}>
-          <h2 className="nb-h3" style={{ color: 'var(--nb-black)' }}>Navigasi Pelanggan</h2>
-          <ul
-            style={{
-              listStyle: 'none',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '8px',
-            }}
-          >
+        <div className="nb-footer-col">
+          <h2 className="nb-footer-heading">Navigasi</h2>
+          <ul className="nb-footer-links">
             <li>
-              <Link
-                to={ROUTES.HOME}
-                className="nb-body-sm"
-                style={{ textDecoration: 'underline', fontWeight: 600, color: 'var(--nb-black)' }}
-              >
-                Beranda Toko
+              <Link to={ROUTES.HOME} className="nb-footer-link">
+                Beranda
               </Link>
             </li>
             <li>
-              <Link
-                to={ROUTES.CATALOG}
-                className="nb-body-sm"
-                style={{ textDecoration: 'underline', fontWeight: 600, color: 'var(--nb-black)' }}
-              >
-                Katalog E-Book Digital
+              <Link to={ROUTES.CATALOG} className="nb-footer-link">
+                Katalog
               </Link>
             </li>
             <li>
-              <Link
-                to={ROUTES.CART}
-                className="nb-body-sm"
-                style={{ textDecoration: 'underline', fontWeight: 600, color: 'var(--nb-black)' }}
-              >
-                Keranjang Belanja &amp; Checkout
+              <Link to={ROUTES.RECOMMENDATIONS} className="nb-footer-link">
+                Rekomendasi
               </Link>
             </li>
             <li>
-              <Link
-                to={ROUTES.LIBRARY}
-                className="nb-body-sm"
-                style={{ textDecoration: 'underline', fontWeight: 600, color: 'var(--nb-black)' }}
-              >
-                Pustaka Saya (Akses Buku Terbeli)
+              <Link to={ROUTES.LIBRARY} className="nb-footer-link">
+                Pustaka
               </Link>
             </li>
             <li>
-              <Link
-                to={ROUTES.ACCOUNT}
-                className="nb-body-sm"
-                style={{ textDecoration: 'underline', fontWeight: 600, color: 'var(--nb-black)' }}
-              >
-                Akun Pelanggan & Ringkasan Profil
+              <Link to={ROUTES.ORDERS} className="nb-footer-link">
+                Pesanan
               </Link>
             </li>
             <li>
-              <Link
-                to={ROUTES.ORDERS}
-                className="nb-body-sm"
-                style={{ textDecoration: 'underline', fontWeight: 600, color: 'var(--nb-black)' }}
-              >
-                Riwayat Pembelian & Status Transaksi
+              <Link to={ROUTES.ACCOUNT} className="nb-footer-link">
+                Akun Saya
               </Link>
             </li>
           </ul>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--nb-space-3)' }}>
-          <h2 className="nb-h3" style={{ color: 'var(--nb-black)' }}>Informasi & Kebijakan</h2>
-          <p className="nb-body-sm" style={{ color: 'var(--nb-text-muted)' }}>
-            Rincian kontak resmi dan alamat perusahaan belum ditetapkan pada tahap ini
-            (Placeholder Layanan Pelanggan).
+        <div className="nb-footer-col nb-footer-policy-col">
+          <h2 className="nb-footer-heading">Informasi &amp; Kebijakan</h2>
+          <p className="nb-footer-desc nb-footer-policy-desc">
+            {showSimulationUi
+              ? 'Rincian kontak resmi belum ditetapkan pada mode simulasi ini.'
+              : 'Pantau status pembayaran dan akses pustaka melalui akun pelanggan Anda.'}
           </p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-            <Button
-              variant="secondary"
+          <div className="nb-footer-policy-actions">
+            <button
+              type="button"
+              className="nb-footer-policy-btn nb-pressable"
               onClick={() => setActiveModal('support')}
             >
-              Placeholder Dukungan Pelanggan
-            </Button>
-            <Button
-              variant="secondary"
-              onClick={() => SetActiveModalSafe(setActiveModal, 'privacy')}
+              {showSimulationUi ? 'Info Dukungan' : 'Bantuan'}
+            </button>
+            <button
+              type="button"
+              className="nb-footer-policy-btn nb-pressable"
+              onClick={() => setActiveModal('privacy')}
             >
-              Kebijakan Privasi
-            </Button>
-            <Button
-              variant="secondary"
-              onClick={() => SetActiveModalSafe(setActiveModal, 'terms')}
+              Privasi
+            </button>
+            <button
+              type="button"
+              className="nb-footer-policy-btn nb-pressable"
+              onClick={() => setActiveModal('terms')}
             >
-              Syarat & Ketentuan
-            </Button>
+              Syarat &amp; Ketentuan
+            </button>
           </div>
         </div>
       </div>
 
-      <div
-        style={{
-          backgroundColor: 'var(--nb-muted)',
-          borderTop: 'var(--nb-border-thin)',
-          paddingBlock: 'var(--nb-space-4)',
-          color: 'var(--nb-black)',
-        }}
-      >
-        <div
-          className="nb-container"
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '8px',
-          }}
-        >
-          <p className="nb-body-sm" style={{ color: 'var(--nb-black)' }}>
-            Hak Cipta &copy; {new Date().getFullYear()} {APP_CONFIG.BRAND_NAME} ({APP_CONFIG.SYSTEM_NAME}).
+      <div className="nb-footer-bottom">
+        <div className="nb-container nb-footer-bottom-inner">
+          <p className="nb-footer-copy">
+            &copy; {new Date().getFullYear()} {APP_CONFIG.BRAND_NAME}
+            <span className="nb-footer-copy-system"> ({APP_CONFIG.SYSTEM_NAME})</span>.
           </p>
-          <p className="nb-mono" style={{ fontSize: '0.75rem', color: 'var(--nb-text-muted)' }}>
-            Seluruh Katalog & Transaksi Contoh Berstatus {APP_CONFIG.SIMULATION_LABEL}
-          </p>
+          {showSimulationUi && (
+            <p className="nb-mono nb-footer-sim-note">
+              Seluruh Katalog &amp; Transaksi Contoh Berstatus {APP_CONFIG.SIMULATION_LABEL}
+            </p>
+          )}
         </div>
       </div>
 
@@ -177,20 +117,22 @@ export function Footer() {
         onClose={() => setActiveModal(null)}
         title={
           activeModal === 'privacy'
-            ? 'Kebijakan Privasi (Rancangan Sistem)'
+            ? 'Kebijakan Privasi'
             : activeModal === 'terms'
               ? 'Syarat & Ketentuan Pembelian E-Book'
-              : 'Placeholder Dukungan Pelanggan'
+              : showSimulationUi
+                ? 'Placeholder Dukungan Pelanggan'
+                : 'Bantuan Pelanggan'
         }
         footer={
           <Button variant="primary" onClick={() => setActiveModal(null)}>
-            Mengerti & Tutup
+            Mengerti &amp; Tutup
           </Button>
         }
       >
         {activeModal === 'privacy' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <SimulationBadge />
+            {showSimulationUi && <SimulationBadge />}
             <p className="nb-body">
               Sistem hanya menyimpan atribut pelanggan yang dibutuhkan untuk proses
               transaksi dan otorisasi akses e-book: nama lengkap, alamat email, dan
@@ -205,7 +147,7 @@ export function Footer() {
         )}
         {activeModal === 'terms' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <SimulationBadge />
+            {showSimulationUi && <SimulationBadge />}
             <p className="nb-body">
               1. Produk yang dijual adalah buku elektronik (e-book) pada toko tunggal
               resmi (Single-Store B2C).
@@ -222,13 +164,17 @@ export function Footer() {
         )}
         {activeModal === 'support' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <SimulationBadge />
+            {showSimulationUi && (
+              <>
+                <SimulationBadge />
+                <p className="nb-body">
+                  Ini adalah placeholder kanal dukungan pelanggan sesuai pedoman integritas
+                  data proyek (tidak mencantumkan nomor telepon atau alamat fisik palsu).
+                </p>
+              </>
+            )}
             <p className="nb-body">
-              Ini adalah placeholder kanal dukungan pelanggan sesuai pedoman integritas
-              data proyek (tidak mencantumkan nomor telepon atau alamat fisik palsu).
-            </p>
-            <p className="nb-body">
-              Untuk memeriksa status pembayaran atau hak akses baca, silakan buka
+              Untuk memeriksa status pembayaran atau hak akses baca e-book, silakan buka
               halaman Riwayat Pembelian dan Detail Transaksi pada akun pelanggan Anda.
             </p>
           </div>
@@ -236,11 +182,4 @@ export function Footer() {
       </Modal>
     </footer>
   );
-}
-
-function SetActiveModalSafe(
-  setter: (value: PolicyModalType) => void,
-  value: PolicyModalType,
-) {
-  setter(value);
 }

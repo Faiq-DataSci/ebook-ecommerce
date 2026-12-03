@@ -26,7 +26,7 @@ import { CartSummaryPanel } from '../components/CartSummaryPanel';
 
 export function CartPage() {
   const navigate = useNavigate();
-  const { isAuthenticated, apiHealth } = useAuth();
+  const { isAuthenticated, showSimulationUi } = useAuth();
   const {
     items,
     totalItemsCount,
@@ -136,7 +136,7 @@ export function CartPage() {
     payableItems.length > 0 && payableItems.every((item) => item.isSelected);
 
   const hasSimulationItem =
-    !apiHealth.reachable || items.some((item) => item.isSimulation);
+    showSimulationUi || items.some((item) => item.isSimulation);
 
   const handleRemoveItem = (bookId: string) => {
     const target = items.find((item) => item.bookId === bookId);

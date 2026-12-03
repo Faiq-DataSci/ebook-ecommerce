@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, QrCode, ShieldCheck, ShoppingBag } from 'lucide-react';
 import { ROUTES } from '../../../constants/routes';
 import { formatCurrency } from '../../../utils/formatCurrency';
-import { Badge, SimulationBadge } from '../../../components/ui/Badge';
+import { SimulationBadge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 
@@ -42,11 +42,7 @@ export function CartSummaryPanel({
           }}
         >
           <h2 className="nb-h3">Ringkasan Belanja</h2>
-          {isSimulation ? (
-            <SimulationBadge />
-          ) : (
-            <Badge tone="green">API Terhubung</Badge>
-          )}
+          {isSimulation && <SimulationBadge />}
         </div>
 
         <dl

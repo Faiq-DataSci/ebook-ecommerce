@@ -1,7 +1,7 @@
 import type { Book, BookReview } from '../../../types/book.types';
 
 export type ReviewFilter = 'all' | '5' | '4' | 'verified';
-export type ReviewSort = 'helpful' | 'newest' | 'highest';
+export type ReviewSort = 'newest' | 'highest' | 'lowest';
 
 export const STORAGE_KEY_PREFIX = 'nb_ebook_simulated_reviews_v1_';
 

@@ -1,22 +1,29 @@
-import { ShieldCheck, ThumbsUp, UserCheck } from 'lucide-react';
+import { Pencil, ShieldCheck, Trash2, UserCheck } from 'lucide-react';
 import type { BookReview } from '../../../types/book.types';
 import { formatDate } from '../../../utils/formatDate';
 import { RatingStars } from '../../../components/shared/RatingStars';
 import { Badge, SimulationBadge } from '../../../components/ui/Badge';
+import { Button } from '../../../components/ui/Button';
 import { ACCENT_BG_MAP } from '../utils/book-review.utils';
 
 interface ReviewItemCardProps {
   review: BookReview;
-  isVotedHelpful: boolean;
-  onToggleHelpful: (id: string) => void;
+  isOwnReview?: boolean;
+  isDeleting?: boolean;
+  onEditOwnReview?: () => void;
+  onDeleteOwnReview?: () => void;
 }
 
 export function ReviewItemCard({
   review,
-  isVotedHelpful,
-  onToggleHelpful,
+  isOwnReview = false,
+  isDeleting = false,
+  onEditOwnReview,
+  onDeleteOwnReview,
 }: ReviewItemCardProps) {
-  const displayHelpfulCount = review.helpfulCount + (isVotedHelpful ? 1 : 0);
+  const wasEdited =
+    Boolean(review.updatedAt) &&
+    review.updatedAt !== review.createdAt;
 
   return (
     <article
@@ -43,7 +50,7 @@ export function ReviewItemCard({
             paddingBottom: '12px',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
             <span
               aria-hidden="true"
               style={{
@@ -63,8 +70,8 @@ export function ReviewItemCard({
             >
               {review.reviewerName.charAt(0).toUpperCase()}
             </span>
-            <div>
-              <p className="nb-label" style={{ fontSize: '0.9375rem' }}>
+            <div style={{ minWidth: 0 }}>
+              <p className="nb-label" style={{ fontSize: '0.9375rem', wordBreak: 'break-word' }}>
                 {review.reviewerName}
               </p>
               <p className="nb-body-sm" style={{ fontSize: '0.75rem', color: 'var(--nb-text-muted)' }}>
@@ -74,6 +81,7 @@ export function ReviewItemCard({
           </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+            {isOwnReview && <Badge tone="yellow">Ulasan Anda</Badge>}
             {review.isVerifiedPurchase ? (
               <Badge tone="green">
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
@@ -105,59 +113,59 @@ export function ReviewItemCard({
         >
           <RatingStars rating={review.rating} size="sm" />
           <span className="nb-mono" style={{ fontSize: '0.75rem', color: 'var(--nb-text-muted)' }}>
-            {formatDate(review.createdAt)}
+            {formatDate(review.updatedAt || review.createdAt)}
+            {wasEdited ? ' (Diperbarui)' : ''}
           </span>
         </div>
 
         {/* Judul & Isi Ulasan */}
         <div>
-          <h3 className="nb-h4" style={{ marginBottom: '6px' }}>
+          <h3 className="nb-h4" style={{ marginBottom: '6px', wordBreak: 'break-word' }}>
             {review.title}
           </h3>
-          <p className="nb-body-sm" style={{ lineHeight: 1.6 }}>
+          <p className="nb-body-sm" style={{ lineHeight: 1.6, wordBreak: 'break-word', whiteSpace: 'pre-line' }}>
             {review.comment}
           </p>
         </div>
       </div>
 
-      {/* Footer Kartu Ulasan */}
-      <div
-        style={{
-          borderTop: 'var(--nb-border-thin)',
-          paddingTop: '10px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '8px',
-        }}
-      >
-        <span className="nb-mono" style={{ fontSize: '0.75rem', color: 'var(--nb-text-muted)' }}>
-          Apakah ulasan ini membantu?
-        </span>
-
-        <button
-          type="button"
-          onClick={() => onToggleHelpful(review.id)}
-          className="nb-pressable"
-          aria-pressed={isVotedHelpful}
+      {/* Footer Kartu: Hanya Aksi Edit / Hapus untuk Ulasan Milik Sendiri */}
+      {isOwnReview && (onEditOwnReview || onDeleteOwnReview) && (
+        <div
           style={{
-            display: 'inline-flex',
+            borderTop: 'var(--nb-border-thin)',
+            paddingTop: '10px',
+            display: 'flex',
             alignItems: 'center',
-            gap: '6px',
-            minHeight: '44px',
-            paddingInline: '12px',
-            backgroundColor: isVotedHelpful ? 'var(--nb-yellow)' : 'var(--nb-paper)',
-            fontFamily: 'var(--nb-font-mono)',
-            fontSize: '0.75rem',
-            fontWeight: 700,
-            cursor: 'pointer',
+            justifyContent: 'flex-end',
+            flexWrap: 'wrap',
+            gap: '8px',
           }}
         >
-          <ThumbsUp size={14} strokeWidth={2.5} aria-hidden="true" />
-          <span>Membantu ({displayHelpfulCount})</span>
-        </button>
-      </div>
+          {onEditOwnReview && (
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={isDeleting}
+              onClick={onEditOwnReview}
+              leftIcon={<Pencil size={14} strokeWidth={2.5} aria-hidden="true" />}
+            >
+              Edit Ulasan
+            </Button>
+          )}
+          {onDeleteOwnReview && (
+            <Button
+              type="button"
+              variant="destructive"
+              isLoading={isDeleting}
+              onClick={onDeleteOwnReview}
+              leftIcon={<Trash2 size={14} strokeWidth={2.5} aria-hidden="true" />}
+            >
+              Hapus
+            </Button>
+          )}
+        </div>
+      )}
     </article>
   );
 }

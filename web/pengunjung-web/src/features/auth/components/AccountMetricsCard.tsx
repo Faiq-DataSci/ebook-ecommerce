@@ -10,6 +10,7 @@ interface AccountMetricsCardProps {
   totalOrdersCount: number;
   pendingOrdersCount: number;
   totalSpentVerified: number;
+  isSimulationMode: boolean;
   onResetSimulationData: () => void;
   resetFeedback: boolean;
 }
@@ -19,6 +20,7 @@ export function AccountMetricsCard({
   totalOrdersCount,
   pendingOrdersCount,
   totalSpentVerified,
+  isSimulationMode,
   onResetSimulationData,
   resetFeedback,
 }: AccountMetricsCardProps) {
@@ -130,7 +132,7 @@ export function AccountMetricsCard({
             }
             onClick={onResetSimulationData}
           >
-            Reset Data Pesanan Simulasi
+            {isSimulationMode ? 'Reset Data Pesanan Simulasi' : 'Reset Data Pesanan'}
           </Button>
           <Button
             variant="primary"
@@ -153,7 +155,9 @@ export function AccountMetricsCard({
             }}
           >
             <p className="nb-label">
-              Data pesanan simulasi telah dikembalikan ke kondisi awal.
+              {isSimulationMode
+                ? 'Data pesanan simulasi telah dikembalikan ke kondisi awal.'
+                : 'Data pesanan telah disegarkan dari server.'}
             </p>
           </div>
         )}

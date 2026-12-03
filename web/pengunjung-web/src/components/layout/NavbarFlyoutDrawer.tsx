@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { APP_CONFIG } from '../../constants/app.constants';
 import { ROUTES } from '../../constants/routes';
+import { useAuth } from '../../features/auth/hooks/useAuth';
 import type { CustomerProfile } from '../../types/user.types';
 import { SimulationBadge } from '../ui/Badge';
 import { Button } from '../ui/Button';
@@ -71,6 +72,7 @@ export function NavbarFlyoutDrawer({
   isAccountActive,
 }: NavbarFlyoutDrawerProps) {
   const navigate = useNavigate();
+  const { showSimulationUi, showAuthSimulationUi } = useAuth();
 
   if (!isOpen) return null;
 
@@ -207,7 +209,7 @@ export function NavbarFlyoutDrawer({
             }}
           >
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-              <SimulationBadge />
+              {showSimulationUi && <SimulationBadge />}
               {isAuthenticated ? (
                 <span className="nb-nav-badge-pill nb-nav-badge-pill--green">
                   Akun Pelanggan Aktif
@@ -303,14 +305,16 @@ export function NavbarFlyoutDrawer({
                   >
                     Daftar Baru
                   </Button>
-                  <Button
-                    variant="blue"
-                    isLoading={isDemoLoggingIn}
-                    onClick={onDemoLogin}
-                    leftIcon={<UserCheck size={16} />}
-                  >
-                    Demo Pelanggan
-                  </Button>
+                  {showAuthSimulationUi && (
+                    <Button
+                      variant="blue"
+                      isLoading={isDemoLoggingIn}
+                      onClick={onDemoLogin}
+                      leftIcon={<UserCheck size={16} />}
+                    >
+                      Demo Pelanggan
+                    </Button>
+                  )}
                 </div>
               </>
             )}

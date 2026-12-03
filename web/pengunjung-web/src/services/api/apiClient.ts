@@ -3,6 +3,7 @@ import { API_ENDPOINTS } from './endpoints';
 
 export interface ApiHealthStatus {
   reachable: boolean;
+  checked: boolean;
   mode: 'SIMULASI_LOKAL' | 'BACKEND_TERHUBUNG';
   checkedAt: string;
 }
@@ -20,6 +21,7 @@ export async function checkBackendHealth(): Promise<ApiHealthStatus> {
 
     return {
       reachable: response.ok,
+      checked: true,
       mode: response.ok ? 'BACKEND_TERHUBUNG' : 'SIMULASI_LOKAL',
       checkedAt: new Date().toISOString(),
     };
@@ -27,6 +29,7 @@ export async function checkBackendHealth(): Promise<ApiHealthStatus> {
     window.clearTimeout(timeoutId);
     return {
       reachable: false,
+      checked: true,
       mode: 'SIMULASI_LOKAL',
       checkedAt: new Date().toISOString(),
     };
@@ -38,6 +41,11 @@ export interface PublicApiEnvelope<T> {
   data: T;
   meta?: Record<string, unknown>;
   message?: string;
+  error?: {
+    code?: string;
+    message?: string;
+    details?: Array<{ path?: string; message?: string }>;
+  };
 }
 
 export async function fetchPublicApi<T>(
@@ -109,7 +117,11 @@ export function setStoredAccessToken(token: string | null): void {
 
 export async function fetchAuthenticatedApi<T>(
   path: string,
-  options?: { method?: 'GET' | 'POST' | 'PATCH' | 'PUT'; body?: unknown; timeoutMs?: number },
+  options?: {
+    method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+    body?: unknown;
+    timeoutMs?: number;
+  },
 ): Promise<{ status: number; ok: boolean; body: PublicApiEnvelope<T> | null }> {
   const token = getStoredAccessToken();
   if (!token) {

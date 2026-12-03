@@ -66,6 +66,7 @@ export interface PurchasedBookAccess {
   categoryName: string;
   coverAccent: 'yellow' | 'blue' | 'orange' | 'green' | 'pink';
   coverCode: string;
+  coverImage?: string;
   purchaseDate: string;
   paymentStatus: PaymentStatus;
   accessStatus: AccessStatus;

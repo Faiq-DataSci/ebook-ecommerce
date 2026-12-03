@@ -126,12 +126,15 @@ function mapBackendOrder(
         ? 'pending'
         : 'cancelled';
 
-  const paymentProvider = latestPayment?.provider ?? 'xendit';
-  const paymentMethod = latestPayment?.paymentMethod ?? 'QRIS';
+  const isFreeOrder = Number(raw.totalAmount ?? 0) <= 0;
+  const paymentProvider = latestPayment?.provider ?? (isFreeOrder ? 'free' : 'xendit');
+  const paymentMethod = latestPayment?.paymentMethod ?? (isFreeOrder ? 'FREE' : 'QRIS');
 
   const verificationNote =
     raw.status === 'PAID'
-      ? 'Pembayaran QRIS terverifikasi otomatis oleh backend melalui webhook.'
+      ? paymentMethod.toUpperCase() === 'FREE'
+        ? 'E-book gratis berhasil diklaim dan hak akses baca PDF telah diaktifkan di Pustaka Saya.'
+        : 'Pembayaran QRIS terverifikasi otomatis oleh backend melalui webhook.'
       : raw.status === 'CANCELLED'
         ? 'Pesanan dibatalkan sebelum pembayaran selesai. Tidak ada hak akses e-book yang diberikan.'
         : raw.status === 'EXPIRED'
@@ -193,7 +196,13 @@ function buildSimulatedQrisPayload(
 function normalizeStoredOrder(order: Order): Order {
   const items: OrderItemSnapshot[] =
     Array.isArray(order.items) && order.items.length > 0
-      ? order.items
+      ? order.items.map((item) => {
+          if (item.coverImage) return item;
+          const fallbackMock = MOCK_BOOKS.find((b) => b.id === item.ebookId);
+          return fallbackMock?.coverImage
+            ? { ...item, coverImage: fallbackMock.coverImage }
+            : item;
+        })
       : [
           {
             ebookId: order.bookId,
@@ -203,6 +212,7 @@ function normalizeStoredOrder(order: Order): Order {
             unitPrice: order.totalAmount,
             coverAccent: order.bookCoverAccent,
             coverCode: order.bookCoverCode,
+            coverImage: MOCK_BOOKS.find((b) => b.id === order.bookId)?.coverImage,
           },
         ];
 
@@ -362,12 +372,13 @@ export const orderService = {
         }
 
         const serverMessage =
+          res.body?.error?.message ||
           res.body?.message ||
           (res.status === 409
             ? 'Satu atau lebih e-book pada pesanan ini sudah Anda miliki.'
             : res.status === 401
               ? 'Sesi autentikasi berakhir. Silakan masuk ulang.'
-              : 'Gagal membuat pesanan pada backend.');
+              : `Gagal membuat pesanan pada backend (HTTP ${res.status}).`);
         throw new Error(serverMessage);
       } catch (err) {
         const isNetworkError =
@@ -484,7 +495,8 @@ export const orderService = {
           return mapBackendOrder(res.body.data);
         }
         throw new Error(
-          res.body?.message ||
+          res.body?.error?.message ||
+            res.body?.message ||
             'Pesanan tidak dapat dibatalkan karena status sudah berubah.',
         );
       } catch (err) {
@@ -543,12 +555,18 @@ export const orderService = {
         const existingAccess = INITIAL_PURCHASED_LIBRARY.find(
           (entry) => entry.bookId === item.ebookId,
         );
+        const mockBook = MOCK_BOOKS.find((b) => b.id === item.ebookId);
+        const resolvedCoverImage =
+          item.coverImage || existingAccess?.coverImage || mockBook?.coverImage;
+
         if (existingAccess && order.isSimulation) {
-          accesses.push(existingAccess);
+          accesses.push({
+            ...existingAccess,
+            coverImage: resolvedCoverImage,
+          });
           continue;
         }
 
-        const mockBook = MOCK_BOOKS.find((b) => b.id === item.ebookId);
         accesses.push({
           id: `acc-${order.id}-${item.ebookId}`,
           customerId: order.customerId,
@@ -560,6 +578,7 @@ export const orderService = {
           categoryName: item.categoryName,
           coverAccent: item.coverAccent,
           coverCode: item.coverCode,
+          coverImage: resolvedCoverImage,
           purchaseDate: order.orderDate,
           paymentStatus: 'paid',
           accessStatus: 'granted',

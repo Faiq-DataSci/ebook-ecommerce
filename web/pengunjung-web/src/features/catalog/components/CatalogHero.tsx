@@ -6,6 +6,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { motion, useReducedMotion, type Variants } from 'motion/react';
+import { useAuth } from '../../auth/hooks/useAuth';
 import { SimulationBadge } from '../../../components/ui/Badge';
 
 const heroVariants: Variants = {
@@ -33,6 +34,7 @@ const riseVariants: Variants = {
 
 export function CatalogHero() {
   const reduceMotion = useReducedMotion();
+  const { showSimulationUi } = useAuth();
 
   return (
     <motion.header
@@ -55,7 +57,7 @@ export function CatalogHero() {
               <BookOpen size={14} strokeWidth={2.5} />
               STOREFRONT RESMI • BACA BUKU PRESS
             </span>
-            <SimulationBadge />
+            {showSimulationUi && <SimulationBadge />}
             <span className="nb-hero-edition-badge">
               <Sparkles size={13} strokeWidth={2.5} />
               EDISI RESMI 2026

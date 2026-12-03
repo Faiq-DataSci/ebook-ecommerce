@@ -1,19 +1,13 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import {
   Award,
   CheckCircle2,
   FileText,
   Lock,
-  LogIn,
   ShieldCheck,
-  UserCheck,
 } from 'lucide-react';
 import { motion, useReducedMotion, type Variants } from 'motion/react';
-import { ROUTES } from '../../../constants/routes';
 import { useAuth } from '../../auth/hooks/useAuth';
 import { Badge, SimulationBadge } from '../../../components/ui/Badge';
-import { Button } from '../../../components/ui/Button';
 import { AnimatedSpiralCanvas } from '../../../components/background/AnimatedSpiralCanvas';
 
 // Motion terorkestrasi hero zona A (design.md bagian 13: maks 500ms, presisi mekanis)
@@ -65,15 +59,6 @@ const descriptionVariants: Variants = {
   },
 };
 
-const actionsVariants: Variants = {
-  hidden: { opacity: 0, y: 14 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.35, ease: 'easeOut' },
-  },
-};
-
 const trustBarVariants: Variants = {
   hidden: { opacity: 0, y: 10 },
   visible: {
@@ -84,18 +69,8 @@ const trustBarVariants: Variants = {
 };
 
 export function HeroSection() {
-  const { customer, isAuthenticated, loginWithDemoAccount } = useAuth();
-  const [isDemoLoggingIn, setIsDemoLoggingIn] = useState(false);
+  const { customer, isAuthenticated, showSimulationUi } = useAuth();
   const reduceMotion = useReducedMotion();
-
-  const handleDemoLogin = async () => {
-    setIsDemoLoggingIn(true);
-    try {
-      await loginWithDemoAccount();
-    } finally {
-      setIsDemoLoggingIn(false);
-    }
-  };
 
   return (
     <section className="nb-hero-editorial-section" aria-label="Hero Beranda BUKU KITA">
@@ -113,7 +88,7 @@ export function HeroSection() {
       >
         {/* 1. Header Badges: Status Platform & Autentikasi (design.md bagian 2.1 & 5.4) */}
         <motion.div className="nb-hero-badge-cluster" variants={badgeClusterVariants}>
-          <SimulationBadge />
+          {showSimulationUi && <SimulationBadge />}
           <Badge tone="yellow">
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
               <Award size={14} strokeWidth={2.5} aria-hidden="true" />
@@ -151,31 +126,7 @@ export function HeroSection() {
           aman.
         </motion.p>
 
-        {/* 4. Aksi Masuk untuk Pengunjung Tamu */}
-        {!isAuthenticated && (
-          <motion.div className="nb-hero-editorial-actions" variants={actionsVariants}>
-            <div className="nb-hero-guest-actions">
-              <Link
-                to={ROUTES.LOGIN}
-                className="nb-pressable nb-hero-btn-secondary"
-              >
-                <LogIn size={17} strokeWidth={2.5} aria-hidden="true" />
-                <span>Masuk Akun</span>
-              </Link>
-              <Button
-                type="button"
-                variant="blue"
-                isLoading={isDemoLoggingIn}
-                onClick={handleDemoLogin}
-                leftIcon={<UserCheck size={15} strokeWidth={2.5} />}
-              >
-                Demo 1-Klik
-              </Button>
-            </div>
-          </motion.div>
-        )}
-
-        {/* 5. Bar Nilai & Jaminan Layanan (Space Mono, border-thin 2px) */}
+        {/* 4. Bar Nilai & Jaminan Layanan (Space Mono, border-thin 2px) */}
         <motion.div className="nb-hero-trust-bar" variants={trustBarVariants}>
           <div className="nb-hero-trust-item">
             <FileText size={15} strokeWidth={2.5} aria-hidden="true" />

@@ -10,6 +10,9 @@ export interface AuthContextValue {
   customer: CustomerProfile | null;
   isAuthenticated: boolean;
   apiHealth: ApiHealthStatus;
+  isBackendConnected: boolean;
+  showSimulationUi: boolean;
+  showAuthSimulationUi: boolean;
   login: (credentials: LoginCredentials) => Promise<CustomerProfile>;
   register: (payload: RegisterPayload) => Promise<CustomerProfile>;
   logout: () => void;

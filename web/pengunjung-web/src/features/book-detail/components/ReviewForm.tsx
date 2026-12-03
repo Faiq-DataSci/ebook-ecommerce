@@ -1,6 +1,6 @@
 import { type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Sparkles } from 'lucide-react';
+import { LogIn, Sparkles } from 'lucide-react';
 import type { Book } from '../../../types/book.types';
 import type { CustomerProfile } from '../../../types/user.types';
 import { ROUTES } from '../../../constants/routes';
@@ -15,6 +15,9 @@ interface ReviewFormProps {
   customer: CustomerProfile | null;
   isAuthenticated: boolean;
   isVerifiedOwner: boolean;
+  isEditingExisting: boolean;
+  isSimulationMode: boolean;
+  showAuthSimulationUi: boolean;
   newRating: number;
   onRatingChange: (star: number) => void;
   newTitle: string;
@@ -22,6 +25,7 @@ interface ReviewFormProps {
   newComment: string;
   onCommentChange: (val: string) => void;
   formError: string | null;
+  isSubmitting: boolean;
   isDemoLoading: boolean;
   onSubmit: (e: FormEvent<HTMLFormElement>) => void;
   onCancel: () => void;
@@ -33,6 +37,9 @@ export function ReviewForm({
   customer,
   isAuthenticated,
   isVerifiedOwner,
+  isEditingExisting,
+  isSimulationMode,
+  showAuthSimulationUi,
   newRating,
   onRatingChange,
   newTitle,
@@ -40,6 +47,7 @@ export function ReviewForm({
   newComment,
   onCommentChange,
   formError,
+  isSubmitting,
   isDemoLoading,
   onSubmit,
   onCancel,
@@ -50,13 +58,13 @@ export function ReviewForm({
       {!isAuthenticated ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-            <SimulationBadge />
-            <Badge tone="orange">Perlu Sesi Pelanggan</Badge>
+            {isSimulationMode && <SimulationBadge />}
+            <Badge tone="orange">Perlu Masuk Akun</Badge>
           </div>
-          <h3 className="nb-h3">Masuk Akun untuk Menulis Ulasan Produk</h3>
+          <h3 className="nb-h3">Masuk Akun untuk Memberi Rating &amp; Ulasan</h3>
           <p className="nb-body-sm" style={{ color: 'var(--nb-text-muted)' }}>
-            Untuk menjaga keaslian penilaian pembaca, ulasan hanya dapat
-            dikirimkan oleh pelanggan yang masuk ke akunnya.
+            Anda dapat membaca seluruh rating dan ulasan pembeli secara bebas.
+            Masuk ke akun pelanggan untuk mengirim penilaian Anda sendiri.
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginTop: '4px' }}>
             <Link
@@ -66,24 +74,29 @@ export function ReviewForm({
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
+                gap: '8px',
                 minHeight: '44px',
                 paddingInline: '16px',
                 backgroundColor: 'var(--nb-yellow)',
+                color: 'var(--nb-black)',
                 fontFamily: 'var(--nb-font-heading)',
                 fontWeight: 700,
               }}
             >
-              Masuk Akun Pelanggan
+              <LogIn size={16} strokeWidth={2.5} aria-hidden="true" />
+              <span>Masuk Akun Pelanggan</span>
             </Link>
-            <Button
-              type="button"
-              variant="blue"
-              isLoading={isDemoLoading}
-              leftIcon={<Sparkles size={16} strokeWidth={2.25} />}
-              onClick={onDemoLogin}
-            >
-              Masuk Cepat Akun Contoh (1-Klik)
-            </Button>
+            {showAuthSimulationUi && (
+              <Button
+                type="button"
+                variant="blue"
+                isLoading={isDemoLoading}
+                leftIcon={<Sparkles size={16} strokeWidth={2.25} />}
+                onClick={onDemoLogin}
+              >
+                Masuk Cepat Akun Contoh (1-Klik)
+              </Button>
+            )}
           </div>
         </div>
       ) : (
@@ -94,13 +107,19 @@ export function ReviewForm({
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
             <div>
-              <h3 className="nb-h3">Kirim Ulasan untuk "{book.title}"</h3>
-              <p className="nb-body-sm" style={{ color: 'var(--nb-text-muted)' }}>
+              <h3 className="nb-h3">
+                {isEditingExisting
+                  ? `Perbarui Ulasan untuk "${book.title}"`
+                  : `Beri Rating & Ulasan untuk "${book.title}"`}
+              </h3>
+              <p className="nb-body-sm" style={{ color: 'var(--nb-text-muted)', marginTop: '2px' }}>
                 Mengirim sebagai <strong>{customer?.fullName}</strong>{' '}
-                {isVerifiedOwner ? '(Pemilik Terverifikasi Lunas)' : '(Mode Simulasi Pelanggan)'}
+                {isVerifiedOwner
+                  ? '(Pembeli Terverifikasi)'
+                  : '(Pelanggan Terdaftar)'}
               </p>
             </div>
-            <SimulationBadge />
+            {isSimulationMode && <SimulationBadge />}
           </div>
 
           {formError && (
@@ -120,7 +139,7 @@ export function ReviewForm({
 
           <div>
             <span className="nb-label" style={{ display: 'block', marginBottom: '8px' }}>
-              Pilih Rating Kepuasan (1 – 5 Kotak Bintang):
+              Pilih Rating Kepuasan (1 sampai 5 Bintang):
             </span>
             <RatingStars
               size="lg"
@@ -134,7 +153,8 @@ export function ReviewForm({
             type="text"
             value={newTitle}
             onChange={(e) => onTitleChange(e.target.value)}
-            placeholder="Contoh: Pembahasan arsitektur sistem sangat jelas dan terstruktur"
+            placeholder="Contoh: Pembahasan materi sangat jelas dan terstruktur"
+            maxLength={120}
           />
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -146,6 +166,7 @@ export function ReviewForm({
               rows={4}
               value={newComment}
               onChange={(e) => onCommentChange(e.target.value)}
+              maxLength={2000}
               placeholder="Bagikan pengalaman Anda membaca materi, kualitas pembahasan, atau manfaat e-book ini..."
               style={{
                 width: '100%',
@@ -166,12 +187,23 @@ export function ReviewForm({
             <Button
               type="button"
               variant="secondary"
+              disabled={isSubmitting}
               onClick={onCancel}
             >
               Batal
             </Button>
-            <Button type="submit" variant="primary">
-              Simpan Ulasan (DATA SIMULASI)
+            <Button
+              type="submit"
+              variant="primary"
+              isLoading={isSubmitting}
+            >
+              {isEditingExisting
+                ? isSimulationMode
+                  ? 'Perbarui Ulasan (DATA SIMULASI)'
+                  : 'Perbarui Ulasan'
+                : isSimulationMode
+                  ? 'Kirim Ulasan (DATA SIMULASI)'
+                  : 'Kirim Rating & Ulasan'}
             </Button>
           </div>
         </form>

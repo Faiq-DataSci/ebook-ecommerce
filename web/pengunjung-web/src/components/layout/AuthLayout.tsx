@@ -1,11 +1,14 @@
 import { Link, Outlet } from 'react-router-dom';
 import { APP_CONFIG } from '../../constants/app.constants';
 import { ROUTES } from '../../constants/routes';
+import { useAuth } from '../../features/auth/hooks/useAuth';
 import { SimulationBadge } from '../ui/Badge';
 import { Footer } from './Footer';
 import { ScrollProgressRail } from './ScrollProgressRail';
 
 export function AuthLayout() {
+  const { showAuthSimulationUi } = useAuth();
+
   return (
     <div
       style={{
@@ -54,7 +57,7 @@ export function AuthLayout() {
             >
               <span>{APP_CONFIG.BRAND_NAME}</span>
             </Link>
-            <SimulationBadge />
+            {showAuthSimulationUi && <SimulationBadge />}
           </div>
 
           <Link

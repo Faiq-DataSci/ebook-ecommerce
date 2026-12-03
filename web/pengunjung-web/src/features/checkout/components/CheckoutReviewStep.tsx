@@ -43,7 +43,8 @@ export function CheckoutReviewStep({
   const ownedItems = items.filter((item) => ownedBookIds.has(item.bookId));
   const totalAmount = payableItems.reduce((sum, item) => sum + item.price, 0);
   const isSimulationMode =
-    !apiHealth.reachable || payableItems.some((item) => item.isSimulation);
+    (apiHealth.checked && !apiHealth.reachable) ||
+    payableItems.some((item) => item.isSimulation);
 
   return (
     <div className="nb-checkout-layout">
@@ -67,11 +68,7 @@ export function CheckoutReviewStep({
                 <UserCheck size={18} strokeWidth={2.25} aria-hidden="true" />
                 <h2 className="nb-h3">Identitas Pemesan</h2>
               </div>
-              {isSimulationMode ? (
-                <SimulationBadge />
-              ) : (
-                <Badge tone="green">Backend REST API Aktif</Badge>
-              )}
+              {isSimulationMode && <SimulationBadge />}
             </div>
 
             <dl

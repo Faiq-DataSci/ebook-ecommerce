@@ -107,7 +107,7 @@ export function RecommendationsPage() {
       <div className="nb-container">
         {/* 1. Header Rekomendasi E-Book */}
         <RecommendationHeader
-          isSimulation={response?.isSimulation ?? true}
+          isSimulation={Boolean(response?.isSimulation)}
           calculatedAt={response?.calculatedAt || '-'}
           totalAlternatives={response?.totalAlternatives || 0}
         />

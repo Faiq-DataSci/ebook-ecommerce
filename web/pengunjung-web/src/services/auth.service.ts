@@ -90,7 +90,8 @@ async function syncBackendProfile(
     if (syncRes.status === 401 || syncRes.status === 403) {
       setStoredAccessToken(null);
       throw new Error(
-        syncRes.body?.message ||
+        syncRes.body?.error?.message ||
+          syncRes.body?.message ||
           'Akun tidak diizinkan masuk atau sesi autentikasi ditolak backend.',
       );
     }

@@ -35,7 +35,7 @@ export function NonVerifiedOrdersSection({ orders }: NonVerifiedOrdersSectionPro
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
           gap: 'var(--nb-space-4)',
         }}
       >
@@ -59,7 +59,15 @@ export function NonVerifiedOrdersSection({ orders }: NonVerifiedOrdersSectionPro
                   gap: '8px',
                 }}
               >
-                <span className="nb-mono" style={{ fontSize: '0.8125rem' }}>
+                <span
+                  className="nb-mono"
+                  style={{
+                    fontSize: '0.8125rem',
+                    minWidth: 0,
+                    overflowWrap: 'anywhere',
+                    wordBreak: 'break-word',
+                  }}
+                >
                   {order.orderNumber}
                 </span>
                 <AccessStatusBadge

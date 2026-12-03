@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { QrCode, XCircle } from 'lucide-react';
-import type { Order, OrderStatus } from '../../../types/order.types';
-import type { PaymentStatus as PaymentStatusType } from '../../../types/payment.types';
+import type { Order } from '../../../types/order.types';
 import { ROUTES } from '../../../constants/routes';
 import { orderService } from '../../../services/order.service';
 import { paymentService } from '../../../services/payment.service';
 import { Breadcrumb } from '../../../components/shared/Breadcrumb';
 import { EmptyState } from '../../../components/shared/EmptyState';
-import { Badge, SimulationBadge } from '../../../components/ui/Badge';
+import { SimulationBadge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { Modal } from '../../../components/ui/Modal';
@@ -21,8 +20,6 @@ export function TransactionDetailPage() {
   const navigate = useNavigate();
 
   const [order, setOrder] = useState<Order | null>(null);
-  const [previewPaymentStatus, setPreviewPaymentStatus] =
-    useState<PaymentStatusType | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
@@ -38,7 +35,6 @@ export function TransactionDetailPage() {
       const updated = await orderService.getOrderById(id);
       if (updated) {
         setOrder(updated);
-        setPreviewPaymentStatus(null);
       }
     } finally {
       setIsRefreshing(false);
@@ -53,7 +49,6 @@ export function TransactionDetailPage() {
     try {
       const cancelled = await orderService.cancelOrder(order.id);
       setOrder(cancelled);
-      setPreviewPaymentStatus(null);
     } catch (err) {
       setCancelError(
         err instanceof Error ? err.message : 'Gagal membatalkan pesanan.',
@@ -80,14 +75,13 @@ export function TransactionDetailPage() {
           return;
         }
         setOrder(found);
-        setPreviewPaymentStatus(null);
         setPageStatus('ready');
       } catch {
         if (active) setPageStatus('error');
       }
     }
 
-    loadOrderDetail();
+    void loadOrderDetail();
     return () => {
       active = false;
     };
@@ -135,15 +129,8 @@ export function TransactionDetailPage() {
     );
   }
 
-  const effectivePaymentStatus: PaymentStatusType =
-    previewPaymentStatus ?? order.paymentStatus;
-
-  const effectiveOrderStatus: OrderStatus =
-    effectivePaymentStatus === 'paid'
-      ? 'completed'
-      : effectivePaymentStatus === 'pending'
-        ? 'pending'
-        : 'cancelled';
+  const effectivePaymentStatus = order.paymentStatus;
+  const effectiveOrderStatus = order.orderStatus;
 
   const paymentSummary = paymentService.buildPaymentSummary(
     order,
@@ -167,70 +154,13 @@ export function TransactionDetailPage() {
           padding="md"
           style={{ marginBottom: 'var(--nb-space-6)' }}
         >
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 'var(--nb-space-4)',
-            }}
-          >
-            <div>
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
-                {order.isSimulation ? (
-                  <SimulationBadge />
-                ) : (
-                  <Badge tone="green">Pesanan Live Backend</Badge>
-                )}
+          <div className="nb-stack-2">
+            {order.isSimulation && (
+              <div>
+                <SimulationBadge />
               </div>
-              <h1 className="nb-h2">
-                {order.isSimulation
-                  ? 'Rincian Transaksi & Pratinjau 4 State Pembayaran'
-                  : 'Rincian Transaksi & Status Pembayaran'}
-              </h1>
-              <p className="nb-body-sm" style={{ color: 'var(--nb-text-muted)' }}>
-                Gunakan pemilih di samping untuk meninjau keempat kondisi visual
-                status pembayaran (`Menunggu`, `Berhasil/Lunas`, `Gagal`, dan
-                `Kedaluwarsa`) pada layar ini tanpa mengubah mekanisme payment
-                gateway backend.
-              </p>
-            </div>
-
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-              <Button
-                variant={
-                  effectivePaymentStatus === 'pending' ? 'primary' : 'secondary'
-                }
-                onClick={() => setPreviewPaymentStatus('pending')}
-              >
-                1. Menunggu (Pending)
-              </Button>
-              <Button
-                variant={
-                  effectivePaymentStatus === 'paid' ? 'primary' : 'secondary'
-                }
-                onClick={() => setPreviewPaymentStatus('paid')}
-              >
-                2. Berhasil (Paid)
-              </Button>
-              <Button
-                variant={
-                  effectivePaymentStatus === 'failed' ? 'primary' : 'secondary'
-                }
-                onClick={() => setPreviewPaymentStatus('failed')}
-              >
-                3. Gagal (Failed)
-              </Button>
-              <Button
-                variant={
-                  effectivePaymentStatus === 'expired' ? 'primary' : 'secondary'
-                }
-                onClick={() => setPreviewPaymentStatus('expired')}
-              >
-                4. Kedaluwarsa (Expired)
-              </Button>
-            </div>
+            )}
+            <h1 className="nb-h2">Rincian Transaksi &amp; Status Pembayaran</h1>
           </div>
         </Card>
 

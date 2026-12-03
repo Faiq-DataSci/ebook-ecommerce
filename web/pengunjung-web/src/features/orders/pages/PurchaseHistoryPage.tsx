@@ -1,25 +1,24 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { RotateCcw } from 'lucide-react';
 import { motion, useReducedMotion, type Variants } from 'motion/react';
 import type { Order } from '../../../types/order.types';
-import type { PaymentStatus } from '../../../types/payment.types';
 import { ROUTES } from '../../../constants/routes';
 import { orderService } from '../../../services/order.service';
+import { formatCurrency } from '../../../utils/formatCurrency';
 import { EmptyState } from '../../../components/shared/EmptyState';
 import { SimulationBadge } from '../../../components/ui/Badge';
-import { Button } from '../../../components/ui/Button';
-import { Card } from '../../../components/ui/Card';
 import { Spinner } from '../../../components/ui/Spinner';
 import { OrderTable } from '../components/OrderTable';
 
+type HistoryLoadState = 'loading' | 'ready' | 'error';
+
 const riseVariants: Variants = {
-  hidden: { opacity: 0, y: 16 },
+  hidden: { opacity: 0, y: 12 },
   visible: {
     opacity: 1,
     y: 0,
     transition: {
-      duration: 0.35,
+      duration: 0.25,
       ease: 'easeOut',
     },
   },
@@ -29,225 +28,120 @@ export function PurchaseHistoryPage() {
   const navigate = useNavigate();
   const reduceMotion = useReducedMotion();
   const [orders, setOrders] = useState<Order[]>([]);
-  const [statusFilter, setStatusFilter] = useState<'all' | PaymentStatus>('all');
-  const [viewState, setViewState] = useState<
-    'ready' | 'loading' | 'empty' | 'error'
-  >('ready');
+  const [loadState, setLoadState] = useState<HistoryLoadState>('loading');
+  const [reloadKey, setReloadKey] = useState<number>(0);
 
   useEffect(() => {
     let active = true;
-    orderService
-      .getCustomerOrders()
-      .then((result) => {
-        if (active) {
-          setOrders(result);
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setViewState('error');
-        }
-      });
 
+    async function loadOrders() {
+      setLoadState('loading');
+      try {
+        const result = await orderService.getCustomerOrders();
+        if (!active) return;
+        setOrders(result);
+        setLoadState('ready');
+      } catch {
+        if (active) {
+          setLoadState('error');
+        }
+      }
+    }
+
+    void loadOrders();
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadKey]);
 
-  const filteredOrders = useMemo(() => {
-    if (viewState === 'empty') return [];
-    if (statusFilter === 'all') return orders;
-    return orders.filter((order) => order.paymentStatus === statusFilter);
-  }, [orders, statusFilter, viewState]);
+  const paidOrders = orders.filter((order) => order.paymentStatus === 'paid');
+  const pendingOrders = orders.filter((order) => order.paymentStatus === 'pending');
+  const totalPaidAmount = paidOrders.reduce((sum, order) => sum + order.totalAmount, 0);
+  const hasSimulation = orders.some((order) => order.isSimulation);
 
-  const handleResetDemoOrders = () => {
-    const defaults = orderService.resetSimulatedOrders();
-    setOrders(defaults);
-    setStatusFilter('all');
-    setViewState('ready');
-  };
+  const statusBreakdownParts: string[] = [];
+  if (paidOrders.length > 0) statusBreakdownParts.push(`${paidOrders.length} lunas`);
+  if (pendingOrders.length > 0) statusBreakdownParts.push(`${pendingOrders.length} menunggu`);
+  const otherCount = orders.length - paidOrders.length - pendingOrders.length;
+  if (otherCount > 0) statusBreakdownParts.push(`${otherCount} lainnya`);
 
   return (
     <div className="nb-section" style={{ backgroundColor: 'var(--nb-paper)' }}>
-      <div className="nb-container">
-        <motion.div
+      <div className="nb-container nb-stack-6">
+        <motion.header
+          className="nb-orders-masthead"
           initial={reduceMotion ? false : 'hidden'}
           animate="visible"
           variants={riseVariants}
         >
-          <Card
-            tone="white"
-            zone="C"
-            padding="lg"
-            style={{ marginBottom: 'var(--nb-space-6)' }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 'var(--nb-space-4)',
-              }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '12px',
-                }}
-              >
-                <div>
-                  <div style={{ marginBottom: '8px' }}>
-                    <SimulationBadge />
-                  </div>
-                  <h1 className="nb-h1">Riwayat Pembelian Pelanggan</h1>
-                  <p className="nb-body" style={{ color: 'var(--nb-text-muted)' }}>
-                    Tinjau pesanan e-book Anda beserta empat contoh status
-                    pembayaran (`Lunas`, `Menunggu Pembayaran`, `Gagal`, dan
-                    `Kedaluwarsa`). Status menunggu pembayaran tidak pernah
-                    dianggap telah terverifikasi.
-                  </p>
-                </div>
+          <div className="nb-orders-masthead-lead">
+            {loadState === 'ready' && hasSimulation && (
+              <div style={{ marginBottom: '10px' }}>
+                <SimulationBadge />
+              </div>
+            )}
+            <h1 className="nb-h1 nb-orders-masthead-title">Riwayat Pembelian</h1>
+            <p className="nb-body-sm nb-orders-masthead-desc">
+              Arsip pesanan, bukti transaksi, dan status pembayaran e-book pada akun Anda.
+            </p>
+          </div>
 
-                <Button
-                  variant="secondary"
-                  onClick={handleResetDemoOrders}
-                  leftIcon={
-                    <RotateCcw size={16} strokeWidth={2.25} aria-hidden="true" />
-                  }
-                >
-                  Kembalikan 4 Pesanan Contoh
-                </Button>
+          {loadState === 'ready' && orders.length > 0 && (
+            <div className="nb-orders-masthead-ledger" aria-label="Ringkasan transaksi akun">
+              <div className="nb-orders-ledger-stat">
+                <span className="nb-orders-ledger-label">Total pesanan</span>
+                <strong className="nb-mono nb-orders-ledger-value">{orders.length}</strong>
+                {statusBreakdownParts.length > 0 && (
+                  <span className="nb-orders-ledger-sub">
+                    {statusBreakdownParts.join(', ')}
+                  </span>
+                )}
               </div>
 
-              <div
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 'var(--nb-space-3)',
-                  borderTop: 'var(--nb-border-thin)',
-                  paddingTop: 'var(--nb-space-4)',
-                }}
-              >
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                  <Button
-                    variant={statusFilter === 'all' ? 'primary' : 'secondary'}
-                    onClick={() => {
-                      setStatusFilter('all');
-                      setViewState('ready');
-                    }}
-                  >
-                    Semua Status ({orders.length})
-                  </Button>
-                  <Button
-                    variant={statusFilter === 'paid' ? 'primary' : 'secondary'}
-                    onClick={() => {
-                      setStatusFilter('paid');
-                      setViewState('ready');
-                    }}
-                  >
-                    Lunas / Paid
-                  </Button>
-                  <Button
-                    variant={statusFilter === 'pending' ? 'primary' : 'secondary'}
-                    onClick={() => {
-                      setStatusFilter('pending');
-                      setViewState('ready');
-                    }}
-                  >
-                    Menunggu / Pending
-                  </Button>
-                  <Button
-                    variant={statusFilter === 'failed' ? 'primary' : 'secondary'}
-                    onClick={() => {
-                      setStatusFilter('failed');
-                      setViewState('ready');
-                    }}
-                  >
-                    Gagal / Failed
-                  </Button>
-                  <Button
-                    variant={statusFilter === 'expired' ? 'primary' : 'secondary'}
-                    onClick={() => {
-                      setStatusFilter('expired');
-                      setViewState('ready');
-                    }}
-                  >
-                    Kedaluwarsa / Expired
-                  </Button>
-                </div>
-
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                  <Button
-                    variant={viewState === 'empty' ? 'primary' : 'secondary'}
-                    onClick={() =>
-                      setViewState((prev) =>
-                        prev === 'empty' ? 'ready' : 'empty',
-                      )
-                    }
-                  >
-                    Uji Riwayat Kosong
-                  </Button>
-                  <Button
-                    variant={viewState === 'loading' ? 'primary' : 'secondary'}
-                    onClick={() =>
-                      setViewState((prev) =>
-                        prev === 'loading' ? 'ready' : 'loading',
-                      )
-                    }
-                  >
-                    Uji Loading
-                  </Button>
-                  <Button
-                    variant={viewState === 'error' ? 'destructive' : 'secondary'}
-                    onClick={() =>
-                      setViewState((prev) =>
-                        prev === 'error' ? 'ready' : 'error',
-                      )
-                    }
-                  >
-                    Uji Error
-                  </Button>
-                </div>
+              <div className="nb-orders-ledger-stat">
+                <span className="nb-orders-ledger-label">Belanja lunas</span>
+                <strong className="nb-mono nb-orders-ledger-value">
+                  {paidOrders.length > 0 && totalPaidAmount === 0
+                    ? 'Gratis'
+                    : formatCurrency(totalPaidAmount)}
+                </strong>
+                <span className="nb-orders-ledger-sub">
+                  {paidOrders.length > 0 && totalPaidAmount === 0
+                    ? 'E-book gratis (Rp 0)'
+                    : `${paidOrders.length} transaksi terverifikasi`}
+                </span>
               </div>
             </div>
-          </Card>
-        </motion.div>
+          )}
+        </motion.header>
 
-        {viewState === 'loading' && (
-          <Spinner label="Memuat daftar riwayat pembelian pelanggan..." />
+        {loadState === 'loading' && (
+          <Spinner label="Memuat riwayat pembelian Anda..." />
         )}
 
-        {viewState === 'error' && (
+        {loadState === 'error' && (
           <EmptyState
             tone="pink"
-            title="Gagal Memuat Riwayat Pembelian"
-            description="Tidak dapat mengambil daftar transaksi pada mode simulasi error ini."
-            actionLabel="Pulihkan Daftar Transaksi"
-            onAction={() => setViewState('ready')}
+            title="Riwayat pembelian belum bisa dimuat"
+            description="Terjadi kendala saat mengambil daftar pesanan akun Anda. Periksa koneksi lalu coba lagi."
+            actionLabel="Coba lagi"
+            onAction={() => setReloadKey((k) => k + 1)}
           />
         )}
 
-        {(viewState === 'ready' || viewState === 'empty') && (
-          <motion.div
-            initial={reduceMotion ? false : { opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, ease: 'easeOut' }}
-          >
-            {filteredOrders.length === 0 ? (
+        {loadState === 'ready' && (
+          <div>
+            {orders.length === 0 ? (
               <EmptyState
-                title="Belum Ada Riwayat Pesanan pada Filter Ini"
-                description="Tidak ada catatan pesanan yang cocok dengan filter status saat ini, atau Anda sedang menguji tampilan riwayat kosong."
-                actionLabel="Jelajahi Katalog E-Book"
+                title="Belum ada pesanan e-book"
+                description="Pesanan yang Anda buat di katalog akan tercatat di sini beserta rincian pembayarannya."
+                actionLabel="Jelajahi katalog e-book"
                 onAction={() => navigate(ROUTES.CATALOG)}
               />
             ) : (
-              <OrderTable orders={filteredOrders} />
+              <OrderTable orders={orders} />
             )}
-          </motion.div>
+          </div>
         )}
       </div>
     </div>

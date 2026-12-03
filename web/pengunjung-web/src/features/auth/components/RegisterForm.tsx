@@ -6,6 +6,7 @@ import { SimulationBadge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { Input } from '../../../components/ui/Input';
+import { useAuth } from '../hooks/useAuth';
 import { useRegisterForm } from '../hooks/useRegisterForm';
 
 const authContainerVariants: Variants = {
@@ -38,6 +39,7 @@ const authCardVariants: Variants = {
 };
 
 export function RegisterForm() {
+  const { showAuthSimulationUi } = useAuth();
   const reduceMotion = useReducedMotion();
   const {
     fullName,
@@ -81,9 +83,11 @@ export function RegisterForm() {
           transform: 'rotate(0.7deg)',
         }}
       >
-        <div style={{ marginBottom: '8px' }}>
-          <SimulationBadge />
-        </div>
+        {showAuthSimulationUi && (
+          <div style={{ marginBottom: '8px' }}>
+            <SimulationBadge />
+          </div>
+        )}
         <h1 className="nb-h1">Registrasi Pelanggan Baru</h1>
         <p className="nb-body-sm" style={{ marginTop: '4px' }}>
           Buat akun pelanggan untuk memesan e-book digital dan menyimpan hak
@@ -340,15 +344,17 @@ export function RegisterForm() {
               borderTop: 'var(--nb-border-thin)',
               paddingTop: 'var(--nb-space-3)',
               display: 'flex',
-              justifyContent: 'space-between',
+              justifyContent: showAuthSimulationUi ? 'space-between' : 'center',
               alignItems: 'center',
               flexWrap: 'wrap',
               gap: '8px',
             }}
           >
-            <Button variant="secondary" onClick={handlePreviewErrors}>
-              Uji State Validasi Form
-            </Button>
+            {showAuthSimulationUi && (
+              <Button variant="secondary" onClick={handlePreviewErrors}>
+                Uji State Validasi Form
+              </Button>
+            )}
 
             <p className="nb-body-sm">
               Sudah punya akun?{' '}

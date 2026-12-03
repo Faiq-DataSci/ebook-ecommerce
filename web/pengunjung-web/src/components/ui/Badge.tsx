@@ -31,6 +31,7 @@ export type BadgeTone =
 interface BadgeProps {
   tone?: BadgeTone;
   icon?: ReactNode;
+  className?: string;
   children: ReactNode;
 }
 
@@ -45,14 +46,16 @@ const toneBackground: Record<BadgeTone, string> = {
   white: 'var(--nb-white)',
 };
 
-export function Badge({ tone = 'white', icon, children }: BadgeProps) {
+export function Badge({ tone = 'white', icon, className = '', children }: BadgeProps) {
   return (
     <span
+      className={`nb-badge ${className}`.trim()}
       style={{
         display: 'inline-flex',
         alignItems: 'center',
         gap: '6px',
         minHeight: '28px',
+        maxWidth: '100%',
         padding: '3px 10px',
         backgroundColor: toneBackground[tone],
         color: 'var(--nb-black)',
@@ -61,8 +64,7 @@ export function Badge({ tone = 'white', icon, children }: BadgeProps) {
         fontFamily: 'var(--nb-font-heading)',
         fontWeight: 700,
         fontSize: '0.75rem',
-        lineHeight: 1,
-        whiteSpace: 'nowrap',
+        lineHeight: 1.2,
       }}
     >
       {icon && (

@@ -57,7 +57,8 @@ export function RatingStars({
   const formattedScore = numericRating.toFixed(1).replace('.', ',');
 
   const boxPx = size === 'sm' ? 22 : size === 'lg' ? 32 : 26;
-  const iconPx = size === 'sm' ? 12 : size === 'lg' ? 17 : 14;
+  const interactiveBoxPx = Math.max(boxPx, 44);
+  const iconPx = size === 'sm' ? 12 : size === 'lg' ? 18 : 14;
   const fontSize = size === 'sm' ? '0.75rem' : size === 'lg' ? '1rem' : '0.875rem';
 
   return (
@@ -96,8 +97,8 @@ export function RatingStars({
                 aria-label={`Beri ${starIndex} bintang`}
                 aria-pressed={starIndex === filledCount}
                 style={{
-                  width: `${boxPx}px`,
-                  height: `${boxPx}px`,
+                  width: `${interactiveBoxPx}px`,
+                  height: `${interactiveBoxPx}px`,
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',

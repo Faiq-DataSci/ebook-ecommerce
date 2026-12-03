@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import type { Book } from '../../../types/book.types';
+import type { Book, BookReviewSummary } from '../../../types/book.types';
 import type { Order } from '../../../types/order.types';
 import { ROUTES } from '../../../constants/routes';
 import { bookService } from '../../../services/book.service';
@@ -116,6 +116,18 @@ export function BookDetailPage() {
     pushCartToast(`"${book.title}" dihapus dari keranjang.`, 'pink');
   };
 
+  const handleReviewSummaryChange = (summary: BookReviewSummary) => {
+    setBook((prev) =>
+      prev
+        ? {
+            ...prev,
+            rating: summary.totalReviews > 0 ? summary.averageRating : undefined,
+            reviewCount: summary.totalReviews,
+          }
+        : prev,
+    );
+  };
+
   if (status === 'loading') {
     return (
       <div className="nb-container nb-section">
@@ -213,6 +225,7 @@ export function BookDetailPage() {
         <BookReviewsSection
           book={book}
           isVerifiedOwner={Boolean(paidOrder)}
+          onSummaryChange={handleReviewSummaryChange}
         />
 
         {relatedBooks.length > 0 && (
@@ -224,8 +237,12 @@ export function BookDetailPage() {
             }}
           >
             <div style={{ marginBottom: 'var(--nb-space-6)' }}>
-              <SimulationBadge />
-              <h2 className="nb-h2" style={{ marginTop: '8px' }}>
+              {relatedBooks.some((item) => item.isSimulation) && (
+                <div style={{ marginBottom: '8px' }}>
+                  <SimulationBadge />
+                </div>
+              )}
+              <h2 className="nb-h2">
                 E-Book Terkait dalam Kategori {book.categoryName}
               </h2>
             </div>

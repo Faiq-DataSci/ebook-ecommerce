@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Check,
   CheckSquare,
@@ -8,15 +9,16 @@ import {
   QrCode,
   RefreshCw,
   ShieldCheck,
+  Smartphone,
   XSquare,
 } from 'lucide-react';
+import { ROUTES } from '../../../constants/routes';
 import type { QrisPayload } from '../../../types/order.types';
 import type { PaymentStatus as PaymentStatusType } from '../../../types/payment.types';
 import { formatCurrency } from '../../../utils/formatCurrency';
 import { formatDate } from '../../../utils/formatDate';
 import { QrisQrCode } from '../../../components/shared/QrisQrCode';
 import {
-  AccessStatusBadge,
   PaymentStatusBadge,
   SimulationBadge,
 } from '../../../components/ui/Badge';
@@ -61,7 +63,7 @@ export function PaymentStatus({
   paymentProvider,
   paymentMethod,
   transactionReference,
-  isSimulation = true,
+  isSimulation = false,
   isRefreshing = false,
   onRefreshStatus,
 }: PaymentStatusProps) {
@@ -132,7 +134,7 @@ export function PaymentStatus({
   return (
     <Card tone="white" zone="B" padding="md">
       <div className="nb-stack-4">
-        {/* Baris Badge Provider & Status Akses */}
+        {/* Baris Badge Provider */}
         <div
           style={{
             display: 'flex',
@@ -158,15 +160,6 @@ export function PaymentStatus({
               {(paymentMethod || 'QRIS').toUpperCase()}
             </span>
           )}
-          <AccessStatusBadge
-            status={
-              status === 'paid'
-                ? 'granted'
-                : status === 'pending'
-                  ? 'locked'
-                  : 'revoked'
-            }
-          />
         </div>
 
         {/* Status Banner Utama */}
@@ -375,6 +368,37 @@ export function PaymentStatus({
               >
                 {copied ? 'Kode QRIS Tersalin' : 'Salin Kode QRIS'}
               </Button>
+
+              {!isSimulation && (
+                <Link
+                  to={
+                    transactionReference
+                      ? `${ROUTES.DEMO_QRIS_SCANNER}?code=${encodeURIComponent(transactionReference)}`
+                      : ROUTES.DEMO_QRIS_SCANNER
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="nb-pressable"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '8px',
+                    width: '100%',
+                    minHeight: '44px',
+                    paddingInline: '14px',
+                    backgroundColor: 'var(--nb-blue)',
+                    color: 'var(--nb-black)',
+                    fontFamily: 'var(--nb-font-heading)',
+                    fontWeight: 700,
+                    fontSize: '0.84rem',
+                    textAlign: 'center',
+                  }}
+                >
+                  <Smartphone size={16} strokeWidth={2.25} aria-hidden="true" />
+                  <span>Buka Scanner QRIS Demo (Xendit Test Mode)</span>
+                </Link>
+              )}
             </div>
           </div>
         )}

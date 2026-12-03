@@ -54,8 +54,8 @@ function buildQrPath(data: Uint8Array, size: number, margin: number): string {
 
 export function QrisQrCode({
   value,
-  size = 216,
-  margin = 2,
+  size = 224,
+  margin = 4,
   label = 'Kode QRIS Pembayaran',
 }: QrisQrCodeProps) {
   const geometry = useMemo<QrVectorGeometry | null>(() => {

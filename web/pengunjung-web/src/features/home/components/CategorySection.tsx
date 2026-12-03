@@ -145,9 +145,9 @@ export function CategorySection({ categories }: CategorySectionProps) {
             viewport={{ once: true, amount: 0.1 }}
             variants={containerVariants}
           >
-            {categories.map((category, idx) => (
+            {categories.map((category) => (
               <motion.div key={category.id} variants={itemVariants}>
-                <CategoryCard category={category} index={idx} />
+                <CategoryCard category={category} />
               </motion.div>
             ))}
           </motion.div>

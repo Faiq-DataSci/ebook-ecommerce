@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen } from 'lucide-react';
 import type { Order, OrderStatus } from '../../../types/order.types';
@@ -32,10 +33,21 @@ export function TransactionSummary({
   effectivePaymentStatus,
   effectiveOrderStatus,
 }: TransactionSummaryProps) {
+  const [coverFailed, setCoverFailed] = useState(false);
+
   const canOpenInLibrary =
     effectivePaymentStatus === 'paid' && effectiveOrderStatus === 'completed';
   const orderItems = getOrderItems(order);
   const isMultiItem = orderItems.length > 1;
+  const primaryCover = orderItems[0]?.coverImage?.trim() ?? '';
+  const hasRealCover = Boolean(
+    primaryCover &&
+      (primaryCover.startsWith('http://') ||
+        primaryCover.startsWith('https://') ||
+        primaryCover.startsWith('/') ||
+        primaryCover.startsWith('data:')) &&
+      !coverFailed,
+  );
 
   return (
     <Card tone="white" zone="C" padding="lg">
@@ -71,19 +83,35 @@ export function TransactionSummary({
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))',
             gap: 'var(--nb-space-5)',
             alignItems: 'start',
           }}
         >
           <div style={{ maxWidth: '200px', width: '100%' }}>
-            <BookCoverArtwork
-              title={order.bookTitle}
-              author={order.bookAuthor}
-              categoryName={order.bookCategory}
-              coverCode={order.bookCoverCode}
-              accent={order.bookCoverAccent}
-            />
+            {hasRealCover ? (
+              <div className="nb-cover-photo">
+                <img
+                  src={primaryCover}
+                  alt={`Sampul e-book ${order.bookTitle}`}
+                  onError={() => setCoverFailed(true)}
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                    display: 'block',
+                  }}
+                />
+              </div>
+            ) : (
+              <BookCoverArtwork
+                title={order.bookTitle}
+                author={order.bookAuthor}
+                categoryName={order.bookCategory}
+                coverCode={order.bookCoverCode}
+                accent={order.bookCoverAccent}
+              />
+            )}
           </div>
 
           <div
@@ -168,50 +196,59 @@ export function TransactionSummary({
               </div>
             )}
 
-            <dl
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'auto 1fr',
-                gap: '10px 16px',
-                backgroundColor: 'var(--nb-paper)',
-                border: 'var(--nb-border-thin)',
-                padding: 'var(--nb-space-4)',
-              }}
-            >
-              <dt className="nb-label">ID Internal Pesanan:</dt>
-              <dd className="nb-mono" style={{ fontSize: '0.8125rem' }}>
-                {order.id}
-              </dd>
+            <dl className="nb-tx-meta-dl">
+              <div className="nb-tx-meta-row">
+                <dt className="nb-label nb-tx-meta-label">ID Internal Pesanan</dt>
+                <dd className="nb-mono nb-tx-meta-value">{order.id}</dd>
+              </div>
 
-              <dt className="nb-label">Tanggal Pesanan:</dt>
-              <dd className="nb-mono" style={{ fontSize: '0.8125rem' }}>
-                {formatDate(order.orderDate, true)}
-              </dd>
+              <div className="nb-tx-meta-row">
+                <dt className="nb-label nb-tx-meta-label">Tanggal Pesanan</dt>
+                <dd className="nb-mono nb-tx-meta-value">
+                  {formatDate(order.orderDate, true)}
+                </dd>
+              </div>
 
-              <dt className="nb-label">Batas Waktu Pembayaran:</dt>
-              <dd className="nb-mono" style={{ fontSize: '0.8125rem' }}>
-                {formatDate(order.expiresAt, true)}
-              </dd>
+              <div className="nb-tx-meta-row">
+                <dt className="nb-label nb-tx-meta-label">
+                  Batas Waktu Pembayaran
+                </dt>
+                <dd className="nb-mono nb-tx-meta-value">
+                  {formatDate(order.expiresAt, true)}
+                </dd>
+              </div>
 
-              <dt className="nb-label">Referensi Transaksi:</dt>
-              <dd className="nb-mono" style={{ fontSize: '0.8125rem' }}>
-                {paymentSummary.transactionId}
-              </dd>
+              <div className="nb-tx-meta-row">
+                <dt className="nb-label nb-tx-meta-label">
+                  Referensi Transaksi
+                </dt>
+                <dd className="nb-mono nb-tx-meta-value">
+                  {paymentSummary.transactionId}
+                </dd>
+              </div>
 
-              <dt className="nb-label">Metode Pembayaran:</dt>
-              <dd className="nb-body-sm">
-                {paymentSummary.paymentChannelLabel}
-              </dd>
+              <div className="nb-tx-meta-row">
+                <dt className="nb-label nb-tx-meta-label">Metode Pembayaran</dt>
+                <dd className="nb-body-sm nb-tx-meta-value">
+                  {paymentSummary.paymentChannelLabel}
+                </dd>
+              </div>
 
-              <dt className="nb-label">Status Pembayaran:</dt>
-              <dd>
-                <PaymentStatusBadge status={effectivePaymentStatus} />
-              </dd>
+              <div className="nb-tx-meta-row">
+                <dt className="nb-label nb-tx-meta-label">Status Pembayaran</dt>
+                <dd className="nb-tx-meta-value">
+                  <PaymentStatusBadge status={effectivePaymentStatus} />
+                </dd>
+              </div>
 
-              <dt className="nb-label">Status Transaksi / Pesanan:</dt>
-              <dd>
-                <OrderStatusBadge status={effectiveOrderStatus} />
-              </dd>
+              <div className="nb-tx-meta-row">
+                <dt className="nb-label nb-tx-meta-label">
+                  Status Transaksi / Pesanan
+                </dt>
+                <dd className="nb-tx-meta-value">
+                  <OrderStatusBadge status={effectiveOrderStatus} />
+                </dd>
+              </div>
             </dl>
 
             <div

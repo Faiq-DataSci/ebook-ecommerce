@@ -1,18 +1,12 @@
-import type { Book } from '../../../types/book.types';
+import type { Book, ReviewDistributionRow } from '../../../types/book.types';
 import { RatingStars } from '../../../components/shared/RatingStars';
 import { Card } from '../../../components/ui/Card';
-
-interface StarDistRow {
-  star: number;
-  percent: number;
-  count: number;
-}
 
 interface ReviewSummaryCardProps {
   book?: Book;
   effectiveRating: number;
   effectiveReviewCount: number;
-  starDistribution: StarDistRow[];
+  starDistribution: ReviewDistributionRow[];
 }
 
 export function ReviewSummaryCard({
@@ -20,12 +14,14 @@ export function ReviewSummaryCard({
   effectiveReviewCount,
   starDistribution,
 }: ReviewSummaryCardProps) {
+  const hasReviews = effectiveReviewCount > 0;
+
   return (
     <Card tone="white" zone="B" padding="lg">
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))',
           gap: 'var(--nb-space-6)',
           alignItems: 'center',
         }}
@@ -51,7 +47,7 @@ export function ReviewSummaryCard({
                 lineHeight: 1,
               }}
             >
-              {effectiveRating.toFixed(2).replace('.', ',')}
+              {hasReviews ? effectiveRating.toFixed(2).replace('.', ',') : '0,00'}
             </span>
             <span className="nb-mono" style={{ fontSize: '1rem', color: 'var(--nb-text-muted)', fontWeight: 700 }}>
               / 5,00
@@ -59,27 +55,33 @@ export function ReviewSummaryCard({
           </div>
 
           <RatingStars
-            rating={effectiveRating}
+            rating={hasReviews ? effectiveRating : 0}
             reviewCount={effectiveReviewCount}
             size="md"
             hideValue
           />
 
           <p className="nb-body-sm" style={{ fontWeight: 600 }}>
-            Berdasarkan{' '}
-            <span className="nb-mono" style={{ fontWeight: 700 }}>
-              {effectiveReviewCount}
-            </span>{' '}
-            ulasan pembaca terdata
+            {hasReviews ? (
+              <>
+                Berdasarkan{' '}
+                <span className="nb-mono" style={{ fontWeight: 700 }}>
+                  {effectiveReviewCount}
+                </span>{' '}
+                ulasan pembaca
+              </>
+            ) : (
+              'Belum ada ulasan pembaca untuk e-book ini'
+            )}
           </p>
         </div>
 
         {/* Kanan: Batang Distribusi 5 Bintang s/d 1 Bintang */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
-            <span className="nb-label">Distribusi Tingkat Kepuasan Pembaca</span>
+            <span className="nb-label">Distribusi Penilaian Pembaca</span>
             <span className="nb-mono" style={{ fontSize: '0.75rem', color: 'var(--nb-text-muted)' }}>
-              100% Transparan
+              {effectiveReviewCount} Total Ulasan
             </span>
           </div>
 
@@ -88,7 +90,7 @@ export function ReviewSummaryCard({
               key={row.star}
               style={{
                 display: 'grid',
-                gridTemplateColumns: '54px 1fr 78px',
+                gridTemplateColumns: '48px 1fr 78px',
                 alignItems: 'center',
                 gap: '10px',
               }}
@@ -117,7 +119,11 @@ export function ReviewSummaryCard({
                         ? 'var(--nb-yellow)'
                         : row.star === 4
                           ? 'var(--nb-green)'
-                          : 'var(--nb-blue)',
+                          : row.star === 3
+                            ? 'var(--nb-blue)'
+                            : row.star === 2
+                              ? 'var(--nb-orange)'
+                              : 'var(--nb-pink)',
                     borderRight: row.percent > 0 && row.percent < 100 ? '2px solid var(--nb-black)' : 'none',
                   }}
                 />

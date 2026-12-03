@@ -11,4 +11,5 @@ export const ROUTES = {
   ACCOUNT: '/account',
   ORDERS: '/orders',
   ORDER_DETAIL: (id = ':id') => `/orders/${id}`,
+  DEMO_QRIS_SCANNER: '/demo-qris-scanner',
 } as const;

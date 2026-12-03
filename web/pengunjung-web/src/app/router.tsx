@@ -21,6 +21,7 @@ import { RecommendationsPage } from '../features/recommendations/pages/Recommend
 import { BookDetailPage } from '../features/book-detail/pages/BookDetailPage';
 import { CartPage } from '../features/cart/pages/CartPage';
 import { CheckoutPage } from '../features/checkout/pages/CheckoutPage';
+import { DemoQrisScannerPage } from '../features/checkout/pages/DemoQrisScannerPage';
 import { LoginPage } from '../features/auth/pages/LoginPage';
 import { RegisterPage } from '../features/auth/pages/RegisterPage';
 import { AccountPage } from '../features/auth/pages/AccountPage';
@@ -55,7 +56,13 @@ function ProtectedCustomerRoute({
   children,
   areaTitle,
 }: ProtectedCustomerRouteProps) {
-  const { isAuthenticated, customer, loginWithDemoAccount } = useAuth();
+  const {
+    isAuthenticated,
+    customer,
+    loginWithDemoAccount,
+    showSimulationUi,
+    showAuthSimulationUi,
+  } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [isLoggingInDemo, setIsLoggingInDemo] = useState(false);
@@ -89,7 +96,7 @@ function ProtectedCustomerRoute({
         <div className="nb-stack-4">
           <div className="nb-cluster">
             <Badge tone="yellow">Area Khusus Pelanggan</Badge>
-            <SimulationBadge />
+            {showSimulationUi && <SimulationBadge />}
           </div>
 
           <div
@@ -159,15 +166,17 @@ function ProtectedCustomerRoute({
             >
               Masuk ke Akun Pelanggan
             </Button>
-            <Button
-              type="button"
-              variant="blue"
-              isLoading={isLoggingInDemo}
-              leftIcon={<UserCheck size={18} />}
-              onClick={handleDemoAccess}
-            >
-              Gunakan Akun Demo Pelanggan
-            </Button>
+            {showAuthSimulationUi && (
+              <Button
+                type="button"
+                variant="blue"
+                isLoading={isLoggingInDemo}
+                leftIcon={<UserCheck size={18} />}
+                onClick={handleDemoAccess}
+              >
+                Gunakan Akun Demo Pelanggan
+              </Button>
+            )}
             <Button
               type="button"
               variant="secondary"
@@ -218,6 +227,7 @@ export function AppRouter() {
           <Route path={ROUTES.CATALOG} element={<CatalogPage />} />
           <Route path={ROUTES.RECOMMENDATIONS} element={<RecommendationsPage />} />
           <Route path={ROUTES.BOOK_DETAIL()} element={<BookDetailPage />} />
+          <Route path={ROUTES.DEMO_QRIS_SCANNER} element={<DemoQrisScannerPage />} />
           <Route
             path={ROUTES.CART}
             element={

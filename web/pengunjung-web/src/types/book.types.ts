@@ -11,16 +11,30 @@ export interface Category {
 export interface BookReview {
   id: string;
   bookId: string;
+  userId?: string;
   reviewerName: string;
   reviewerRole: string;
   rating: number;
   title: string;
   comment: string;
   createdAt: string;
+  updatedAt?: string;
   isVerifiedPurchase: boolean;
   helpfulCount: number;
   accentColor: 'yellow' | 'blue' | 'green' | 'lavender' | 'orange';
   isSimulation: boolean;
+}
+
+export interface ReviewDistributionRow {
+  star: number;
+  count: number;
+  percent: number;
+}
+
+export interface BookReviewSummary {
+  averageRating: number;
+  totalReviews: number;
+  distribution: ReviewDistributionRow[];
 }
 
 export interface Book {

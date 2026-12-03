@@ -10,12 +10,10 @@ import { Badge, SimulationBadge } from '../../../components/ui/Badge';
 import { Card } from '../../../components/ui/Card';
 import { Spinner } from '../../../components/ui/Spinner';
 import { PurchasedBookCard } from '../components/PurchasedBookCard';
-import {
-  LibraryAccessRulesCard,
-  type LibraryViewMode,
-} from '../components/LibraryAccessRulesCard';
 import { NonVerifiedOrdersSection } from '../components/NonVerifiedOrdersSection';
 import { EbookReaderModal } from '../components/EbookReaderModal';
+
+type LibraryLoadState = 'loading' | 'ready' | 'error';
 
 const containerVariants: Variants = {
   hidden: { opacity: 0 },
@@ -58,7 +56,8 @@ export function LibraryPage() {
 
   const [libraryItems, setLibraryItems] = useState<PurchasedBookAccess[]>([]);
   const [nonVerifiedOrders, setNonVerifiedOrders] = useState<Order[]>([]);
-  const [viewMode, setViewMode] = useState<LibraryViewMode>('loading');
+  const [loadState, setLoadState] = useState<LibraryLoadState>('loading');
+  const [reloadKey, setReloadKey] = useState<number>(0);
   const [activeReaderItem, setActiveReaderItem] =
     useState<PurchasedBookAccess | null>(null);
 
@@ -66,6 +65,7 @@ export function LibraryPage() {
     let active = true;
 
     async function loadLibrary() {
+      setLoadState('loading');
       try {
         const [authorizedBooks, allOrders] = await Promise.all([
           orderService.getAuthorizedLibrary(),
@@ -76,19 +76,17 @@ export function LibraryPage() {
         setNonVerifiedOrders(
           allOrders.filter((order) => order.paymentStatus !== 'paid'),
         );
-        setViewMode('normal');
+        setLoadState('ready');
       } catch {
-        if (active) setViewMode('error');
+        if (active) setLoadState('error');
       }
     }
 
-    loadLibrary();
+    void loadLibrary();
     return () => {
       active = false;
     };
-  }, []);
-
-  const displayedBooks = viewMode === 'empty' ? [] : libraryItems;
+  }, [reloadKey]);
 
   return (
     <div className="nb-section" style={{ backgroundColor: 'var(--nb-paper)' }}>
@@ -107,10 +105,10 @@ export function LibraryPage() {
           >
             <div className="nb-stack-3">
               <div className="nb-cluster" style={{ gap: '8px' }}>
-                {(libraryItems.length === 0 ||
-                  libraryItems.some((item) => item.isSimulation)) && (
-                  <SimulationBadge />
-                )}
+                {loadState === 'ready' &&
+                  libraryItems.some((item) => item.isSimulation) && (
+                    <SimulationBadge />
+                  )}
                 <Badge
                   tone="white"
                   icon={<BookMarked size={14} strokeWidth={2.25} aria-hidden="true" />}
@@ -129,51 +127,37 @@ export function LibraryPage() {
           </Card>
         </motion.div>
 
-        {/* Access Rules & Test Switcher */}
-        <motion.div
-          initial={reduceMotion ? false : 'hidden'}
-          animate="visible"
-          variants={riseVariants}
-          transition={{ delay: 0.08 }}
-        >
-          <LibraryAccessRulesCard
-            viewMode={viewMode}
-            onViewModeChange={setViewMode}
-            libraryCount={libraryItems.length}
-          />
-        </motion.div>
-
-        {viewMode === 'loading' && (
+        {loadState === 'loading' && (
           <Spinner label="Memverifikasi hak akses pustaka digital pelanggan..." />
         )}
 
-        {viewMode === 'error' && (
+        {loadState === 'error' && (
           <EmptyState
             tone="pink"
             title="Gagal Memuat Pustaka Digital"
-            description="Terjadi kendala saat memeriksa daftar hak akses e-book Anda pada mode uji error ini."
-            actionLabel="Pulihkan Tampilan Pustaka"
-            onAction={() => setViewMode('normal')}
+            description="Terjadi kendala saat memeriksa daftar hak akses e-book Anda. Silakan muat ulang halaman."
+            actionLabel="Muat Ulang Pustaka"
+            onAction={() => setReloadKey((k) => k + 1)}
           />
         )}
 
-        {(viewMode === 'normal' || viewMode === 'empty') && (
+        {loadState === 'ready' && (
           <>
-            {displayedBooks.length === 0 ? (
+            {libraryItems.length === 0 ? (
               <EmptyState
                 title="Pustaka digital Anda menunggu buku pertamanya."
-                description="Anda belum memiliki e-book dengan pembayaran terverifikasi pada tampilan ini. Telusuri katalog untuk memilih buku digital pertama Anda."
+                description="Anda belum memiliki e-book dengan pembayaran terverifikasi. Telusuri katalog untuk memilih buku digital pertama Anda."
                 actionLabel="Jelajahi E-Book di Katalog"
                 onAction={() => navigate(ROUTES.CATALOG)}
               />
             ) : (
               <motion.div
-                className="nb-grid-cards"
+                className="nb-library-grid"
                 initial={reduceMotion ? false : 'hidden'}
                 animate="visible"
                 variants={containerVariants}
               >
-                {displayedBooks.map((item) => (
+                {libraryItems.map((item) => (
                   <motion.div key={item.id} variants={cardItemVariants}>
                     <PurchasedBookCard
                       item={item}

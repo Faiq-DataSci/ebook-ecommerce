@@ -18,7 +18,6 @@ import { SimulationBadge } from '../ui/Badge';
 
 interface CategoryCardProps {
   category: Category;
-  index?: number;
 }
 
 const accentBgMap: Record<Category['accentColor'], string> = {
@@ -77,12 +76,8 @@ function getCategoryIcon(slug: string, name: string, id: string) {
   return <FolderGit2 size={22} strokeWidth={2.25} aria-hidden="true" />;
 }
 
-export function CategoryCard({ category, index }: CategoryCardProps) {
+export function CategoryCard({ category }: CategoryCardProps) {
   const bgColor = accentBgMap[category.accentColor] ?? 'var(--nb-white)';
-  const indexCode =
-    index !== undefined
-      ? `#CAT-${String(index + 1).padStart(2, '0')}`
-      : undefined;
 
   return (
     <Link
@@ -92,7 +87,7 @@ export function CategoryCard({ category, index }: CategoryCardProps) {
         backgroundColor: bgColor,
       }}
     >
-      {/* Top Meta: Icon Box & Index/Simulation Badges */}
+      {/* Top Meta: Icon Box & Simulation Badge */}
       <div
         style={{
           display: 'flex',
@@ -106,10 +101,11 @@ export function CategoryCard({ category, index }: CategoryCardProps) {
           {getCategoryIcon(category.slug, category.name, category.id)}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-          {indexCode && <span className="nb-category-tag-index">{indexCode}</span>}
-          {category.isSimulation && <SimulationBadge />}
-        </div>
+        {category.isSimulation && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+            <SimulationBadge />
+          </div>
+        )}
       </div>
 
       {/* Content: Title & Description */}
