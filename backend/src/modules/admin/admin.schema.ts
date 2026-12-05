@@ -71,10 +71,16 @@ const booleanFromForm = z.preprocess((val) => {
   return val
 }, z.boolean())
 
-export const createEbookSchema = z.object({
+const ebookBaseSchema = z.object({
   categoryId: z.string().uuid('ID kategori harus berupa UUID valid'),
+  authorId: z.string().uuid('ID penulis harus berupa UUID valid').optional().nullable(),
   title: z.string().trim().min(1, 'Judul e-book wajib diisi').max(200, 'Judul maksimal 200 karakter'),
-  author: z.string().trim().min(1, 'Nama penulis wajib diisi').max(150, 'Nama penulis maksimal 150 karakter'),
+  author: z
+    .string()
+    .trim()
+    .min(1, 'Nama penulis wajib diisi')
+    .max(150, 'Nama penulis maksimal 150 karakter')
+    .optional(),
   description: z.string().trim().min(1, 'Deskripsi e-book wajib diisi'),
   price: z.coerce.number().min(0, 'Harga e-book minimal 0'),
   coverUrl: z.string().optional().nullable(),
@@ -84,7 +90,15 @@ export const createEbookSchema = z.object({
   isActive: booleanFromForm.default(true),
 })
 
-export const updateEbookSchema = createEbookSchema.partial()
+export const createEbookSchema = ebookBaseSchema.refine(
+  (data) => Boolean(data.authorId || (data.author && data.author.trim().length > 0)),
+  {
+    message: 'Penulis wajib dipilih atau diisi',
+    path: ['author'],
+  },
+)
+
+export const updateEbookSchema = ebookBaseSchema.partial()
 
 export const toggleEbookStatusSchema = z.object({
   isActive: z.boolean(),
@@ -127,6 +141,61 @@ export const toggleCategoryStatusSchema = z.object({
 
 export const adminCategoryIdParamSchema = z.object({
   id: z.string().uuid('ID kategori harus berupa UUID valid'),
+})
+
+// Admin Authors CRUD Schemas
+export const getAdminAuthorsQuerySchema = z.object({
+  page: z.coerce.number().int().positive().default(1),
+  limit: z.coerce.number().int().positive().max(100).default(50),
+  search: z.string().trim().optional(),
+  status: z.enum(['ALL', 'AKTIF', 'NONAKTIF']).default('ALL'),
+  sortBy: z.enum(['name', 'ebookCount', 'createdAt']).default('name'),
+  sortOrder: z.enum(['asc', 'desc']).default('asc'),
+})
+
+const optionalAuthorEmail = z.preprocess(
+  (val) => {
+    if (typeof val === 'string' && val.trim() === '') return null
+    return val
+  },
+  z
+    .string()
+    .trim()
+    .email('Format alamat email penulis tidak valid')
+    .max(150, 'Email penulis maksimal 150 karakter')
+    .optional()
+    .nullable(),
+)
+
+export const createAuthorSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Nama penulis wajib diisi')
+    .max(150, 'Nama penulis maksimal 150 karakter'),
+  email: optionalAuthorEmail,
+  affiliation: z
+    .string()
+    .trim()
+    .min(1, 'Afiliasi atau bidang keahlian wajib diisi')
+    .max(150, 'Afiliasi maksimal 150 karakter'),
+  bio: z
+    .string()
+    .trim()
+    .max(2000, 'Biografi maksimal 2000 karakter')
+    .optional()
+    .nullable(),
+  isActive: z.boolean().default(true),
+})
+
+export const updateAuthorSchema = createAuthorSchema.partial()
+
+export const toggleAuthorStatusSchema = z.object({
+  isActive: z.boolean(),
+})
+
+export const adminAuthorIdParamSchema = z.object({
+  id: z.string().uuid('ID penulis harus berupa UUID valid'),
 })
 
 // Admin Customers / Users Management Schemas
@@ -218,6 +287,12 @@ export type CreateCategoryInput = z.infer<typeof createCategorySchema>
 export type UpdateCategoryInput = z.infer<typeof updateCategorySchema>
 export type ToggleCategoryStatusInput = z.infer<typeof toggleCategoryStatusSchema>
 export type AdminCategoryIdParam = z.infer<typeof adminCategoryIdParamSchema>
+
+export type GetAdminAuthorsQuery = z.infer<typeof getAdminAuthorsQuerySchema>
+export type CreateAuthorInput = z.infer<typeof createAuthorSchema>
+export type UpdateAuthorInput = z.infer<typeof updateAuthorSchema>
+export type ToggleAuthorStatusInput = z.infer<typeof toggleAuthorStatusSchema>
+export type AdminAuthorIdParam = z.infer<typeof adminAuthorIdParamSchema>
 
 export type GetAdminCustomersQuery = z.infer<typeof getAdminCustomersQuerySchema>
 export type AdminCustomerIdParam = z.infer<typeof adminCustomerIdParamSchema>

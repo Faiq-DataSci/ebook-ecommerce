@@ -7,6 +7,7 @@ import { AppError } from '../../utils/app-error.js'
 import { sendSuccess } from '../../utils/response.js'
 import { adminService } from './admin.service.js'
 import type {
+  GetAdminAuthorsQuery,
   GetAdminCategoriesQuery,
   GetAdminCustomersQuery,
   GetAdminEbooksQuery,
@@ -168,6 +169,22 @@ export async function archiveEbook(req: Request, res: Response, next: NextFuncti
   }
 }
 
+export async function deleteEbook(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { id } = req.params as { id: string }
+    const deleted = await adminService.deleteEbook(id)
+    const hasWarnings =
+      Array.isArray(deleted.storageCleanup?.warnings) &&
+      deleted.storageCleanup.warnings.length > 0
+    const msg = hasWarnings
+      ? 'E-book dihapus permanen dari database, tetapi sebagian berkas di Supabase Storage tidak dapat dibersihkan otomatis'
+      : 'E-book beserta berkas terkait di Supabase berhasil dihapus permanen'
+    sendSuccess(res, deleted, 200, undefined, msg)
+  } catch (err) {
+    next(err)
+  }
+}
+
 export async function getAdminCategories(req: Request, res: Response, next: NextFunction) {
   try {
     const query = req.query as unknown as GetAdminCategoriesQuery
@@ -216,6 +233,59 @@ export async function deleteCategory(req: Request, res: Response, next: NextFunc
     const { id } = req.params as { id: string }
     const deleted = await adminService.deleteCategory(id)
     sendSuccess(res, deleted, 200, undefined, 'Kategori berhasil dihapus')
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function getAdminAuthors(req: Request, res: Response, next: NextFunction) {
+  try {
+    const query = req.query as unknown as GetAdminAuthorsQuery
+    const { items, meta } = await adminService.getAdminAuthors(query)
+    sendSuccess(res, items, 200, meta, 'Daftar penulis berhasil dimuat')
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function createAuthor(req: Request, res: Response, next: NextFunction) {
+  try {
+    const created = await adminService.createAuthor(req.body)
+    sendSuccess(res, created, 201, undefined, 'Penulis baru berhasil disimpan ke database')
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function updateAuthor(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { id } = req.params as { id: string }
+    const updated = await adminService.updateAuthor(id, req.body)
+    sendSuccess(res, updated, 200, undefined, 'Profil penulis berhasil diperbarui')
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function toggleAuthorStatus(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { id } = req.params as { id: string }
+    const { isActive } = req.body as { isActive: boolean }
+    const updated = await adminService.toggleAuthorStatus(id, isActive)
+    const msg = isActive
+      ? 'Profil penulis berhasil diaktifkan kembali'
+      : 'Profil penulis berhasil dinonaktifkan'
+    sendSuccess(res, updated, 200, undefined, msg)
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function deleteAuthor(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { id } = req.params as { id: string }
+    const deleted = await adminService.deleteAuthor(id)
+    sendSuccess(res, deleted, 200, undefined, 'Profil penulis berhasil dihapus')
   } catch (err) {
     next(err)
   }

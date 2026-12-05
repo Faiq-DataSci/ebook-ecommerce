@@ -6,10 +6,13 @@ import {
 } from '../../middlewares/upload.middleware.js'
 import { validate } from '../../middlewares/validate.middleware.js'
 import {
-  archiveEbook,
+  createAuthor,
   createCategory,
   createEbook,
+  deleteAuthor,
   deleteCategory,
+  deleteEbook,
+  getAdminAuthors,
   getAdminCategories,
   getAdminCustomerById,
   getAdminCustomers,
@@ -23,10 +26,12 @@ import {
   getSawWeights,
   simulateOrderPayment,
   toggleAccessById,
+  toggleAuthorStatus,
   toggleCategoryStatus,
   toggleCustomerStatus,
   toggleEbookStatus,
   toggleOrderAccess,
+  updateAuthor,
   updateCategory,
   updateEbook,
   updateSawWeights,
@@ -35,12 +40,15 @@ import {
 } from './admin.controller.js'
 import {
   adminAccessIdParamSchema,
+  adminAuthorIdParamSchema,
   adminCategoryIdParamSchema,
   adminCustomerIdParamSchema,
   adminEbookIdParamSchema,
   adminOrderIdParamSchema,
+  createAuthorSchema,
   createCategorySchema,
   createEbookSchema,
+  getAdminAuthorsQuerySchema,
   getAdminCategoriesQuerySchema,
   getAdminCustomersQuerySchema,
   getAdminEbooksQuerySchema,
@@ -50,10 +58,12 @@ import {
   getAdminTransactionsQuerySchema,
   simulateAdminOrderPaymentSchema,
   toggleAccessByIdSchema,
+  toggleAuthorStatusSchema,
   toggleCategoryStatusSchema,
   toggleCustomerStatusSchema,
   toggleEbookStatusSchema,
   toggleOrderAccessSchema,
+  updateAuthorSchema,
   updateCategorySchema,
   updateEbookSchema,
   updateSawWeightsSchema,
@@ -100,7 +110,7 @@ adminRouter.patch(
 adminRouter.delete(
   '/ebooks/:id',
   validate({ params: adminEbookIdParamSchema }),
-  archiveEbook,
+  deleteEbook,
 )
 
 // Admin Categories CRUD Management
@@ -133,6 +143,38 @@ adminRouter.delete(
   '/categories/:id',
   validate({ params: adminCategoryIdParamSchema }),
   deleteCategory,
+)
+
+// Admin Authors CRUD Management
+adminRouter.get(
+  '/authors',
+  validate({ query: getAdminAuthorsQuerySchema }),
+  getAdminAuthors,
+)
+adminRouter.post(
+  '/authors',
+  validate({ body: createAuthorSchema }),
+  createAuthor,
+)
+adminRouter.patch(
+  '/authors/:id',
+  validate({ params: adminAuthorIdParamSchema, body: updateAuthorSchema }),
+  updateAuthor,
+)
+adminRouter.put(
+  '/authors/:id',
+  validate({ params: adminAuthorIdParamSchema, body: updateAuthorSchema }),
+  updateAuthor,
+)
+adminRouter.patch(
+  '/authors/:id/status',
+  validate({ params: adminAuthorIdParamSchema, body: toggleAuthorStatusSchema }),
+  toggleAuthorStatus,
+)
+adminRouter.delete(
+  '/authors/:id',
+  validate({ params: adminAuthorIdParamSchema }),
+  deleteAuthor,
 )
 
 // Admin Customers / Users Management

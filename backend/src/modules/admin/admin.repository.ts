@@ -1,7 +1,9 @@
 import type {
+  CreateAuthorInput,
   CreateCategoryInput,
   CreateEbookInput,
   CriterionWeightInput,
+  GetAdminAuthorsQuery,
   GetAdminCategoriesQuery,
   GetAdminCustomersQuery,
   GetAdminEbooksQuery,
@@ -9,9 +11,17 @@ import type {
   GetAdminPaymentsQuery,
   GetAdminSalesReportQuery,
   GetAdminTransactionsQuery,
+  UpdateAuthorInput,
   UpdateCategoryInput,
   UpdateEbookInput,
 } from './admin.schema.js'
+import {
+  createAdminAuthorRecord,
+  deleteAdminAuthorRecord,
+  findAdminAuthorRecords,
+  toggleAdminAuthorStatusRecord,
+  updateAdminAuthorRecord,
+} from './repositories/admin-author.repository.js'
 import {
   createAdminCategoryRecord,
   deleteAdminCategoryRecord,
@@ -30,6 +40,7 @@ import {
 } from './repositories/admin-dashboard.repository.js'
 import {
   createAdminEbookRecord,
+  deleteAdminEbookRecord,
   findAdminEbookRecords,
   toggleAdminEbookStatusRecord,
   updateAdminEbookRecord,
@@ -85,6 +96,10 @@ export class AdminRepository {
     return this.toggleEbookStatus(id, false)
   }
 
+  async deleteEbook(id: string) {
+    return deleteAdminEbookRecord(id)
+  }
+
   async findAdminCategories(query: GetAdminCategoriesQuery) {
     return findAdminCategoryRecords(query)
   }
@@ -103,6 +118,26 @@ export class AdminRepository {
 
   async deleteCategory(id: string) {
     return deleteAdminCategoryRecord(id)
+  }
+
+  async findAdminAuthors(query: GetAdminAuthorsQuery) {
+    return findAdminAuthorRecords(query)
+  }
+
+  async createAuthor(data: CreateAuthorInput) {
+    return createAdminAuthorRecord(data)
+  }
+
+  async updateAuthor(id: string, data: UpdateAuthorInput) {
+    return updateAdminAuthorRecord(id, data)
+  }
+
+  async toggleAuthorStatus(id: string, isActive: boolean) {
+    return toggleAdminAuthorStatusRecord(id, isActive)
+  }
+
+  async deleteAuthor(id: string) {
+    return deleteAdminAuthorRecord(id)
   }
 
   async findAdminCustomers(query: GetAdminCustomersQuery) {

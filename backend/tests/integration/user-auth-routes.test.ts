@@ -5,6 +5,24 @@ import * as supabaseConfig from '../../src/config/supabase.js'
 import { userService } from '../../src/modules/users/user.service.js'
 
 describe('Auth & User Routes Integration', () => {
+  it('GET /api/v1/auth/public-config returns only public Supabase auth config without exposing secrets', async () => {
+    const res = await request(app).get('/api/v1/auth/public-config')
+    expect(res.status).toBe(200)
+    expect(res.body.success).toBe(true)
+    expect(res.body.data).toHaveProperty('supabaseUrl')
+    expect(res.body.data).toHaveProperty('supabaseAnonKey')
+    expect(res.body.data).toHaveProperty('isConfigured')
+    expect(typeof res.body.data.isConfigured).toBe('boolean')
+    expect(res.body.data).not.toHaveProperty('serviceRoleKey')
+    expect(res.body.data).not.toHaveProperty('SUPABASE_SERVICE_ROLE_KEY')
+    expect(res.body.data).not.toHaveProperty('databaseUrl')
+    expect(Object.keys(res.body.data).sort()).toEqual([
+      'isConfigured',
+      'supabaseAnonKey',
+      'supabaseUrl',
+    ])
+  })
+
   it('POST /api/v1/auth/sync returns 401 when no token is provided', async () => {
     const res = await request(app).post('/api/v1/auth/sync').send({})
     expect(res.status).toBe(401)

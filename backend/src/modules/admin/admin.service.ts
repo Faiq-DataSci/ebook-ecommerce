@@ -4,8 +4,10 @@ import {
 } from '../../utils/ttl-cache.js'
 import { adminRepository, type AdminRepository } from './admin.repository.js'
 import type {
+  CreateAuthorInput,
   CreateCategoryInput,
   CreateEbookInput,
+  GetAdminAuthorsQuery,
   GetAdminCategoriesQuery,
   GetAdminCustomersQuery,
   GetAdminEbooksQuery,
@@ -13,6 +15,7 @@ import type {
   GetAdminPaymentsQuery,
   GetAdminSalesReportQuery,
   GetAdminTransactionsQuery,
+  UpdateAuthorInput,
   UpdateCategoryInput,
   UpdateEbookInput,
   UpdateSawWeightsInput,
@@ -63,6 +66,12 @@ export class AdminService {
     return res
   }
 
+  async deleteEbook(id: string) {
+    const res = await this.repo.deleteEbook(id)
+    invalidateCatalogAndSawCache()
+    return res
+  }
+
   async getAdminCategories(query: GetAdminCategoriesQuery) {
     return this.repo.findAdminCategories(query)
   }
@@ -87,6 +96,30 @@ export class AdminService {
 
   async deleteCategory(id: string) {
     const res = await this.repo.deleteCategory(id)
+    invalidateCatalogAndSawCache()
+    return res
+  }
+
+  async getAdminAuthors(query: GetAdminAuthorsQuery) {
+    return this.repo.findAdminAuthors(query)
+  }
+
+  async createAuthor(input: CreateAuthorInput) {
+    return this.repo.createAuthor(input)
+  }
+
+  async updateAuthor(id: string, input: UpdateAuthorInput) {
+    const res = await this.repo.updateAuthor(id, input)
+    invalidateCatalogAndSawCache()
+    return res
+  }
+
+  async toggleAuthorStatus(id: string, isActive: boolean) {
+    return this.repo.toggleAuthorStatus(id, isActive)
+  }
+
+  async deleteAuthor(id: string) {
+    const res = await this.repo.deleteAuthor(id)
     invalidateCatalogAndSawCache()
     return res
   }

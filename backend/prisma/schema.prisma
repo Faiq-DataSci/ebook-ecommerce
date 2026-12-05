@@ -66,9 +66,26 @@ model Category {
   @@map("categories")
 }
 
+model Author {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @unique @db.VarChar(150)
+  email       String?  @unique @db.VarChar(150)
+  affiliation String   @default("") @db.VarChar(150)
+  bio         String?
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  ebooks      Ebook[]
+
+  @@index([isActive])
+  @@map("authors")
+}
+
 model Ebook {
   id            String        @id @default(uuid()) @db.Uuid
   categoryId    String        @map("category_id") @db.Uuid
+  authorId      String?       @map("author_id") @db.Uuid
   title         String        @db.VarChar(200)
   author        String        @db.VarChar(150)
   description   String
@@ -84,11 +101,13 @@ model Ebook {
   updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz()
 
   category      Category      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  authorRef     Author?       @relation(fields: [authorId], references: [id], onDelete: Restrict)
   orderItems    OrderItem[]
   ebookAccesses EbookAccess[]
   reviews       EbookReview[]
 
   @@index([categoryId])
+  @@index([authorId])
   @@index([isActive])
   @@map("ebooks")
 }

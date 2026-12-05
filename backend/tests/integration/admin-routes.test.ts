@@ -1,6 +1,7 @@
 import request from 'supertest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { app } from '../../src/app.js'
+import { env } from '../../src/config/env.js'
 import { prisma } from '../../src/config/prisma.js'
 import * as supabaseConfig from '../../src/config/supabase.js'
 import {
@@ -624,7 +625,185 @@ describe('Admin Routes Integration Tests (/api/v1/admin)', () => {
     })
   })
 
-  describe('Admin E-Books PATCH & Soft-Delete Archive + Public Visibility', () => {
+  describe('Admin Authors CRUD Endpoints & E-Book Author Integration', () => {
+    it('returns 200 with list of authors on GET /api/v1/admin/authors', async () => {
+      vi.spyOn(supabaseConfig, 'getSupabaseAdmin').mockReturnValue(mockAdminSupabase as any)
+      vi.spyOn(adminRepository, 'findAdminAuthors').mockResolvedValueOnce({
+        items: [
+          {
+            id: 'e0000000-0000-4000-8000-000000000001',
+            name: 'Dr. Hendra Pratama',
+            email: 'hendra@instansi.ac.id',
+            affiliation: 'Institut Teknologi Rekayasa Sistem',
+            bio: 'Pakar sistem terdistribusi',
+            isActive: true,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+            _count: { ebooks: 2 },
+          },
+        ],
+        meta: { page: 1, limit: 50, total: 1, totalPages: 1 },
+      } as any)
+
+      const res = await request(app)
+        .get('/api/v1/admin/authors?page=1&limit=50&status=ALL')
+        .set('Authorization', 'Bearer admin-token')
+
+      expect(res.status).toBe(200)
+      expect(res.body.success).toBe(true)
+      expect(res.body.data).toHaveLength(1)
+      expect(res.body.data[0].name).toBe('Dr. Hendra Pratama')
+      expect(res.body.data[0]._count.ebooks).toBe(2)
+    })
+
+    it('returns 201 when creating author on POST /api/v1/admin/authors and rejects duplicate with 409', async () => {
+      vi.spyOn(supabaseConfig, 'getSupabaseAdmin').mockReturnValue(mockAdminSupabase as any)
+      const createdAuthor = {
+        id: 'e0000000-0000-4000-8000-000000000002',
+        name: 'Prof. Citra Permata',
+        email: 'citra@univ.ac.id',
+        affiliation: 'Universitas Data Nusantara',
+        bio: 'Peneliti basis data',
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        _count: { ebooks: 0 },
+      }
+      vi.spyOn(prisma.author, 'findFirst').mockResolvedValueOnce(null)
+      vi.spyOn(prisma.author, 'create').mockResolvedValueOnce(createdAuthor as any)
+
+      const okRes = await request(app)
+        .post('/api/v1/admin/authors')
+        .set('Authorization', 'Bearer admin-token')
+        .send({
+          name: 'Prof. Citra Permata',
+          email: 'citra@univ.ac.id',
+          affiliation: 'Universitas Data Nusantara',
+          bio: 'Peneliti basis data',
+        })
+
+      expect(okRes.status).toBe(201)
+      expect(okRes.body.success).toBe(true)
+      expect(okRes.body.data.name).toBe('Prof. Citra Permata')
+
+      vi.spyOn(prisma.author, 'findFirst').mockResolvedValueOnce(createdAuthor as any)
+      const dupRes = await request(app)
+        .post('/api/v1/admin/authors')
+        .set('Authorization', 'Bearer admin-token')
+        .send({
+          name: 'Prof. Citra Permata',
+          affiliation: 'Universitas Data Nusantara',
+        })
+
+      expect(dupRes.status).toBe(409)
+      expect(dupRes.body.error.code).toBe('CONFLICT')
+    })
+
+    it('returns 409 CONFLICT when deleting author still linked to e-books and 200 when unused', async () => {
+      vi.spyOn(supabaseConfig, 'getSupabaseAdmin').mockReturnValue(mockAdminSupabase as any)
+      const authorRecord = {
+        id: 'e0000000-0000-4000-8000-000000000003',
+        name: 'Penulis Terkait',
+        email: null,
+        affiliation: 'Katalog E-Book Resmi',
+        bio: null,
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }
+
+      vi.spyOn(prisma.author, 'findUnique').mockResolvedValueOnce(authorRecord as any)
+      vi.spyOn(prisma.ebook, 'count').mockResolvedValueOnce(2)
+
+      const conflictRes = await request(app)
+        .delete('/api/v1/admin/authors/e0000000-0000-4000-8000-000000000003')
+        .set('Authorization', 'Bearer admin-token')
+
+      expect(conflictRes.status).toBe(409)
+      expect(conflictRes.body.error.code).toBe('CONFLICT')
+      expect(conflictRes.body.error.message).toContain('2 e-book')
+
+      vi.spyOn(prisma.author, 'findUnique').mockResolvedValueOnce(authorRecord as any)
+      vi.spyOn(prisma.ebook, 'count').mockResolvedValueOnce(0)
+      vi.spyOn(prisma.author, 'delete').mockResolvedValueOnce(authorRecord as any)
+
+      const okRes = await request(app)
+        .delete('/api/v1/admin/authors/e0000000-0000-4000-8000-000000000003')
+        .set('Authorization', 'Bearer admin-token')
+
+      expect(okRes.status).toBe(200)
+      expect(okRes.body.success).toBe(true)
+      expect(okRes.body.data.id).toBe(authorRecord.id)
+    })
+
+    it('resolves author name automatically when creating e-book using authorId', async () => {
+      vi.spyOn(supabaseConfig, 'getSupabaseAdmin').mockReturnValue(mockAdminSupabase as any)
+      const categoryId = 'a0000000-0000-4000-8000-000000000001'
+      const authorId = 'e0000000-0000-4000-8000-000000000004'
+
+      vi.spyOn(prisma.category, 'findUnique').mockResolvedValueOnce({ id: categoryId } as any)
+      vi.spyOn(prisma.author, 'findUnique').mockResolvedValueOnce({
+        id: authorId,
+        name: 'Ahmad Dahlan, S.Kom.',
+        email: 'ahmad@kampus.ac.id',
+        affiliation: 'Teknik Informatika',
+        isActive: true,
+      } as any)
+
+      const createEbookSpy = vi.spyOn(prisma.ebook, 'create').mockResolvedValueOnce({
+        id: 'f0000000-0000-4000-8000-000000000001',
+        categoryId,
+        authorId,
+        title: 'Clean Architecture Praktis',
+        author: 'Ahmad Dahlan, S.Kom.',
+        description: 'Panduan arsitektur bersih',
+        price: '80000.00',
+        coverUrl: null,
+        storagePath: 'ebooks-private/default.pdf',
+        pageCount: 220,
+        publishedYear: 2026,
+        ratingAvg: '0.00',
+        salesCount: 0,
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        category: { id: categoryId, name: 'Teknologi', slug: 'teknologi' },
+        authorRef: {
+          id: authorId,
+          name: 'Ahmad Dahlan, S.Kom.',
+          email: 'ahmad@kampus.ac.id',
+          affiliation: 'Teknik Informatika',
+          isActive: true,
+        },
+      } as any)
+
+      const res = await request(app)
+        .post('/api/v1/admin/ebooks')
+        .set('Authorization', 'Bearer admin-token')
+        .send({
+          categoryId,
+          authorId,
+          title: 'Clean Architecture Praktis',
+          description: 'Panduan arsitektur bersih',
+          price: 80000,
+        })
+
+      expect(res.status).toBe(201)
+      expect(res.body.success).toBe(true)
+      expect(res.body.data.authorId).toBe(authorId)
+      expect(res.body.data.author).toBe('Ahmad Dahlan, S.Kom.')
+      expect(createEbookSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            authorId,
+            author: 'Ahmad Dahlan, S.Kom.',
+          }),
+        }),
+      )
+    })
+  })
+
+  describe('Admin E-Books PATCH & Permanent Delete + Public Visibility', () => {
     it('returns 200 on PATCH /api/v1/admin/ebooks/:id and rejects price < 0 with 400', async () => {
       vi.spyOn(supabaseConfig, 'getSupabaseAdmin').mockReturnValue(mockAdminSupabase as any)
 
@@ -653,14 +832,55 @@ describe('Admin Routes Integration Tests (/api/v1/admin)', () => {
       expect(okRes.body.data.title).toBe('Judul Revisi PATCH')
     })
 
-    it('soft-deletes (archives) e-book on DELETE /api/v1/admin/ebooks/:id and returns 404 when missing', async () => {
-      vi.spyOn(supabaseConfig, 'getSupabaseAdmin').mockReturnValue(mockAdminSupabase as any)
+    it('permanently deletes unused e-book and cleans up Supabase Storage PDF & cover on DELETE /api/v1/admin/ebooks/:id', async () => {
+      const removePdf = vi.fn().mockResolvedValue({ data: [], error: null })
+      const removeCover = vi.fn().mockResolvedValue({ data: [], error: null })
+      const supabaseOrigin = env.SUPABASE_URL
+        ? new URL(env.SUPABASE_URL).origin
+        : 'https://project-ref.supabase.co'
+      const mockStorageFrom = vi.fn((bucket: string) => {
+        if (bucket === env.SUPABASE_EBOOK_BUCKET) return { remove: removePdf }
+        if (bucket === env.SUPABASE_COVER_BUCKET) return { remove: removeCover }
+        return { remove: vi.fn().mockResolvedValue({ data: [], error: null }) }
+      })
 
-      vi.spyOn(adminRepository, 'archiveEbook').mockResolvedValueOnce({
-        id: 'b0000000-0000-4000-8000-000000000001',
-        title: 'E-Book Diarsipkan',
-        isActive: false,
+      vi.spyOn(supabaseConfig, 'getSupabaseAdmin').mockReturnValue({
+        ...mockAdminSupabase,
+        storage: { from: mockStorageFrom },
       } as any)
+
+      const targetEbook = {
+        id: 'b0000000-0000-4000-8000-000000000001',
+        categoryId: 'a0000000-0000-4000-8000-000000000001',
+        title: 'E-Book Dihapus Permanen',
+        author: 'Penulis Uji',
+        description: 'Deskripsi uji hapus permanen',
+        price: '75000.00',
+        coverUrl: `${supabaseOrigin}/storage/v1/object/public/${env.SUPABASE_COVER_BUCKET}/covers/1733000-sampul.png`,
+        storagePath: 'ebooks/1733000-naskah.pdf',
+        pageCount: 180,
+        publishedYear: 2026,
+        ratingAvg: '0.00',
+        salesCount: 0,
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        category: {
+          id: 'a0000000-0000-4000-8000-000000000001',
+          name: 'Teknologi',
+          slug: 'teknologi',
+        },
+      }
+
+      vi.spyOn(prisma.ebook, 'findUnique').mockResolvedValueOnce(targetEbook as any)
+      vi.spyOn(prisma.orderItem, 'count').mockResolvedValueOnce(0)
+      vi.spyOn(prisma.ebookAccess, 'count').mockResolvedValueOnce(0)
+      vi.spyOn(prisma.ebook, 'count')
+        .mockResolvedValueOnce(0)
+        .mockResolvedValueOnce(0)
+      const deleteSpy = vi
+        .spyOn(prisma.ebook, 'delete')
+        .mockResolvedValueOnce(targetEbook as any)
 
       const okRes = await request(app)
         .delete('/api/v1/admin/ebooks/b0000000-0000-4000-8000-000000000001')
@@ -668,11 +888,43 @@ describe('Admin Routes Integration Tests (/api/v1/admin)', () => {
 
       expect(okRes.status).toBe(200)
       expect(okRes.body.success).toBe(true)
-      expect(okRes.body.data.isActive).toBe(false)
-
-      vi.spyOn(adminRepository, 'archiveEbook').mockRejectedValueOnce(
-        new AppError(404, 'NOT_FOUND', 'E-book tidak ditemukan'),
+      expect(okRes.body.data.id).toBe(targetEbook.id)
+      expect(okRes.body.data.storageCleanup).toEqual({
+        pdfDeleted: true,
+        coverDeleted: true,
+        warnings: [],
+      })
+      expect(deleteSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: targetEbook.id } }),
       )
+      expect(removePdf).toHaveBeenCalledWith(['ebooks/1733000-naskah.pdf'])
+      expect(removeCover).toHaveBeenCalledWith(['covers/1733000-sampul.png'])
+    })
+
+    it('returns 409 CONFLICT when permanently deleting e-book referenced by orders or accesses, and 404 when missing', async () => {
+      vi.spyOn(supabaseConfig, 'getSupabaseAdmin').mockReturnValue(mockAdminSupabase as any)
+
+      vi.spyOn(prisma.ebook, 'findUnique').mockResolvedValueOnce({
+        id: 'b0000000-0000-4000-8000-000000000002',
+        title: 'E-Book Sudah Terjual',
+        storagePath: 'ebooks/terjual.pdf',
+        coverUrl: null,
+      } as any)
+      vi.spyOn(prisma.orderItem, 'count').mockResolvedValueOnce(2)
+      vi.spyOn(prisma.ebookAccess, 'count').mockResolvedValueOnce(1)
+      const deleteSpy = vi.spyOn(prisma.ebook, 'delete')
+
+      const conflictRes = await request(app)
+        .delete('/api/v1/admin/ebooks/b0000000-0000-4000-8000-000000000002')
+        .set('Authorization', 'Bearer admin-token')
+
+      expect(conflictRes.status).toBe(409)
+      expect(conflictRes.body.success).toBe(false)
+      expect(conflictRes.body.error.code).toBe('CONFLICT')
+      expect(conflictRes.body.error.message).toContain('Arsipkan')
+      expect(deleteSpy).not.toHaveBeenCalled()
+
+      vi.spyOn(prisma.ebook, 'findUnique').mockResolvedValueOnce(null)
 
       const missingRes = await request(app)
         .delete('/api/v1/admin/ebooks/b0000000-0000-4000-8000-000000000099')

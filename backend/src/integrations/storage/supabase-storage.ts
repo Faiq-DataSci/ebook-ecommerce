@@ -206,3 +206,151 @@ export async function uploadPublicCoverImage(
     bucket,
   }
 }
+
+export interface EbookStorageCleanupResult {
+  pdfDeleted: boolean
+  coverDeleted: boolean
+  warnings: string[]
+}
+
+/**
+ * Menormalkan path objek PDF pada bucket privat Supabase Storage.
+ * Mengabaikan placeholder bawaan (`default.pdf`) atau URL eksternal.
+ */
+export function normalizePrivatePdfObjectPath(
+  storagePath: string | null | undefined,
+): string | null {
+  if (!storagePath) return null
+  const trimmed = storagePath.trim().replace(/^\/+/, '')
+  if (!trimmed || /^https?:\/\//i.test(trimmed)) return null
+
+  const bucketPrefix = `${env.SUPABASE_EBOOK_BUCKET}/`
+  let normalized = trimmed
+  if (normalized.startsWith(bucketPrefix)) {
+    normalized = normalized.slice(bucketPrefix.length)
+  } else if (normalized.startsWith('ebooks-private/')) {
+    normalized = normalized.slice('ebooks-private/'.length)
+  }
+
+  normalized = normalized.replace(/^\/+/, '')
+  if (!normalized || normalized === 'default.pdf') {
+    return null
+  }
+  return normalized
+}
+
+/**
+ * Mengekstrak path objek sampul dari public URL bucket sampul Supabase Storage.
+ * Mengembalikan null bila URL berasal dari domain eksternal non-Supabase.
+ */
+export function extractCoverObjectPath(coverUrl: string | null | undefined): string | null {
+  if (!coverUrl) return null
+  const trimmed = coverUrl.trim()
+  if (!trimmed) return null
+
+  try {
+    const parsed = new URL(trimmed)
+    if (env.SUPABASE_URL) {
+      const supabaseOrigin = new URL(env.SUPABASE_URL).origin
+      if (parsed.origin !== supabaseOrigin) {
+        return null
+      }
+    }
+
+    const bucket = env.SUPABASE_COVER_BUCKET
+    const markers = [
+      `/storage/v1/object/public/${bucket}/`,
+      `/storage/v1/object/sign/${bucket}/`,
+    ]
+
+    for (const marker of markers) {
+      const idx = parsed.pathname.indexOf(marker)
+      if (idx !== -1) {
+        const rawPath = parsed.pathname.slice(idx + marker.length).replace(/^\/+/, '')
+        if (!rawPath) return null
+        return decodeURIComponent(rawPath)
+      }
+    }
+  } catch {
+    return null
+  }
+
+  return null
+}
+
+/**
+ * Menghapus berkas PDF privat dan sampul publik milik e-book dari Supabase Storage.
+ * Bersifat best-effort setelah baris database terhapus agar tidak menggagalkan transaksi hapus DB,
+ * namun melaporkan warning secara transparan jika ada berkas yang gagal dihapus.
+ */
+export async function deleteEbookStorageAssets(params: {
+  storagePath?: string | null
+  coverUrl?: string | null
+}): Promise<EbookStorageCleanupResult> {
+  const result: EbookStorageCleanupResult = {
+    pdfDeleted: false,
+    coverDeleted: false,
+    warnings: [],
+  }
+
+  const pdfObjectPath = normalizePrivatePdfObjectPath(params.storagePath)
+  const coverObjectPath = extractCoverObjectPath(params.coverUrl)
+
+  if (!pdfObjectPath && !coverObjectPath) {
+    return result
+  }
+
+  let supabaseAdmin: ReturnType<typeof getSupabaseAdmin>
+  try {
+    supabaseAdmin = getSupabaseAdmin()
+  } catch (err) {
+    result.warnings.push(
+      err instanceof Error
+        ? err.message
+        : 'Klien Supabase Storage tidak tersedia untuk membersihkan berkas',
+    )
+    return result
+  }
+
+  if (pdfObjectPath) {
+    try {
+      const { error } = await supabaseAdmin.storage
+        .from(env.SUPABASE_EBOOK_BUCKET)
+        .remove([pdfObjectPath])
+
+      if (error) {
+        result.warnings.push(`Gagal menghapus file PDF di Supabase Storage: ${error.message}`)
+      } else {
+        result.pdfDeleted = true
+      }
+    } catch (err) {
+      result.warnings.push(
+        `Gagal menghapus file PDF di Supabase Storage: ${
+          err instanceof Error ? err.message : 'kesalahan tidak diketahui'
+        }`,
+      )
+    }
+  }
+
+  if (coverObjectPath) {
+    try {
+      const { error } = await supabaseAdmin.storage
+        .from(env.SUPABASE_COVER_BUCKET)
+        .remove([coverObjectPath])
+
+      if (error) {
+        result.warnings.push(`Gagal menghapus sampul di Supabase Storage: ${error.message}`)
+      } else {
+        result.coverDeleted = true
+      }
+    } catch (err) {
+      result.warnings.push(
+        `Gagal menghapus sampul di Supabase Storage: ${
+          err instanceof Error ? err.message : 'kesalahan tidak diketahui'
+        }`,
+      )
+    }
+  }
+
+  return result
+}
