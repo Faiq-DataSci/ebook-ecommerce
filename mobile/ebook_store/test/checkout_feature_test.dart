@@ -267,7 +267,13 @@ void main() {
     testWidgets('9. Navigasi langsung dari CartScreen menuju CheckoutScreen', (
       tester,
     ) async {
-      await _pumpCheckoutWidget(tester, child: const CartScreen());
+      await _pumpCheckoutWidget(
+        tester,
+        overrides: buildTestProviderOverrides(
+          authenticatedUser: testAuthenticatedCustomer,
+        ),
+        child: const CartScreen(),
+      );
 
       await tester.tap(find.byKey(const Key('cart_checkout_button')));
       await tester.pumpAndSettle();

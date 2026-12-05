@@ -158,6 +158,7 @@ class HomeNotifier extends StateNotifier<HomeState> {
           id: item.id as String,
           title: item.title as String,
           author: item.author as String,
+          categoryId: item.categoryId as String?,
           category: catName,
           badgeLabel: catName.toUpperCase(),
           coverAsset: (item.coverUrl as String?) ?? '',
@@ -165,6 +166,8 @@ class HomeNotifier extends StateNotifier<HomeState> {
           rating: item.ratingAvg as double,
           salesCount: item.salesCount as int,
           pageCount: item.pageCount as int?,
+          publishedYear: item.publishedYear as int?,
+          description: item.description as String?,
         );
       }).toList();
 

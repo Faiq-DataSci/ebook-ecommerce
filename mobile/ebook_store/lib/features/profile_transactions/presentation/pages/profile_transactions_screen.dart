@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
-import '../../../auth/presentation/pages/login_screen.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../auth/presentation/widgets/guest_auth_guard.dart';
+import '../../../cart/presentation/providers/cart_provider.dart';
 import '../../../catalog/presentation/pages/catalog_screen.dart';
 import '../../../checkout/presentation/pages/checkout_screen.dart';
+import '../../../home/presentation/pages/home_screen.dart';
+import '../../../home/presentation/providers/home_provider.dart';
 import '../../../library/presentation/pages/library_screen.dart';
 import '../providers/profile_transactions_providers.dart';
 import '../widgets/about_app_section.dart';
@@ -16,7 +19,6 @@ import '../widgets/orders_empty_state.dart';
 import '../widgets/profile_app_bar.dart';
 import '../widgets/profile_error_state.dart';
 import '../widgets/profile_header_card.dart';
-import '../widgets/pt_controls.dart';
 import 'edit_profile_screen.dart';
 import 'order_detail_screen.dart';
 
@@ -37,23 +39,91 @@ class ProfileTransactionsScreen extends ConsumerWidget {
   Future<void> _handleLogout(BuildContext context, WidgetRef ref) async {
     final confirmed = await LogoutConfirmDialog.show(context);
     if (confirmed == true && context.mounted) {
-      await ref.read(authNotifierProvider.notifier).logout();
-      if (!context.mounted) return;
-      showPtSnackBar(
-        context,
-        'Berhasil keluar dari akun.',
-        color: AppColors.nbGreen,
-        icon: Icons.check_circle_outline,
-      );
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
-        (route) => false,
-      );
+      final authNotifier = ref.read(authNotifierProvider.notifier);
+      final cartNotifier = ref.read(cartProvider.notifier);
+      final homeNotifier = ref.read(homeProvider.notifier);
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      final navigator = Navigator.of(context);
+
+      await authNotifier.logout();
+      cartNotifier.clearCart();
+      homeNotifier.selectNavIndex(0);
+
+      if (messenger != null && messenger.mounted) {
+        messenger.hideCurrentSnackBar();
+        messenger.showSnackBar(
+          SnackBar(
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            content: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: AppTheme.brutalBox(
+                color: AppColors.nbGreen,
+                borderColor: AppColors.nbBlack,
+                borderWidth: AppTheme.borderDefault,
+                shadowOffset: 3,
+              ),
+              child: Row(
+                children: <Widget>[
+                  const Icon(
+                    Icons.check_circle_outline,
+                    size: 18,
+                    color: AppColors.nbBlack,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Berhasil keluar dari akun. Anda kembali ke mode pengunjung.',
+                      style: AppTheme.labelSm(AppColors.nbBlack, fontSize: 12),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      }
+
+      if (!isEmbedded && navigator.mounted) {
+        navigator.pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const HomeScreen()),
+          (route) => false,
+        );
+      }
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final authState = ref.watch(authNotifierProvider);
+    final isAuthenticated = authState.isAuthenticated && authState.user != null;
+
+    if (!isAuthenticated) {
+      final gate = ProtectedAreaGate(
+        areaTitle: 'Akun & Pesanan',
+        description:
+            'Masuk dengan akun pelanggan BUKUKITA (termasuk akun dari web pengunjung) untuk melihat profil, riwayat transaksi, dan status pesanan Anda.',
+        onExploreCatalog: () {
+          if (isEmbedded) {
+            ref.read(homeProvider.notifier).selectNavIndex(1);
+          } else {
+            Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const CatalogScreen()));
+          }
+        },
+      );
+
+      if (isEmbedded) {
+        return Material(color: AppColors.nbPaper, child: gate);
+      }
+      return Scaffold(
+        backgroundColor: AppColors.nbPaper,
+        appBar: const ProfileAppBar(title: 'Akun & Pesanan'),
+        body: gate,
+      );
+    }
+
     final profileState = ref.watch(profileProvider);
     final ordersState = ref.watch(ordersProvider);
 

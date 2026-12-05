@@ -25,7 +25,8 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
 class AuthNotifier extends StateNotifier<AuthState> {
   final AuthRepository _repository;
 
-  AuthNotifier(this._repository) : super(const AuthState.initial());
+  AuthNotifier(this._repository, {AuthState? initialState})
+    : super(initialState ?? const AuthState.initial());
 
   Future<void> login({
     required String email,

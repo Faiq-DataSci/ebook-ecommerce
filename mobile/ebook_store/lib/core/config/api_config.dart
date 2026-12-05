@@ -40,7 +40,22 @@ class ApiConfig {
   );
 
   static bool get hasSupabaseConfig =>
-      supabaseUrl.trim().isNotEmpty && supabaseAnonKey.trim().isNotEmpty;
+      _isValidSupabaseValue(supabaseUrl, placeholderMarker: 'PROJECT_REF') &&
+      _isValidSupabaseValue(supabaseAnonKey, placeholderMarker: 'ganti_dengan');
+
+  static bool _isValidSupabaseValue(
+    String raw, {
+    required String placeholderMarker,
+  }) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return false;
+    if (trimmed.contains(placeholderMarker) ||
+        trimmed.contains('your-project-ref') ||
+        trimmed.contains('your-public')) {
+      return false;
+    }
+    return true;
+  }
 
   static String get baseUrl {
     if (_customBaseUrl.trim().isNotEmpty) {
@@ -49,10 +64,13 @@ class ApiConfig {
     if (kIsWeb) {
       return 'http://localhost:$defaultPort/api/v1';
     }
-    if (defaultTargetPlatform == TargetPlatform.android &&
-        !_usePhysicalDevice) {
+    if (_usePhysicalDevice) {
+      return 'http://$_physicalDeviceHost:$defaultPort/api/v1';
+    }
+    if (defaultTargetPlatform == TargetPlatform.android) {
       return 'http://10.0.2.2:$defaultPort/api/v1';
     }
-    return 'http://$_physicalDeviceHost:$defaultPort/api/v1';
+    // Windows, macOS, Linux desktop (termasuk DevicePreview) dan iOS Simulator
+    return 'http://localhost:$defaultPort/api/v1';
   }
 }

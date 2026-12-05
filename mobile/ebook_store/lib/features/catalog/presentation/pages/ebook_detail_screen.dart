@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/constants/app_assets.dart';
 import '../../../../core/utils/rupiah_formatter.dart';
+import '../../../../core/widgets/storefront_book_cover.dart';
+import '../../../../core/widgets/storefront_category_badge.dart';
 import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../auth/presentation/widgets/guest_auth_guard.dart';
 import '../../../cart/presentation/providers/cart_provider.dart';
 import '../../../library/presentation/pages/library_screen.dart';
 import '../../../library/presentation/providers/library_provider.dart';
@@ -22,8 +25,10 @@ class EbookDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final detailAsync = ref.watch(ebookDetailProvider(ebookId));
+    final authState = ref.watch(authNotifierProvider);
+    final isAuthenticated = authState.isAuthenticated && authState.user != null;
     final ownershipAsync = ref.watch(userOwnershipProvider(ebookId));
-    final isAlreadyOwned = ownershipAsync.value ?? false;
+    final isAlreadyOwned = isAuthenticated && (ownershipAsync.value ?? false);
     final wishlist = ref.watch(wishlistProvider);
     final isWishlisted = wishlist.contains(ebookId);
 
@@ -213,16 +218,62 @@ class EbookDetailScreen extends ConsumerWidget {
               context,
               ref,
               detailAsync.valueOrNull!,
+              isAuthenticated: isAuthenticated,
               isAlreadyOwned: isAlreadyOwned,
             )
           : null,
     );
   }
 
+  void _addBookAndShowSnackBar(
+    BuildContext context,
+    WidgetRef ref,
+    CatalogEbook book,
+  ) {
+    ref.read(cartProvider.notifier).addCatalogEbook(book);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger != null) {
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          behavior: SnackBarBehavior.floating,
+          content: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: AppTheme.brutalBox(
+              color: AppColors.nbGreen,
+              borderColor: AppColors.nbBlack,
+              borderWidth: AppTheme.borderDefault,
+              shadowOffset: 3,
+            ),
+            child: Row(
+              children: <Widget>[
+                const Icon(
+                  Icons.check_circle,
+                  size: 18,
+                  color: AppColors.nbBlack,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '"${book.title}" berhasil dimasukkan ke keranjang!',
+                    style: AppTheme.labelSm(AppColors.nbBlack, fontSize: 11),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+  }
+
   Widget _buildBottomActionBar(
     BuildContext context,
     WidgetRef ref,
     CatalogEbook book, {
+    required bool isAuthenticated,
     bool isAlreadyOwned = false,
   }) {
     return Container(
@@ -313,49 +364,18 @@ class EbookDetailScreen extends ConsumerWidget {
                       child: InkWell(
                         key: const Key('detail_add_to_cart_button'),
                         onTap: () {
-                          ref.read(cartProvider.notifier).addCatalogEbook(book);
-                          final messenger = ScaffoldMessenger.maybeOf(context);
-                          if (messenger != null) {
-                            messenger.hideCurrentSnackBar();
-                            messenger.showSnackBar(
-                              SnackBar(
-                                backgroundColor: Colors.transparent,
-                                elevation: 0,
-                                behavior: SnackBarBehavior.floating,
-                                content: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 10,
-                                  ),
-                                  decoration: AppTheme.brutalBox(
-                                    color: AppColors.nbGreen,
-                                    borderColor: AppColors.nbBlack,
-                                    borderWidth: AppTheme.borderDefault,
-                                    shadowOffset: 3,
-                                  ),
-                                  child: Row(
-                                    children: <Widget>[
-                                      const Icon(
-                                        Icons.check_circle,
-                                        size: 18,
-                                        color: AppColors.nbBlack,
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: Text(
-                                          '"${book.title}" berhasil dimasukkan ke keranjang!',
-                                          style: AppTheme.labelSm(
-                                            AppColors.nbBlack,
-                                            fontSize: 11,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
+                          if (!isAuthenticated) {
+                            showGuestAccessBlockedSheet(
+                              context: context,
+                              featureName: 'Keranjang Belanja',
+                              description:
+                                  'Masuk dengan akun pelanggan BUKUKITA terlebih dahulu untuk menambahkan "${book.title}" ke keranjang belanja.',
+                              onAuthenticated: () =>
+                                  _addBookAndShowSnackBar(context, ref, book),
                             );
+                            return;
                           }
+                          _addBookAndShowSnackBar(context, ref, book);
                         },
                         child: Container(
                           height: 44,
@@ -408,38 +428,31 @@ class EbookDetailScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          // Cover besar berbingkai (2:3)
+          // Cover besar berbingkai (2:3) selaras pengunjung-web
           Center(
-            child: Container(
+            child: SizedBox(
               width: 170,
-              decoration: AppTheme.brutalBox(
-                color: AppColors.nbMuted,
-                borderColor: AppColors.nbBlack,
-                borderWidth: AppTheme.borderDefault,
-                shadowOffset: 4,
-              ),
               child: AspectRatio(
                 aspectRatio: 2 / 3,
-                child: _buildCover(book.coverUrl, book.title),
+                child: StorefrontBookCover(
+                  bookId: book.id,
+                  title: book.title,
+                  author: book.author,
+                  coverUrl: book.coverUrl,
+                  compact: false,
+                  shadowOffset: 4,
+                ),
               ),
             ),
           ),
           const SizedBox(height: 20),
 
-          // Kategori Chip
+          // Kategori Chip (warna & ikon identik pengunjung-web)
           if ((book.categoryName ?? '').isNotEmpty) ...<Widget>[
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: AppTheme.brutalBox(
-                color: AppColors.nbLavender,
-                borderColor: AppColors.nbBlack,
-                borderWidth: AppTheme.borderThin,
-                shadowOffset: 2,
-              ),
-              child: Text(
-                book.categoryName!.toUpperCase(),
-                style: AppTheme.labelSm(AppColors.nbBlack, fontSize: 10),
-              ),
+            StorefrontCategoryBadge(
+              categoryId: book.categoryId,
+              categoryName: book.categoryName,
+              compact: false,
             ),
             const SizedBox(height: 8),
           ],
@@ -620,36 +633,6 @@ class EbookDetailScreen extends ConsumerWidget {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildCover(String? coverUrl, String title) {
-    if (coverUrl != null && coverUrl.isNotEmpty) {
-      if (AppAssets.getEmbeddedBytes(coverUrl) != null) {
-        return StitchBookCover(
-          assetPath: coverUrl,
-          semanticLabel: 'Sampul $title',
-        );
-      }
-      if (coverUrl.startsWith('http://') || coverUrl.startsWith('https://')) {
-        return Image.network(
-          coverUrl,
-          fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) => _buildFallback(title),
-        );
-      }
-    }
-    return _buildFallback(title);
-  }
-
-  Widget _buildFallback(String title) {
-    final initial = title.trim().isNotEmpty
-        ? title.trim()[0].toUpperCase()
-        : 'B';
-    return Container(
-      color: AppColors.nbMuted,
-      alignment: Alignment.center,
-      child: Text(initial, style: AppTheme.headlineLgMobile(AppColors.nbBlack)),
     );
   }
 }

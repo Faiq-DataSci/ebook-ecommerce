@@ -22,12 +22,14 @@ class RegisterScreen extends ConsumerStatefulWidget {
   final VoidCallback? onBack;
   final VoidCallback? onNavigateToLogin;
   final ValueChanged<UserEntity>? onRegisterSuccess;
+  final bool returnOnSuccess;
 
   const RegisterScreen({
     super.key,
     this.onBack,
     this.onNavigateToLogin,
     this.onRegisterSuccess,
+    this.returnOnSuccess = false,
   });
 
   @override
@@ -52,6 +54,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             return;
           }
 
+          if (widget.returnOnSuccess && Navigator.of(context).canPop()) {
+            Navigator.of(context).pop(true);
+            return;
+          }
+
           // Navigate to HomeScreen as newly registered customer
           Navigator.of(context).pushAndRemoveUntil(
             MaterialPageRoute(builder: (_) => const HomeScreen()),
@@ -69,9 +76,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     }
 
     // Default: replace with LoginScreen
-    Navigator.of(
-      context,
-    ).pushReplacement(MaterialPageRoute(builder: (_) => const LoginScreen()));
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<bool>(
+        builder: (_) => LoginScreen(returnOnSuccess: widget.returnOnSuccess),
+      ),
+    );
   }
 
   @override

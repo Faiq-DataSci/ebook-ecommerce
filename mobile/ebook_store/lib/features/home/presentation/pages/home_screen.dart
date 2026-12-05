@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../auth/presentation/widgets/guest_auth_guard.dart';
 import '../../../cart/domain/entities/cart_item.dart';
 import '../../../cart/presentation/pages/cart_screen.dart';
 import '../../../cart/presentation/providers/cart_provider.dart';
 import '../../../catalog/presentation/pages/catalog_screen.dart';
 import '../../../catalog/presentation/pages/ebook_detail_screen.dart';
+import '../../../checkout/presentation/pages/checkout_screen.dart';
 import '../../../library/presentation/pages/library_screen.dart';
 import '../../../profile_transactions/presentation/pages/profile_transactions_screen.dart';
 import '../../../recommendations/presentation/pages/best_recommendations_screen.dart';
@@ -90,25 +92,94 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  void _addBookToCart(NbPalette palette, Ebook book) {
-    ref
-        .read(cartProvider.notifier)
-        .addItem(
-          CartItem(
-            id: book.id,
-            title: book.title,
-            author: book.author,
-            pageCount: book.pageCount ?? 0,
-            category: book.category,
-            coverUrl: book.coverAsset.isNotEmpty ? book.coverAsset : null,
-            price: book.price,
-            ratingAvg: book.rating,
-          ),
-        );
+  CartItem _toCartItem(Ebook book) {
+    return CartItem(
+      id: book.id,
+      title: book.title,
+      author: book.author,
+      pageCount: book.pageCount ?? 0,
+      category: book.category,
+      coverUrl: book.coverAsset.isNotEmpty ? book.coverAsset : null,
+      price: book.price,
+      ratingAvg: book.rating,
+    );
+  }
+
+  void _performAddBookToCart(NbPalette palette, Ebook book) {
+    final cartState = ref.read(cartProvider);
+    final alreadyInCart = cartState.items.any((item) => item.id == book.id);
+    if (alreadyInCart) {
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => const CartScreen()));
+      return;
+    }
+
+    ref.read(cartProvider.notifier).addItem(_toCartItem(book));
     _showNeubrutalistSnackBar(
       palette,
       '${book.title} ditambahkan ke keranjang.',
     );
+  }
+
+  void _openQuickCheckout(Ebook book) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => CheckoutScreen(checkoutItems: <CartItem>[_toCartItem(book)]),
+      ),
+    );
+  }
+
+  void _buyBookNow(Ebook book, {required bool isAuthenticated}) {
+    if (!isAuthenticated) {
+      showGuestAccessBlockedSheet(
+        context: context,
+        featureName: 'Pembelian E-Book',
+        description:
+            'Masuk dengan akun pelanggan BUKUKITA terlebih dahulu untuk membeli "${book.title}".',
+        onAuthenticated: () => _openQuickCheckout(book),
+      );
+      return;
+    }
+    _openQuickCheckout(book);
+  }
+
+  void _addBookToCart(
+    NbPalette palette,
+    Ebook book, {
+    required bool isAuthenticated,
+  }) {
+    if (!isAuthenticated) {
+      showGuestAccessBlockedSheet(
+        context: context,
+        featureName: 'Keranjang Belanja',
+        description:
+            'Masuk dengan akun pelanggan BUKUKITA terlebih dahulu untuk menambahkan "${book.title}" ke keranjang belanja.',
+        onAuthenticated: () => _performAddBookToCart(palette, book),
+      );
+      return;
+    }
+    _performAddBookToCart(palette, book);
+  }
+
+  void _handleNavSelection({
+    required int index,
+    required bool isAuthenticated,
+    required HomeNotifier notifier,
+  }) {
+    if (!isAuthenticated && index >= 2) {
+      final isLibrary = index == 2;
+      showGuestAccessBlockedSheet(
+        context: context,
+        featureName: isLibrary ? 'Pustaka E-Book' : 'Akun Pelanggan',
+        description: isLibrary
+            ? 'Pengunjung hanya dapat menjelajahi Beranda dan Katalog. Masuk akun untuk mengakses koleksi e-book PDF di Pustaka Anda.'
+            : 'Pengunjung hanya dapat menjelajahi Beranda dan Katalog. Masuk akun untuk melihat profil dan riwayat transaksi Anda.',
+        onAuthenticated: () => notifier.selectNavIndex(index),
+      );
+      return;
+    }
+    notifier.selectNavIndex(index);
   }
 
   @override
@@ -116,12 +187,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final state = ref.watch(homeProvider);
     final notifier = ref.read(homeProvider.notifier);
     final authState = ref.watch(authNotifierProvider);
-    final cartCount = ref.watch(cartProvider).totalItemsCount;
+    final isAuthenticated = authState.isAuthenticated && authState.user != null;
+    final cartState = ref.watch(cartProvider);
+    final cartCount = isAuthenticated ? cartState.totalItemsCount : 0;
+    final activeNavIndex = (!isAuthenticated && state.selectedNavIndex >= 2)
+        ? 0
+        : state.selectedNavIndex;
     const palette = NbPalette(isDark: false);
 
     final greetingName =
-        (authState.user?.fullName != null &&
-            authState.user!.fullName.trim().isNotEmpty)
+        (isAuthenticated && authState.user!.fullName.trim().isNotEmpty)
         ? authState.user!.fullName.trim()
         : 'Pengunjung';
 
@@ -133,9 +208,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
 
     return PopScope(
-      canPop: state.selectedNavIndex == 0,
+      canPop: activeNavIndex == 0,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && state.selectedNavIndex != 0) {
+        if (!didPop && activeNavIndex != 0) {
           notifier.selectNavIndex(0);
         }
       },
@@ -148,20 +223,42 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               HomeHeader(
                 palette: palette,
                 cartCount: cartCount,
+                isAuthenticated: isAuthenticated,
                 onCartTap: () {
+                  if (!isAuthenticated) {
+                    showGuestAccessBlockedSheet(
+                      context: context,
+                      featureName: 'Keranjang Belanja',
+                      description:
+                          'Masuk dengan akun pelanggan BUKUKITA untuk membuka keranjang belanja dan melakukan pembelian e-book.',
+                      onAuthenticated: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const CartScreen()),
+                        );
+                      },
+                    );
+                    return;
+                  }
                   Navigator.of(
                     context,
                   ).push(MaterialPageRoute(builder: (_) => const CartScreen()));
                 },
                 onProfileTap: () {
-                  notifier.selectNavIndex(3);
+                  _handleNavSelection(
+                    index: 3,
+                    isAuthenticated: isAuthenticated,
+                    notifier: notifier,
+                  );
+                },
+                onLoginTap: () {
+                  openGuestLoginFlow(context);
                 },
               ),
-              if (state.selectedNavIndex == 1)
+              if (activeNavIndex == 1)
                 const Expanded(child: CatalogScreen(isEmbedded: true))
-              else if (state.selectedNavIndex == 2)
+              else if (activeNavIndex == 2)
                 const Expanded(child: LibraryScreen(isEmbedded: true))
-              else if (state.selectedNavIndex == 3)
+              else if (activeNavIndex == 3)
                 const Expanded(
                   child: ProfileTransactionsScreen(isEmbedded: true),
                 )
@@ -248,6 +345,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 onAddToCartTap: () => _addBookToCart(
                                   palette,
                                   state.featuredRecommendedBook!,
+                                  isAuthenticated: isAuthenticated,
                                 ),
                                 onSeeAllTap: () {
                                   Navigator.of(context).push(
@@ -263,8 +361,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             _buildLatestReleasesSection(
                               palette: palette,
                               books: state.filteredLatestReleases,
-                              onAddBookToCart: (book) =>
-                                  _addBookToCart(palette, book),
+                              cartBookIds: isAuthenticated
+                                  ? cartState.items.map((i) => i.id).toSet()
+                                  : const <String>{},
+                              onAddBookToCart: (book) => _addBookToCart(
+                                palette,
+                                book,
+                                isAuthenticated: isAuthenticated,
+                              ),
+                              onBuyBookNow: (book) => _buyBookNow(
+                                book,
+                                isAuthenticated: isAuthenticated,
+                              ),
                             ),
                           ],
                         ],
@@ -276,9 +384,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ),
         bottomNavigationBar: HomeBottomNavigation(
-          currentIndex: state.selectedNavIndex,
+          currentIndex: activeNavIndex,
           palette: palette,
-          onTap: notifier.selectNavIndex,
+          isAuthenticated: isAuthenticated,
+          onTap: (index) => _handleNavSelection(
+            index: index,
+            isAuthenticated: isAuthenticated,
+            notifier: notifier,
+          ),
         ),
       ),
     );
@@ -306,7 +419,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget _buildLatestReleasesSection({
     required NbPalette palette,
     required List<Ebook> books,
+    required Set<String> cartBookIds,
     required ValueChanged<Ebook> onAddBookToCart,
+    required ValueChanged<Ebook> onBuyBookNow,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -339,7 +454,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           _buildTwoColumnGrid(
             palette: palette,
             books: books,
+            cartBookIds: cartBookIds,
             onAddBookToCart: onAddBookToCart,
+            onBuyBookNow: onBuyBookNow,
           ),
       ],
     );
@@ -348,7 +465,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget _buildTwoColumnGrid({
     required NbPalette palette,
     required List<Ebook> books,
+    required Set<String> cartBookIds,
     required ValueChanged<Ebook> onAddBookToCart,
+    required ValueChanged<Ebook> onBuyBookNow,
   }) {
     final rows = <Widget>[];
     for (int i = 0; i < books.length; i += 2) {
@@ -365,8 +484,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: BookCard(
                 book: first,
                 palette: palette,
+                isInCart: cartBookIds.contains(first.id),
                 onCardTap: () => _openBookDetail(first.id),
                 onAddToCartTap: () => onAddBookToCart(first),
+                onBuyTap: () => onBuyBookNow(first),
               ),
             ),
             const SizedBox(width: 12),
@@ -375,8 +496,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ? BookCard(
                       book: second,
                       palette: palette,
+                      isInCart: cartBookIds.contains(second.id),
                       onCardTap: () => _openBookDetail(second.id),
                       onAddToCartTap: () => onAddBookToCart(second),
+                      onBuyTap: () => onBuyBookNow(second),
                     )
                   : const SizedBox.shrink(),
             ),

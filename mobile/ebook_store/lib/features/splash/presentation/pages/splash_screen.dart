@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../auth/presentation/pages/login_screen.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../home/presentation/pages/home_screen.dart';
 import '../../../../theme/app_colors.dart';
@@ -10,9 +9,9 @@ import '../widgets/splash_hero_card.dart';
 import '../widgets/splash_painters.dart';
 
 /// Splash Screen Mobile (`design.md §8.1`).
-/// Memvalidasi sesi autentikasi tersimpan saat boot:
-/// - Jika sesi valid (`isAuthenticated`), masuk ke [HomeScreen].
-/// - Jika belum ada akun/sesi aktif, arahkan ke [LoginScreen].
+/// Memvalidasi sesi autentikasi tersimpan saat boot secara senyap, lalu selalu
+/// membawa pengguna ke [HomeScreen] agar pengunjung dapat langsung menjelajahi
+/// Beranda dan Katalog tanpa dipaksa masuk akun di awal.
 class SplashScreen extends ConsumerStatefulWidget {
   final Duration totalDuration;
   final bool autoNavigate;
@@ -60,15 +59,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
     if (!mounted) return;
 
-    final authState = ref.read(authNotifierProvider);
-    final Widget destination =
-        (authState.isAuthenticated && authState.user != null)
-        ? const HomeScreen()
-        : const LoginScreen();
-
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
-        pageBuilder: (context, animation, secondaryAnimation) => destination,
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            const HomeScreen(),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return FadeTransition(opacity: animation, child: child);
         },

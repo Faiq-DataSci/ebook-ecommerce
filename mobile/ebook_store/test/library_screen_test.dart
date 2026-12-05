@@ -69,7 +69,10 @@ Widget _buildTestableLibraryScreen({
 
   return ProviderScope(
     overrides: [
-      ...buildTestProviderOverrides(libraryDs: ds),
+      ...buildTestProviderOverrides(
+        libraryDs: ds,
+        authenticatedUser: testAuthenticatedCustomer,
+      ),
       libraryRepositoryProvider.overrideWithValue(repo),
       getMyLibraryUseCaseProvider.overrideWithValue(useCase),
       if (customNotifier != null)
@@ -243,7 +246,9 @@ void main() {
 
         await tester.pumpWidget(
           ProviderScope(
-            overrides: buildTestProviderOverrides(),
+            overrides: buildTestProviderOverrides(
+              authenticatedUser: testAuthenticatedCustomer,
+            ),
             child: const MaterialApp(
               home: Scaffold(body: LibraryScreen(isEmbedded: true)),
             ),
@@ -268,7 +273,9 @@ void main() {
 
         await tester.pumpWidget(
           ProviderScope(
-            overrides: buildTestProviderOverrides(),
+            overrides: buildTestProviderOverrides(
+              authenticatedUser: testAuthenticatedCustomer,
+            ),
             child: const MaterialApp(home: HomeScreen()),
           ),
         );

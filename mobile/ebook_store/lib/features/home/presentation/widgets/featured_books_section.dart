@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../../core/constants/app_assets.dart';
+import '../../../../core/widgets/storefront_book_cover.dart';
+import '../../../../core/widgets/storefront_category_badge.dart';
 import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
 import '../../domain/models/ebook.dart';
@@ -69,27 +70,10 @@ class FeaturedBooksSection extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Flexible(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.nbBlue,
-                        border: Border.all(
-                          color: AppColors.nbBlack,
-                          width: AppTheme.borderThin,
-                        ),
-                      ),
-                      child: Text(
-                        book.badgeLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.labelSm(
-                          AppColors.nbBlack,
-                          fontSize: 10,
-                        ),
-                      ),
+                    child: StorefrontCategoryBadge(
+                      categoryId: book.categoryId,
+                      categoryName: book.category,
+                      compact: true,
                     ),
                   ),
                 ],
@@ -101,16 +85,17 @@ class FeaturedBooksSection extends StatelessWidget {
                 children: <Widget>[
                   InkWell(
                     onTap: onDetailTap,
-                    child: Container(
+                    child: SizedBox(
                       width: 96,
                       height: 144,
-                      decoration: AppTheme.brutalBox(
-                        color: AppColors.surfaceContainer,
-                        borderColor: AppColors.nbBlack,
-                        borderWidth: AppTheme.borderDefault,
+                      child: StorefrontBookCover(
+                        bookId: book.id,
+                        title: book.title,
+                        author: book.author,
+                        coverUrl: book.coverAsset,
+                        compact: true,
                         shadowOffset: 3,
                       ),
-                      child: _buildCover(),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -202,7 +187,7 @@ class FeaturedBooksSection extends StatelessWidget {
                         key: const Key('featured_book_detail_button'),
                         onTap: onDetailTap,
                         child: Container(
-                          height: 40,
+                          height: 44,
                           alignment: Alignment.center,
                           decoration: AppTheme.brutalBox(
                             color: AppColors.nbWhite,
@@ -229,7 +214,7 @@ class FeaturedBooksSection extends StatelessWidget {
                       key: const Key('featured_book_add_cart_button'),
                       onTap: onAddToCartTap,
                       child: Container(
-                        height: 40,
+                        height: 44,
                         padding: const EdgeInsets.symmetric(horizontal: 14),
                         alignment: Alignment.center,
                         decoration: AppTheme.brutalBox(
@@ -266,18 +251,5 @@ class FeaturedBooksSection extends StatelessWidget {
         ),
       ],
     );
-  }
-
-  Widget _buildCover() {
-    if (book.coverAsset.startsWith('http://') ||
-        book.coverAsset.startsWith('https://')) {
-      return Image.network(
-        book.coverAsset,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) =>
-            StitchBookCover(assetKey: book.coverAssetKey, title: book.title),
-      );
-    }
-    return StitchBookCover(assetKey: book.coverAssetKey, title: book.title);
   }
 }

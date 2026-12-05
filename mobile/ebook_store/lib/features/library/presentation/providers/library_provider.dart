@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/datasources/library_remote_datasource.dart';
 import '../../data/repositories/library_repository_impl.dart';
 import '../../domain/entities/ebook_access_entity.dart';
@@ -102,15 +103,28 @@ class LibraryNotifier extends StateNotifier<LibraryState> {
 final libraryProvider = StateNotifierProvider<LibraryNotifier, LibraryState>((
   ref,
 ) {
+  final authUserId = ref.watch(
+    authNotifierProvider.select((s) => s.isAuthenticated ? s.user?.id : null),
+  );
   final useCase = ref.watch(getMyLibraryUseCaseProvider);
+  if (authUserId == null) {
+    return LibraryNotifier(useCase, autoLoad: false);
+  }
   return LibraryNotifier(useCase);
 });
 
-/// Family provider untuk mengecek kepemilikan akses aktif e-book (DuplicateOwnershipGuard)
+/// Family provider untuk mengecek kepemilikan akses aktif e-book (DuplicateOwnershipGuard).
+/// Mengembalikan `false` langsung bila pengguna belum masuk akun.
 final userOwnershipProvider = FutureProvider.family<bool, String>((
   ref,
   ebookId,
 ) async {
+  final authUserId = ref.watch(
+    authNotifierProvider.select((s) => s.isAuthenticated ? s.user?.id : null),
+  );
+  if (authUserId == null) {
+    return false;
+  }
   final repository = ref.watch(libraryRepositoryProvider);
   return repository.checkOwnership(ebookId);
 });

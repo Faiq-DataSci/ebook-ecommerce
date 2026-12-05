@@ -10,9 +10,11 @@ class RecommendedEbookModel {
   final String author;
   final int price;
   final String? coverUrl;
+  final String? categoryId;
   final String categoryName;
   final double ratingAvg;
   final int salesCount;
+  final int? publishedYear;
 
   const RecommendedEbookModel({
     required this.rank,
@@ -21,9 +23,11 @@ class RecommendedEbookModel {
     required this.author,
     required this.price,
     this.coverUrl,
+    this.categoryId,
     required this.categoryName,
     this.ratingAvg = 0.0,
     this.salesCount = 0,
+    this.publishedYear,
   });
 
   factory RecommendedEbookModel.fromJson(Map<String, dynamic> json) {
@@ -40,11 +44,12 @@ class RecommendedEbookModel {
       parsedPrice = double.tryParse(rawPrice?.toString() ?? '')?.round() ?? 0;
     }
 
+    String? catId = json['categoryId']?.toString();
     String catName = 'Umum';
     if (json['category'] is Map) {
-      final mapName = (json['category'] as Map<String, dynamic>)['name']
-          ?.toString()
-          .trim();
+      final catMap = json['category'] as Map<String, dynamic>;
+      catId ??= catMap['id']?.toString();
+      final mapName = catMap['name']?.toString().trim();
       if (mapName != null && mapName.isNotEmpty) {
         catName = mapName;
       }
@@ -52,6 +57,11 @@ class RecommendedEbookModel {
         (json['categoryName'] as String).trim().isNotEmpty) {
       catName = (json['categoryName'] as String).trim();
     }
+
+    final yearVal = json['publishedYear'];
+    final parsedYear = yearVal is int
+        ? yearVal
+        : int.tryParse(yearVal?.toString() ?? '');
 
     final rawValues = json['rawValues'] is Map
         ? Map<String, dynamic>.from(json['rawValues'] as Map)
@@ -78,9 +88,11 @@ class RecommendedEbookModel {
           : 'Penulis BUKUKITA',
       price: parsedPrice,
       coverUrl: json['coverUrl'] as String?,
+      categoryId: catId,
       categoryName: catName,
       ratingAvg: parsedRating,
       salesCount: parsedSales,
+      publishedYear: parsedYear,
     );
   }
 
@@ -102,12 +114,14 @@ class RecommendedEbookModel {
       id: ebookId,
       title: title,
       author: author,
+      categoryId: categoryId,
       category: categoryName,
       badgeLabel: categoryName.toUpperCase(),
       coverAsset: coverUrl ?? '',
       price: price,
       rating: ratingAvg,
       salesCount: salesCount,
+      publishedYear: publishedYear,
     );
   }
 }

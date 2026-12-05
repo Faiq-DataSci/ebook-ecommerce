@@ -2,6 +2,8 @@ import 'package:ebook_store/features/auth/data/datasources/auth_remote_datasourc
 import 'package:ebook_store/features/auth/data/models/user_model.dart';
 import 'package:ebook_store/features/auth/domain/entities/auth_failure.dart';
 import 'package:ebook_store/features/auth/domain/entities/user_entity.dart';
+import 'package:ebook_store/features/auth/domain/repositories/auth_repository.dart';
+import 'package:ebook_store/features/auth/presentation/providers/auth_state.dart';
 import 'package:ebook_store/features/cart/data/datasources/cart_local_datasource.dart';
 import 'package:ebook_store/features/cart/domain/entities/cart_item.dart';
 import 'package:ebook_store/features/catalog/domain/entities/catalog_category.dart';
@@ -473,6 +475,16 @@ class TestProfileRepository implements ProfileRepository {
   }
 }
 
+/// Default authenticated customer fixture for widget tests covering
+/// protected customer flows (Cart, Checkout, Library, Akun).
+const testAuthenticatedCustomer = UserEntity(
+  id: 'test-cust-001',
+  email: 'pelanggan@ebookstore.com',
+  fullName: 'Ahmad Fauzi',
+  role: UserRole.customer,
+  isActive: true,
+);
+
 /// Default provider overrides for widget tests so no real network calls occur.
 List<Override> buildTestProviderOverrides({
   CatalogRepository? catalogRepo,
@@ -482,6 +494,8 @@ List<Override> buildTestProviderOverrides({
   LibraryRemoteDataSource? libraryDs,
   ProfileRepository? profileRepo,
   AuthRemoteDataSource? authRemoteDs,
+  AuthRepository? authRepo,
+  UserEntity? authenticatedUser,
 }) {
   return <Override>[
     catalogRepositoryProvider.overrideWithValue(
@@ -505,5 +519,14 @@ List<Override> buildTestProviderOverrides({
     authRemoteDataSourceProvider.overrideWithValue(
       authRemoteDs ?? TestAuthRemoteDataSource(),
     ),
+    if (authRepo != null) authRepositoryProvider.overrideWithValue(authRepo),
+    if (authenticatedUser != null)
+      authNotifierProvider.overrideWith((ref) {
+        final repository = ref.watch(authRepositoryProvider);
+        return AuthNotifier(
+          repository,
+          initialState: AuthState.authenticated(authenticatedUser),
+        );
+      }),
   ];
 }

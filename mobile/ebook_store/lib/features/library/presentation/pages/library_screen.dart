@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../auth/presentation/widgets/guest_auth_guard.dart';
 import '../../../catalog/presentation/pages/catalog_screen.dart';
 import '../../domain/entities/ebook_access_entity.dart';
 import '../providers/library_provider.dart';
@@ -28,10 +30,26 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final libraryState = ref.watch(libraryProvider);
-    final libraryNotifier = ref.read(libraryProvider.notifier);
+    final authState = ref.watch(authNotifierProvider);
+    final isAuthenticated = authState.isAuthenticated && authState.user != null;
 
-    final content = _buildBody(context, libraryState, libraryNotifier);
+    final Widget content;
+    if (!isAuthenticated) {
+      content = ProtectedAreaGate(
+        areaTitle: 'Pustaka Digital',
+        description:
+            'Masuk dengan akun pelanggan BUKUKITA (termasuk akun dari web pengunjung) untuk membaca koleksi e-book yang sudah Anda miliki.',
+        onExploreCatalog: () {
+          Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => const CatalogScreen()));
+        },
+      );
+    } else {
+      final libraryState = ref.watch(libraryProvider);
+      final libraryNotifier = ref.read(libraryProvider.notifier);
+      content = _buildBody(context, libraryState, libraryNotifier);
+    }
 
     if (widget.isEmbedded) {
       return Container(color: AppColors.nbPaper, child: content);

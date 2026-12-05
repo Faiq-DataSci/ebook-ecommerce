@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../checkout/domain/entities/checkout_failure.dart';
 import '../../../checkout/domain/entities/order_entity.dart';
 import '../../../checkout/presentation/providers/checkout_provider.dart';
@@ -157,9 +158,13 @@ class ProfileNotifier extends StateNotifier<ProfileState> {
 final profileProvider = StateNotifierProvider<ProfileNotifier, ProfileState>((
   ref,
 ) {
+  final authUserId = ref.watch(
+    authNotifierProvider.select((s) => s.isAuthenticated ? s.user?.id : null),
+  );
   return ProfileNotifier(
     ref.watch(getProfileUseCaseProvider),
     ref.watch(updateProfileUseCaseProvider),
+    autoLoad: authUserId != null,
   );
 });
 
@@ -249,7 +254,13 @@ class OrdersNotifier extends StateNotifier<OrdersState> {
 final ordersProvider = StateNotifierProvider<OrdersNotifier, OrdersState>((
   ref,
 ) {
-  return OrdersNotifier(ref.watch(getMyOrdersUseCaseProvider));
+  final authUserId = ref.watch(
+    authNotifierProvider.select((s) => s.isAuthenticated ? s.user?.id : null),
+  );
+  return OrdersNotifier(
+    ref.watch(getMyOrdersUseCaseProvider),
+    autoLoad: authUserId != null,
+  );
 });
 
 /// Detail pesanan (`GET /orders/:id`) berdasarkan ID, selalu diambil segar.

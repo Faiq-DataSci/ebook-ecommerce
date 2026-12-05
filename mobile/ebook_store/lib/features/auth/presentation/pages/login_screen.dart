@@ -25,12 +25,14 @@ class LoginScreen extends ConsumerStatefulWidget {
   final VoidCallback? onClose;
   final VoidCallback? onNavigateToRegister;
   final ValueChanged<UserEntity>? onLoginSuccess;
+  final bool returnOnSuccess;
 
   const LoginScreen({
     super.key,
     this.onClose,
     this.onNavigateToRegister,
     this.onLoginSuccess,
+    this.returnOnSuccess = false,
   });
 
   @override
@@ -38,6 +40,23 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
+  void _completeLoginNavigation() {
+    if (widget.returnOnSuccess && Navigator.of(context).canPop()) {
+      Navigator.of(context).pop(true);
+      return;
+    }
+    Navigator.of(context).pushReplacement(
+      PageRouteBuilder(
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            const HomeScreen(),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          return FadeTransition(opacity: animation, child: child);
+        },
+        transitionDuration: const Duration(milliseconds: 250),
+      ),
+    );
+  }
+
   void _handleAuthenticationSuccess(UserEntity user) {
     if (widget.onLoginSuccess != null) {
       widget.onLoginSuccess!(user);
@@ -98,9 +117,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             TextButton(
               onPressed: () {
                 Navigator.of(ctx).pop();
-                Navigator.of(context).pushReplacement(
-                  MaterialPageRoute(builder: (_) => const HomeScreen()),
-                );
+                _completeLoginNavigation();
               },
               child: const Text(
                 'LANJUTKAN KE KATALOG',
@@ -115,7 +132,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ),
       );
     } else {
-      // Role-based routing: Customer navigates to HomeScreen
+      // Role-based routing: Customer navigates back or to HomeScreen
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: AppColors.nbGreen,
@@ -145,28 +162,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ),
       );
 
-      Navigator.of(context).pushReplacement(
-        PageRouteBuilder(
-          pageBuilder: (context, animation, secondaryAnimation) =>
-              const HomeScreen(),
-          transitionsBuilder: (context, animation, secondaryAnimation, child) {
-            return FadeTransition(opacity: animation, child: child);
-          },
-          transitionDuration: const Duration(milliseconds: 250),
-        ),
-      );
+      _completeLoginNavigation();
     }
   }
 
-  void _showRegisterDialog() {
+  Future<void> _showRegisterDialog() async {
     if (widget.onNavigateToRegister != null) {
       widget.onNavigateToRegister!();
       return;
     }
 
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const RegisterScreen()));
+    final registered = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => RegisterScreen(returnOnSuccess: widget.returnOnSuccess),
+      ),
+    );
+    if (registered == true &&
+        widget.returnOnSuccess &&
+        mounted &&
+        Navigator.of(context).canPop()) {
+      Navigator.of(context).pop(true);
+    }
   }
 
   @override

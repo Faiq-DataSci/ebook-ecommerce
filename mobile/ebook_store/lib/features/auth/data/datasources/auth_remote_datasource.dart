@@ -17,20 +17,26 @@ abstract class AuthRemoteDataSource {
 /// dan sinkronisasi pengguna ke backend Express (`POST /api/v1/auth/sync`)
 /// sesuai `docs/02-api/authentication-and-authorization.md`.
 ///
-/// Tidak ada kredensial simulasi maupun fallback data palsu.
+/// Mendukung konfigurasi publik via `--dart-define` sekaligus auto-resolve dari
+/// `GET /api/v1/auth/public-config` pada backend agar akun `pengunjung-web` dan
+/// `ebook_store` selalu terhubung ke proyek Supabase Auth yang sama tanpa
+/// menyimpan secret di klien.
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   final Dio dio;
-  final String supabaseUrl;
-  final String supabaseAnonKey;
+  String _supabaseUrl;
+  String _supabaseAnonKey;
 
   AuthRemoteDataSourceImpl({
     required this.dio,
     String? supabaseUrl,
     String? supabaseAnonKey,
-  }) : supabaseUrl = _stripQuotes(supabaseUrl ?? ApiConfig.supabaseUrl),
-       supabaseAnonKey = _stripQuotes(
+  }) : _supabaseUrl = _stripQuotes(supabaseUrl ?? ApiConfig.supabaseUrl),
+       _supabaseAnonKey = _stripQuotes(
          supabaseAnonKey ?? ApiConfig.supabaseAnonKey,
        );
+
+  String get supabaseUrl => _supabaseUrl;
+  String get supabaseAnonKey => _supabaseAnonKey;
 
   static String _stripQuotes(String raw) {
     var value = raw.trim();
@@ -42,20 +48,73 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     return value;
   }
 
-  void _ensureSupabaseConfigured() {
-    if (supabaseUrl.isEmpty || supabaseAnonKey.isEmpty) {
-      throw AuthFailure.requestError(
-        title: 'Konfigurasi Autentikasi Belum Lengkap',
-        message:
-            'Konfigurasi SUPABASE_URL dan SUPABASE_ANON_KEY belum diatur. Jalankan aplikasi dengan --dart-define yang sesuai.',
-      );
+  static bool _isUsableConfigValue(String value) {
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) return false;
+    if (trimmed.contains('PROJECT_REF') ||
+        trimmed.contains('your-project-ref') ||
+        trimmed.contains('ganti_dengan') ||
+        trimmed.contains('your-public')) {
+      return false;
     }
+    return true;
+  }
+
+  bool get _hasUsableSupabaseConfig =>
+      _isUsableConfigValue(_supabaseUrl) &&
+      _isUsableConfigValue(_supabaseAnonKey);
+
+  Future<({String baseUrl, String anonKey})> _resolveSupabaseConfig() async {
+    if (_hasUsableSupabaseConfig) {
+      return (baseUrl: _normalizeSupabaseBaseUrl(), anonKey: _supabaseAnonKey);
+    }
+
+    try {
+      final response = await dio.get<Map<String, dynamic>>(
+        '/auth/public-config',
+        options: Options(extra: const <String, dynamic>{'skipAuth': true}),
+      );
+      final rawData = response.data?['data'];
+      if (rawData is Map<String, dynamic>) {
+        final remoteUrl = _stripQuotes(rawData['supabaseUrl']?.toString() ?? '');
+        final remoteAnonKey = _stripQuotes(
+          rawData['supabaseAnonKey']?.toString() ?? '',
+        );
+        if (_isUsableConfigValue(remoteUrl) &&
+            _isUsableConfigValue(remoteAnonKey)) {
+          _supabaseUrl = remoteUrl;
+          _supabaseAnonKey = remoteAnonKey;
+          return (
+            baseUrl: _normalizeSupabaseBaseUrl(),
+            anonKey: _supabaseAnonKey,
+          );
+        }
+      }
+    } on DioException catch (e) {
+      if (e.type == DioExceptionType.connectionError ||
+          e.type == DioExceptionType.connectionTimeout ||
+          e.type == DioExceptionType.receiveTimeout ||
+          e.type == DioExceptionType.sendTimeout) {
+        throw AuthFailure.networkError(
+          message:
+              'Tidak dapat terhubung ke server backend untuk memuat konfigurasi masuk akun. Pastikan server aktif dan periksa jaringan Anda.',
+        );
+      }
+    } catch (_) {
+      // Lanjutkan ke pesan konfigurasi di bawah
+    }
+
+    throw AuthFailure.requestError(
+      title: 'Konfigurasi Autentikasi Belum Lengkap',
+      message:
+          'Konfigurasi SUPABASE_URL dan SUPABASE_ANON_KEY belum tersedia di backend maupun --dart-define.',
+    );
   }
 
   String _normalizeSupabaseBaseUrl() {
-    return supabaseUrl.endsWith('/')
-        ? supabaseUrl.substring(0, supabaseUrl.length - 1)
-        : supabaseUrl;
+    return _supabaseUrl.endsWith('/')
+        ? _supabaseUrl.substring(0, _supabaseUrl.length - 1)
+        : _supabaseUrl;
   }
 
   @override
@@ -63,19 +122,19 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     required String email,
     required String password,
   }) async {
-    _ensureSupabaseConfigured();
+    final config = await _resolveSupabaseConfig();
     final cleanEmail = email.trim().toLowerCase();
-    final base = _normalizeSupabaseBaseUrl();
+    final base = config.baseUrl;
 
     try {
-      // 1. Autentikasi kredensial ke Supabase Auth
+      // 1. Autentikasi kredensial ke Supabase Auth (sama dengan pengunjung-web)
       final authResponse = await dio.post<Map<String, dynamic>>(
         '$base/auth/v1/token',
         queryParameters: const <String, dynamic>{'grant_type': 'password'},
         data: <String, dynamic>{'email': cleanEmail, 'password': password},
         options: Options(
           headers: <String, dynamic>{
-            'apikey': supabaseAnonKey,
+            'apikey': config.anonKey,
             'Content-Type': 'application/json',
           },
           extra: const <String, dynamic>{'skipAuth': true},
@@ -109,13 +168,13 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     required String email,
     required String password,
   }) async {
-    _ensureSupabaseConfigured();
+    final config = await _resolveSupabaseConfig();
     final cleanEmail = email.trim().toLowerCase();
     final cleanFullName = fullName.trim();
-    final base = _normalizeSupabaseBaseUrl();
+    final base = config.baseUrl;
 
     try {
-      // 1. Registrasi akun pelanggan baru di Supabase Auth
+      // 1. Registrasi akun pelanggan baru di Supabase Auth (sama dengan pengunjung-web)
       final signUpResponse = await dio.post<Map<String, dynamic>>(
         '$base/auth/v1/signup',
         data: <String, dynamic>{
@@ -125,7 +184,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         },
         options: Options(
           headers: <String, dynamic>{
-            'apikey': supabaseAnonKey,
+            'apikey': config.anonKey,
             'Content-Type': 'application/json',
           },
           extra: const <String, dynamic>{'skipAuth': true},
@@ -183,7 +242,10 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
     final rawData = syncResponse.data?['data'];
     if (rawData is Map<String, dynamic>) {
-      final merged = Map<String, dynamic>.from(rawData);
+      final userMap = rawData['user'] is Map<String, dynamic>
+          ? rawData['user'] as Map<String, dynamic>
+          : rawData;
+      final merged = Map<String, dynamic>.from(userMap);
       merged['token'] = accessToken;
       return UserModel.fromJson(merged);
     }

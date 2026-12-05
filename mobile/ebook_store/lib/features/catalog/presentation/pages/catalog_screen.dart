@@ -2,8 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../auth/presentation/widgets/guest_auth_guard.dart';
+import '../../../cart/domain/entities/cart_item.dart';
 import '../../../cart/presentation/pages/cart_screen.dart';
 import '../../../cart/presentation/providers/cart_provider.dart';
+import '../../../checkout/presentation/pages/checkout_screen.dart';
 import '../../../home/presentation/pages/home_screen.dart';
 import '../../../home/presentation/widgets/home_bottom_navigation.dart';
 import '../../../home/presentation/widgets/home_header.dart';
@@ -83,7 +87,29 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     );
   }
 
-  void _handleAddToCart(CatalogEbook book) {
+  CartItem _toCartItem(CatalogEbook book) {
+    return CartItem(
+      id: book.id,
+      title: book.title,
+      author: book.author,
+      pageCount: book.pageCount ?? 0,
+      category: book.categoryName ?? 'Umum',
+      coverUrl: book.coverUrl,
+      price: book.price,
+      ratingAvg: book.ratingAvg,
+    );
+  }
+
+  void _performAddToCart(CatalogEbook book) {
+    final cartState = ref.read(cartProvider);
+    final alreadyInCart = cartState.items.any((item) => item.id == book.id);
+    if (alreadyInCart) {
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => const CartScreen()));
+      return;
+    }
+
     ref.read(cartProvider.notifier).addCatalogEbook(book);
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger == null) return;
@@ -144,6 +170,43 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     );
   }
 
+  void _openQuickCheckout(CatalogEbook book) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) =>
+            CheckoutScreen(checkoutItems: <CartItem>[_toCartItem(book)]),
+      ),
+    );
+  }
+
+  void _handleBuyNow(CatalogEbook book, {required bool isAuthenticated}) {
+    if (!isAuthenticated) {
+      showGuestAccessBlockedSheet(
+        context: context,
+        featureName: 'Pembelian E-Book',
+        description:
+            'Masuk dengan akun pelanggan BUKUKITA terlebih dahulu untuk membeli "${book.title}".',
+        onAuthenticated: () => _openQuickCheckout(book),
+      );
+      return;
+    }
+    _openQuickCheckout(book);
+  }
+
+  void _handleAddToCart(CatalogEbook book, {required bool isAuthenticated}) {
+    if (!isAuthenticated) {
+      showGuestAccessBlockedSheet(
+        context: context,
+        featureName: 'Keranjang Belanja',
+        description:
+            'Masuk dengan akun pelanggan BUKUKITA terlebih dahulu untuk menambahkan "${book.title}" ke keranjang belanja.',
+        onAuthenticated: () => _performAddToCart(book),
+      );
+      return;
+    }
+    _performAddToCart(book);
+  }
+
   void _navigateToDetail(String ebookId) {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => EbookDetailScreen(ebookId: ebookId)),
@@ -154,6 +217,13 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(catalogProvider);
     final notifier = ref.read(catalogProvider.notifier);
+    final authState = ref.watch(authNotifierProvider);
+    final isAuthenticated = authState.isAuthenticated && authState.user != null;
+    final cartState = ref.watch(cartProvider);
+    final cartCount = isAuthenticated ? cartState.totalItemsCount : 0;
+    final cartBookIds = isAuthenticated
+        ? cartState.items.map((i) => i.id).toSet()
+        : const <String>{};
     const palette = NbPalette(isDark: false);
 
     if (_searchController.text != state.filter.searchQuery) {
@@ -253,9 +323,17 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
               )
             else ...<Widget>[
               if (state.viewMode == CatalogViewMode.grid)
-                _buildTwoColumnGrid(state.ebooks)
+                _buildTwoColumnGrid(
+                  state.ebooks,
+                  isAuthenticated: isAuthenticated,
+                  cartBookIds: cartBookIds,
+                )
               else
-                _buildListColumn(state.ebooks),
+                _buildListColumn(
+                  state.ebooks,
+                  isAuthenticated: isAuthenticated,
+                  cartBookIds: cartBookIds,
+                ),
 
               // Footer Infinite Scroll
               CatalogStateViews.buildInfiniteScrollFooter(
@@ -283,18 +361,52 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
             // 1. Header BUKUKITA (sama seperti Beranda)
             HomeHeader(
               palette: palette,
-              cartCount: ref.watch(cartProvider).totalItemsCount,
+              cartCount: cartCount,
+              isAuthenticated: isAuthenticated,
               onCartTap: () {
+                if (!isAuthenticated) {
+                  showGuestAccessBlockedSheet(
+                    context: context,
+                    featureName: 'Keranjang Belanja',
+                    description:
+                        'Masuk dengan akun pelanggan BUKUKITA untuk membuka keranjang belanja dan melakukan pembelian e-book.',
+                    onAuthenticated: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const CartScreen()),
+                      );
+                    },
+                  );
+                  return;
+                }
                 Navigator.of(
                   context,
                 ).push(MaterialPageRoute(builder: (_) => const CartScreen()));
               },
               onProfileTap: () {
+                if (!isAuthenticated) {
+                  showGuestAccessBlockedSheet(
+                    context: context,
+                    featureName: 'Akun Pelanggan',
+                    description:
+                        'Masuk dengan akun pelanggan BUKUKITA untuk melihat profil dan riwayat transaksi Anda.',
+                    onAuthenticated: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const ProfileTransactionsScreen(),
+                        ),
+                      );
+                    },
+                  );
+                  return;
+                }
                 Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (_) => const ProfileTransactionsScreen(),
                   ),
                 );
+              },
+              onLoginTap: () {
+                openGuestLoginFlow(context);
               },
             ),
 
@@ -306,6 +418,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
       bottomNavigationBar: HomeBottomNavigation(
         currentIndex: 1, // 1 = Katalog aktif
         palette: palette,
+        isAuthenticated: isAuthenticated,
         onTap: (index) {
           if (index == 0) {
             // Beranda
@@ -326,12 +439,42 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
               );
             }
           } else if (index == 2) {
+            if (!isAuthenticated) {
+              showGuestAccessBlockedSheet(
+                context: context,
+                featureName: 'Pustaka E-Book',
+                description:
+                    'Pengunjung hanya dapat menjelajahi Beranda dan Katalog. Masuk akun untuk membuka koleksi e-book PDF di Pustaka Anda.',
+                onAuthenticated: () {
+                  Navigator.of(context).pushReplacement(
+                    MaterialPageRoute(builder: (_) => const LibraryScreen()),
+                  );
+                },
+              );
+              return;
+            }
             // Pustaka
             Navigator.of(context).pushReplacement(
               MaterialPageRoute(builder: (_) => const LibraryScreen()),
             );
           } else if (index == 3) {
-            // Profil & Transaksi
+            if (!isAuthenticated) {
+              showGuestAccessBlockedSheet(
+                context: context,
+                featureName: 'Akun Pelanggan',
+                description:
+                    'Pengunjung hanya dapat menjelajahi Beranda dan Katalog. Masuk akun untuk melihat profil dan riwayat transaksi Anda.',
+                onAuthenticated: () {
+                  Navigator.of(context).pushReplacement(
+                    MaterialPageRoute(
+                      builder: (_) => const ProfileTransactionsScreen(),
+                    ),
+                  );
+                },
+              );
+              return;
+            }
+            // Akun & Transaksi
             Navigator.of(context).pushReplacement(
               MaterialPageRoute(
                 builder: (_) => const ProfileTransactionsScreen(),
@@ -343,7 +486,11 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     );
   }
 
-  Widget _buildTwoColumnGrid(List<CatalogEbook> books) {
+  Widget _buildTwoColumnGrid(
+    List<CatalogEbook> books, {
+    required bool isAuthenticated,
+    required Set<String> cartBookIds,
+  }) {
     final rows = <Widget>[];
     for (var i = 0; i < books.length; i += 2) {
       if (i > 0) {
@@ -360,8 +507,12 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
               child: EbookCard(
                 book: first,
                 mode: CatalogViewMode.grid,
+                isInCart: cartBookIds.contains(first.id),
                 onTap: () => _navigateToDetail(first.id),
-                onAddToCartTap: () => _handleAddToCart(first),
+                onAddToCartTap: () =>
+                    _handleAddToCart(first, isAuthenticated: isAuthenticated),
+                onBuyTap: () =>
+                    _handleBuyNow(first, isAuthenticated: isAuthenticated),
               ),
             ),
             const SizedBox(width: 12),
@@ -370,8 +521,16 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                   ? EbookCard(
                       book: second,
                       mode: CatalogViewMode.grid,
+                      isInCart: cartBookIds.contains(second.id),
                       onTap: () => _navigateToDetail(second.id),
-                      onAddToCartTap: () => _handleAddToCart(second),
+                      onAddToCartTap: () => _handleAddToCart(
+                        second,
+                        isAuthenticated: isAuthenticated,
+                      ),
+                      onBuyTap: () => _handleBuyNow(
+                        second,
+                        isAuthenticated: isAuthenticated,
+                      ),
                     )
                   : const SizedBox.shrink(),
             ),
@@ -383,15 +542,23 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     return Column(children: rows);
   }
 
-  Widget _buildListColumn(List<CatalogEbook> books) {
+  Widget _buildListColumn(
+    List<CatalogEbook> books, {
+    required bool isAuthenticated,
+    required Set<String> cartBookIds,
+  }) {
     return Column(
       children: [
         for (final book in books) ...[
           EbookCard(
             book: book,
             mode: CatalogViewMode.list,
+            isInCart: cartBookIds.contains(book.id),
             onTap: () => _navigateToDetail(book.id),
-            onAddToCartTap: () => _handleAddToCart(book),
+            onAddToCartTap: () =>
+                _handleAddToCart(book, isAuthenticated: isAuthenticated),
+            onBuyTap: () =>
+                _handleBuyNow(book, isAuthenticated: isAuthenticated),
           ),
           const SizedBox(height: 12),
         ],

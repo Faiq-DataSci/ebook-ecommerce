@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../auth/presentation/widgets/guest_auth_guard.dart';
 import '../../../catalog/presentation/pages/catalog_screen.dart';
 import '../../../catalog/presentation/pages/ebook_detail_screen.dart';
 import '../../../checkout/presentation/pages/checkout_screen.dart';
@@ -217,6 +219,48 @@ class CartScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final authState = ref.watch(authNotifierProvider);
+    final isAuthenticated = authState.isAuthenticated && authState.user != null;
+
+    if (!isAuthenticated) {
+      return Scaffold(
+        backgroundColor: AppColors.nbPaper,
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: <Widget>[
+              CartHeader(
+                onBackTap: () {
+                  if (Navigator.of(context).canPop()) {
+                    Navigator.of(context).pop();
+                  }
+                },
+                onClearCartTap: () {},
+              ),
+              Expanded(
+                child: ProtectedAreaGate(
+                  areaTitle: 'Keranjang Belanja',
+                  description:
+                      'Masuk dengan akun pelanggan BUKUKITA (termasuk akun dari web pengunjung) untuk mengelola keranjang dan melanjutkan checkout e-book.',
+                  onExploreCatalog: () {
+                    if (Navigator.of(context).canPop()) {
+                      Navigator.of(context).pop();
+                    } else {
+                      Navigator.of(context).pushReplacement(
+                        MaterialPageRoute(
+                          builder: (_) => const CatalogScreen(),
+                        ),
+                      );
+                    }
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     final state = ref.watch(cartProvider);
     final notifier = ref.read(cartProvider.notifier);
 

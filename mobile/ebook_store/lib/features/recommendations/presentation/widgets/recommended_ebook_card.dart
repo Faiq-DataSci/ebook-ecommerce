@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/constants/app_assets.dart';
+import '../../../../core/widgets/storefront_book_cover.dart';
+import '../../../../core/widgets/storefront_category_badge.dart';
 import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../auth/presentation/widgets/guest_auth_guard.dart';
 import '../../../cart/domain/entities/cart_item.dart';
 import '../../../cart/presentation/providers/cart_provider.dart';
 import '../../../catalog/presentation/pages/ebook_detail_screen.dart';
@@ -15,9 +18,41 @@ class RecommendedEbookCard extends ConsumerWidget {
 
   const RecommendedEbookCard({super.key, required this.item});
 
+  void _addRecommendedToCart(BuildContext context, WidgetRef ref) {
+    final cartItem = CartItem(
+      id: item.ebookId,
+      title: item.title,
+      author: item.author,
+      pageCount: 0,
+      category: item.categoryName,
+      coverUrl: item.coverUrl,
+      price: item.price,
+      ratingAvg: item.ratingAvg,
+      isSelected: true,
+    );
+    ref.read(cartProvider.notifier).addItem(cartItem);
+
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    messenger?.hideCurrentSnackBar();
+    messenger?.showSnackBar(
+      SnackBar(
+        backgroundColor: AppColors.nbGreen,
+        content: Text(
+          '${item.title} ditambahkan ke keranjang!',
+          style: const TextStyle(
+            color: AppColors.nbBlack,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isTopOne = item.rank == 1;
+    final authState = ref.watch(authNotifierProvider);
+    final isAuthenticated = authState.isAuthenticated && authState.user != null;
 
     return Container(
       key: Key('recommended_book_card_${item.rank}'),
@@ -66,24 +101,10 @@ class RecommendedEbookCard extends ConsumerWidget {
                 ),
                 const SizedBox(width: 8),
                 Flexible(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.nbBlue,
-                      border: Border.all(
-                        color: AppColors.nbBlack,
-                        width: AppTheme.borderThin,
-                      ),
-                    ),
-                    child: Text(
-                      item.categoryName.toUpperCase(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTheme.labelSm(AppColors.nbBlack, fontSize: 10),
-                    ),
+                  child: StorefrontCategoryBadge(
+                    categoryId: item.categoryId,
+                    categoryName: item.categoryName,
+                    compact: true,
                   ),
                 ),
               ],
@@ -96,16 +117,17 @@ class RecommendedEbookCard extends ConsumerWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Container(
+                SizedBox(
                   width: 72,
                   height: 104,
-                  decoration: AppTheme.brutalBox(
-                    color: AppColors.surfaceContainer,
-                    borderColor: AppColors.nbBlack,
-                    borderWidth: AppTheme.borderDefault,
+                  child: StorefrontBookCover(
+                    bookId: item.ebookId,
+                    title: item.title,
+                    author: item.author,
+                    coverUrl: item.coverUrl,
+                    compact: true,
                     shadowOffset: 2,
                   ),
-                  child: _buildCover(),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -180,7 +202,7 @@ class RecommendedEbookCard extends ConsumerWidget {
                       );
                     },
                     child: Container(
-                      height: 38,
+                      height: 44,
                       alignment: Alignment.center,
                       decoration: AppTheme.brutalBox(
                         color: AppColors.nbWhite,
@@ -202,34 +224,21 @@ class RecommendedEbookCard extends ConsumerWidget {
                 InkWell(
                   key: Key('recommended_add_cart_btn_${item.rank}'),
                   onTap: () {
-                    final cartItem = CartItem(
-                      id: item.ebookId,
-                      title: item.title,
-                      author: item.author,
-                      pageCount: 0,
-                      category: item.categoryName,
-                      coverUrl: item.coverUrl,
-                      price: item.price,
-                      ratingAvg: item.ratingAvg,
-                      isSelected: true,
-                    );
-                    ref.read(cartProvider.notifier).addItem(cartItem);
-
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        backgroundColor: AppColors.nbGreen,
-                        content: Text(
-                          '${item.title} ditambahkan ke keranjang!',
-                          style: const TextStyle(
-                            color: AppColors.nbBlack,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    );
+                    if (!isAuthenticated) {
+                      showGuestAccessBlockedSheet(
+                        context: context,
+                        featureName: 'Keranjang Belanja',
+                        description:
+                            'Masuk dengan akun pelanggan BUKUKITA terlebih dahulu untuk menambahkan "${item.title}" ke keranjang belanja.',
+                        onAuthenticated: () =>
+                            _addRecommendedToCart(context, ref),
+                      );
+                      return;
+                    }
+                    _addRecommendedToCart(context, ref);
                   },
                   child: Container(
-                    height: 38,
+                    height: 44,
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     alignment: Alignment.center,
                     decoration: AppTheme.brutalBox(
@@ -263,18 +272,5 @@ class RecommendedEbookCard extends ConsumerWidget {
         ],
       ),
     );
-  }
-
-  Widget _buildCover() {
-    final url = item.coverUrl ?? '';
-    if (url.startsWith('http://') || url.startsWith('https://')) {
-      return Image.network(
-        url,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) =>
-            StitchBookCover(assetKey: url, title: item.title),
-      );
-    }
-    return StitchBookCover(assetKey: url, title: item.title);
   }
 }

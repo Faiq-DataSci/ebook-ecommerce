@@ -3,6 +3,7 @@ class Ebook {
   final String id;
   final String title;
   final String author;
+  final String? categoryId;
   final String category;
   final String badgeLabel;
   final String coverAsset;
@@ -10,11 +11,14 @@ class Ebook {
   final double rating;
   final int salesCount;
   final int? pageCount;
+  final int? publishedYear;
+  final String? description;
 
   const Ebook({
     required this.id,
     required this.title,
     required this.author,
+    this.categoryId,
     required this.category,
     required this.badgeLabel,
     required this.coverAsset,
@@ -22,6 +26,8 @@ class Ebook {
     required this.rating,
     this.salesCount = 0,
     this.pageCount,
+    this.publishedYear,
+    this.description,
   });
 
   String get coverAssetKey => coverAsset;

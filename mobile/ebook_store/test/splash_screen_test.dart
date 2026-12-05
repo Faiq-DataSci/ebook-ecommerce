@@ -85,7 +85,7 @@ void main() {
       );
 
       testWidgets(
-        'Redirects to LoginScreen when no account/session is logged in',
+        'Navigates to HomeScreen in Guest Mode (without forcing LoginScreen) when no session exists',
         (WidgetTester tester) async {
           tester.view.physicalSize = const Size(390, 884);
           tester.view.devicePixelRatio = 1.0;
@@ -113,13 +113,21 @@ void main() {
           await tester.pump(const Duration(milliseconds: 350));
           await tester.pumpAndSettle();
 
-          expect(find.byType(LoginScreen), findsOneWidget);
-          expect(find.byType(HomeScreen), findsNothing);
+          expect(find.byType(HomeScreen), findsOneWidget);
+          expect(find.byType(LoginScreen), findsNothing);
+          expect(find.text('Halo, Pengunjung'), findsOneWidget);
+          expect(find.byKey(const Key('header_login_button')), findsOneWidget);
+          expect(find.byKey(const Key('cart_locked_badge')), findsOneWidget);
+          expect(
+            find.byKey(const Key('bottom_nav_lock_pustaka')),
+            findsOneWidget,
+          );
+          expect(find.byKey(const Key('bottom_nav_lock_akun')), findsOneWidget);
         },
       );
 
       testWidgets(
-        'Navigates to HomeScreen when valid authenticated session exists',
+        'Navigates to HomeScreen with authenticated customer state when valid session exists',
         (WidgetTester tester) async {
           tester.view.physicalSize = const Size(390, 884);
           tester.view.devicePixelRatio = 1.0;
@@ -160,6 +168,12 @@ void main() {
 
           expect(find.byType(HomeScreen), findsOneWidget);
           expect(find.text('BUKUKITA'), findsOneWidget);
+          expect(find.text('Halo, Ahmad Fauzi'), findsOneWidget);
+          expect(
+            find.byKey(const Key('profile_avatar_button')),
+            findsOneWidget,
+          );
+          expect(find.byKey(const Key('header_login_button')), findsNothing);
         },
       );
     },

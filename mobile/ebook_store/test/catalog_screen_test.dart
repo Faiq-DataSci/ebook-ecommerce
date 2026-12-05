@@ -17,6 +17,7 @@ import 'package:ebook_store/features/catalog/presentation/widgets/catalog_search
 import 'package:ebook_store/features/catalog/presentation/widgets/catalog_toolbar.dart';
 import 'package:ebook_store/features/catalog/presentation/widgets/category_pills_bar.dart';
 import 'package:ebook_store/features/catalog/presentation/widgets/ebook_card.dart';
+import 'helpers/test_fakes.dart';
 
 class FakeCatalogRepository implements CatalogRepository {
   List<CatalogCategory> mockCategories;
@@ -83,9 +84,16 @@ class FakeCatalogRepository implements CatalogRepository {
 Widget _buildTestableCatalogScreen({
   required CatalogRepository repository,
   Size screenSize = const Size(390, 884),
+  bool authenticated = false,
 }) {
   return ProviderScope(
-    overrides: [catalogRepositoryProvider.overrideWithValue(repository)],
+    overrides: [
+      ...buildTestProviderOverrides(
+        catalogRepo: repository,
+        authenticatedUser: authenticated ? testAuthenticatedCustomer : null,
+      ),
+      catalogRepositoryProvider.overrideWithValue(repository),
+    ],
     child: MaterialApp(
       home: MediaQuery(
         data: MediaQueryData(
@@ -153,7 +161,9 @@ void main() {
         );
 
         await tester.binding.setSurfaceSize(const Size(390, 884));
-        await tester.pumpWidget(_buildTestableCatalogScreen(repository: repo));
+        await tester.pumpWidget(
+          _buildTestableCatalogScreen(repository: repo, authenticated: true),
+        );
         await tester.pumpAndSettle();
 
         // Header BUKUKITA
@@ -182,11 +192,12 @@ void main() {
         expect(find.textContaining('HASIL:'), findsOneWidget);
         expect(find.text('DATA SIMULASI'), findsNothing);
 
-        // E-Book Cards
+        // E-Book Cards (selaras pengunjung-web: judul, penulis "Oleh ...", harga, + Troli & BELI)
         expect(find.byType(EbookCard), findsNWidgets(3));
         expect(find.text('Arsitektur Cloud & DevOps'), findsOneWidget);
         expect(find.text('Rp 65.000'), findsOneWidget);
-        expect(find.text('Hendra Wijaya'), findsOneWidget);
+        expect(find.text('Oleh Hendra Wijaya'), findsOneWidget);
+        expect(find.byKey(const Key('ebook_card_buy_eb-1')), findsOneWidget);
       },
     );
 
@@ -435,7 +446,9 @@ void main() {
         );
 
         await tester.binding.setSurfaceSize(const Size(390, 884));
-        await tester.pumpWidget(_buildTestableCatalogScreen(repository: repo));
+        await tester.pumpWidget(
+          _buildTestableCatalogScreen(repository: repo, authenticated: true),
+        );
         await tester.pumpAndSettle();
 
         // Tombol + Keranjang pada kartu pertama
@@ -478,7 +491,9 @@ void main() {
         );
 
         await tester.binding.setSurfaceSize(const Size(390, 884));
-        await tester.pumpWidget(_buildTestableCatalogScreen(repository: repo));
+        await tester.pumpWidget(
+          _buildTestableCatalogScreen(repository: repo, authenticated: true),
+        );
         await tester.pumpAndSettle();
 
         expect(find.byType(RefreshIndicator), findsOneWidget);

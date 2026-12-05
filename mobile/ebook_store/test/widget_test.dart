@@ -64,7 +64,11 @@ void main() {
         expect(find.text('Beranda'), findsOneWidget);
         expect(find.text('Katalog'), findsOneWidget);
         expect(find.text('Pustaka'), findsOneWidget);
-        expect(find.text('Profil'), findsOneWidget);
+        expect(find.text('Akun'), findsOneWidget);
+        expect(find.byKey(const Key('header_login_button')), findsOneWidget);
+        expect(find.byKey(const Key('cart_locked_badge')), findsOneWidget);
+        expect(find.byKey(const Key('bottom_nav_lock_pustaka')), findsOneWidget);
+        expect(find.byKey(const Key('bottom_nav_lock_akun')), findsOneWidget);
       },
     );
 

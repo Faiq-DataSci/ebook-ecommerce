@@ -77,23 +77,26 @@ class LogoutConfirmDialog extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             Row(
-              mainAxisAlignment: MainAxisAlignment.end,
               children: <Widget>[
-                PtButton(
-                  key: const Key('dialog_cancel_logout_button'),
-                  label: 'Batal',
-                  color: AppColors.nbWhite,
-                  expand: false,
-                  onTap: () => Navigator.of(context).pop(false),
+                Expanded(
+                  child: PtButton(
+                    key: const Key('dialog_cancel_logout_button'),
+                    label: 'Batal',
+                    color: AppColors.nbWhite,
+                    expand: true,
+                    onTap: () => Navigator.of(context).pop(false),
+                  ),
                 ),
                 const SizedBox(width: 8),
-                PtButton(
-                  key: const Key('dialog_confirm_logout_button'),
-                  label: 'Ya, Keluar',
-                  color: AppColors.nbPink,
-                  icon: Icons.logout,
-                  expand: false,
-                  onTap: () => Navigator.of(context).pop(true),
+                Expanded(
+                  child: PtButton(
+                    key: const Key('dialog_confirm_logout_button'),
+                    label: 'Ya, Keluar',
+                    color: AppColors.nbPink,
+                    icon: Icons.logout,
+                    expand: true,
+                    onTap: () => Navigator.of(context).pop(true),
+                  ),
                 ),
               ],
             ),

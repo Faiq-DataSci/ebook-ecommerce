@@ -3,10 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ebook_store/features/auth/domain/entities/user_entity.dart';
 import 'package:ebook_store/features/auth/domain/repositories/auth_repository.dart';
-import 'package:ebook_store/features/auth/presentation/providers/auth_provider.dart';
 import 'package:ebook_store/features/checkout/domain/entities/order_entity.dart';
 import 'package:ebook_store/features/checkout/domain/repositories/checkout_repository.dart';
-import 'package:ebook_store/features/checkout/presentation/providers/checkout_provider.dart';
 import 'package:ebook_store/features/home/presentation/pages/home_screen.dart';
 import 'package:ebook_store/features/profile_transactions/domain/entities/profile_failure.dart';
 import 'package:ebook_store/features/profile_transactions/domain/entities/user_profile_entity.dart';
@@ -14,7 +12,6 @@ import 'package:ebook_store/features/profile_transactions/domain/repositories/pr
 import 'package:ebook_store/features/profile_transactions/presentation/pages/edit_profile_screen.dart';
 import 'package:ebook_store/features/profile_transactions/presentation/pages/order_detail_screen.dart';
 import 'package:ebook_store/features/profile_transactions/presentation/pages/profile_transactions_screen.dart';
-import 'package:ebook_store/features/profile_transactions/presentation/providers/profile_transactions_providers.dart';
 import 'package:ebook_store/features/profile_transactions/presentation/widgets/about_app_section.dart';
 import 'package:ebook_store/features/profile_transactions/presentation/widgets/logout_confirm_dialog.dart';
 import 'package:ebook_store/features/profile_transactions/presentation/widgets/orders_empty_state.dart';
@@ -151,10 +148,12 @@ Widget _buildTestableWidget({
 
   return ProviderScope(
     overrides: [
-      ...buildTestProviderOverrides(),
-      profileRepositoryProvider.overrideWithValue(fakeProfile),
-      checkoutRepositoryProvider.overrideWithValue(fakeCheckout),
-      authRepositoryProvider.overrideWithValue(fakeAuth),
+      ...buildTestProviderOverrides(
+        profileRepo: fakeProfile,
+        checkoutRepo: fakeCheckout,
+        authRepo: fakeAuth,
+        authenticatedUser: testAuthenticatedCustomer,
+      ),
     ],
     child: MaterialApp(home: Scaffold(body: child)),
   );
@@ -394,6 +393,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(authRepo.logoutCalled, isTrue);
+        expect(find.byKey(const Key('protected_area_gate')), findsOneWidget);
       },
     );
 
@@ -438,23 +438,16 @@ void main() {
     });
 
     testWidgets(
-      '10. Tab Profil pada HomeScreen menampilkan ProfileTransactionsScreen',
+      '10. Tab Akun pada HomeScreen menampilkan ProfileTransactionsScreen untuk pelanggan terautentikasi',
       (tester) async {
         await tester.pumpWidget(
           _buildTestableWidget(child: const HomeScreen()),
         );
         await tester.pumpAndSettle();
 
-        // Pilih tab index 3 (Profil)
-        final bottomNav = find.byType(BottomNavigationBar);
-        if (bottomNav.evaluate().isNotEmpty) {
-          await tester.tap(find.text('Profil'));
-          await tester.pumpAndSettle();
-        } else {
-          // HomeBottomNavigation menggunakan InkWell custom
-          await tester.tap(find.text('Profil'));
-          await tester.pumpAndSettle();
-        }
+        // Pilih tab index 3 (Akun)
+        await tester.tap(find.byKey(const Key('bottom_nav_akun')));
+        await tester.pumpAndSettle();
 
         expect(find.byType(ProfileTransactionsScreen), findsOneWidget);
       },

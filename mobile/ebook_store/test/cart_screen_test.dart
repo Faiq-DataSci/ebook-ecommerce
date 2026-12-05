@@ -26,6 +26,7 @@ Future<void> _pumpCartScreen(
   await tester.pumpWidget(
     ProviderScope(
       overrides: buildTestProviderOverrides(
+        authenticatedUser: testAuthenticatedCustomer,
         cartLocalDs: TestCartLocalDataSource(
           initialItems: initialItems ?? testCartItems,
         ),
@@ -169,7 +170,9 @@ void main() {
 
         await tester.pumpWidget(
           ProviderScope(
-            overrides: buildTestProviderOverrides(),
+            overrides: buildTestProviderOverrides(
+              authenticatedUser: testAuthenticatedCustomer,
+            ),
             child: const MaterialApp(home: HomeScreen()),
           ),
         );

@@ -93,6 +93,7 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: buildTestProviderOverrides(
+              authenticatedUser: testAuthenticatedCustomer,
               cartLocalDs: TestCartLocalDataSource(initialItems: const []),
             ),
             child: const MaterialApp(home: HomeScreen()),
