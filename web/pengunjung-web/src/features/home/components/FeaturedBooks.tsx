@@ -3,6 +3,7 @@ import { motion, useReducedMotion, type Variants } from 'motion/react';
 import type { Book } from '../../../types/book.types';
 import { ROUTES } from '../../../constants/routes';
 import { BookCard } from '../../../components/shared/BookCard';
+import { EmptyState } from '../../../components/shared/EmptyState';
 import { SimulationBadge } from '../../../components/ui/Badge';
 
 interface FeaturedBooksProps {
@@ -64,12 +65,13 @@ export function FeaturedBooks({ books }: FeaturedBooksProps) {
             )}
             <h2 className="nb-h1">Pilihan E-Book Unggulan</h2>
             <p className="nb-body" style={{ color: 'var(--nb-text-muted)', marginTop: '4px' }}>
-              Koleksi buku kurasi pilihan dengan materi praktis dan standar industri.
+              Top 6 rekomendasi e-book pilihan berdasarkan penilaian pembaca, popularitas, dan
+              harga terbaik.
             </p>
           </div>
 
           <Link
-            to={ROUTES.CATALOG}
+            to={ROUTES.RECOMMENDATIONS}
             className="nb-pressable nb-section-header-btn"
             style={{
               display: 'inline-flex',
@@ -86,23 +88,31 @@ export function FeaturedBooks({ books }: FeaturedBooksProps) {
               color: 'var(--nb-black)',
             }}
           >
-            Lihat Seluruh Katalog
+            Lihat Semua Rekomendasi
           </Link>
         </motion.div>
 
-        <motion.div
-          className="nb-grid-cards nb-grid-cards-4"
-          initial={reduceMotion ? false : 'hidden'}
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.12 }}
-          variants={containerVariants}
-        >
-          {books.map((book) => (
-            <motion.div key={book.id} variants={itemVariants}>
-              <BookCard book={book} />
-            </motion.div>
-          ))}
-        </motion.div>
+        {books.length === 0 ? (
+          <EmptyState
+            tone="paper"
+            title="Belum Ada E-Book Rekomendasi"
+            description="Daftar rekomendasi e-book pilihan belum tersedia saat ini."
+          />
+        ) : (
+          <motion.div
+            className="nb-grid-cards"
+            initial={reduceMotion ? false : 'hidden'}
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.05 }}
+            variants={containerVariants}
+          >
+            {books.map((book, index) => (
+              <motion.div key={book.id} variants={itemVariants}>
+                <BookCard book={book} rank={index + 1} />
+              </motion.div>
+            ))}
+          </motion.div>
+        )}
       </div>
     </section>
   );

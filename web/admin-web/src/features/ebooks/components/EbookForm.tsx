@@ -3,6 +3,7 @@ import {
   SimulationBadge,
   ToggleSwitch,
 } from '../../../shared/components/ui'
+import type { AuthorListItem } from '../../authors-publishers/types/authorPublisher'
 import type { CategoryListItem } from '../../categories/types/category'
 import { MOCK_CATEGORIES } from '../../categories/data/categoryData'
 import type { EbookFormData, EbookListItem } from '../types/catalog'
@@ -13,13 +14,16 @@ import { PrivateAssetUploader } from './PrivateAssetUploader'
 interface EbookFormProps {
   editingEbook: EbookListItem | null
   formData: EbookFormData
+  coverPreviewUrl?: string | null
   formErrors: Record<string, string>
   categories: CategoryListItem[]
+  authors: AuthorListItem[]
   isSubmitting: boolean
   isFormDirty: boolean
   isSimulationData: boolean
   setFormData: React.Dispatch<React.SetStateAction<EbookFormData>>
   setIsFormDirty: (dirty: boolean) => void
+  onOpenQuickAddAuthor: () => void
   onApplySynopsisTemplate: () => void
   onCancel: () => void
   onSubmit: (e: React.FormEvent) => void
@@ -32,13 +36,16 @@ interface EbookFormProps {
 export function EbookForm({
   editingEbook,
   formData,
+  coverPreviewUrl,
   formErrors,
   categories,
+  authors,
   isSubmitting,
   isFormDirty,
   isSimulationData,
   setFormData,
   setIsFormDirty,
+  onOpenQuickAddAuthor,
   onApplySynopsisTemplate,
   onCancel,
   onSubmit,
@@ -47,6 +54,9 @@ export function EbookForm({
   onPdfSelect,
   onPdfRemove,
 }: EbookFormProps) {
+  const selectableAuthors = useMemo(() => {
+    return authors.filter((a) => a.isActive || a.id === formData.authorId)
+  }, [authors, formData.authorId])
   const previewCategoryObj = useMemo(() => {
     return (
       categories.find((c) => c.id === formData.categoryId) ||
@@ -150,23 +160,63 @@ export function EbookForm({
             {/* Penulis & Kategori Grid */}
             <div className="catalog-form-row-2col">
               <div className="catalog-form-row-1col">
-                <label htmlFor="form-author-input" className="nb-form-label">
-                  Nama Penulis / Kontributor <span style={{ color: 'var(--nb-pink)' }}>*</span>
-                </label>
-                <input
-                  id="form-author-input"
-                  type="text"
-                  maxLength={150}
-                  className="nb-form-input"
-                  value={formData.author}
+                <div className="catalog-field-label-row">
+                  <label htmlFor="form-author-select" className="nb-form-label">
+                    Penulis / Kontributor <span style={{ color: 'var(--nb-pink)' }}>*</span>
+                  </label>
+                  <button
+                    type="button"
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      padding: 0,
+                      cursor: 'pointer',
+                      color: 'var(--nb-black)',
+                      fontFamily: 'var(--font-heading)',
+                      fontSize: 12,
+                      fontWeight: 700,
+                      textDecoration: 'underline',
+                    }}
+                    onClick={onOpenQuickAddAuthor}
+                  >
+                    + Tambah Penulis Baru
+                  </button>
+                </div>
+                <select
+                  id="form-author-select"
+                  className="nb-form-select font-heading"
+                  style={{ fontWeight: 700 }}
+                  value={formData.authorId || (formData.author ? '__legacy__' : '')}
                   onChange={(e) => {
+                    const selectedId = e.target.value
+                    if (selectedId === '__legacy__') return
+                    const chosen = selectableAuthors.find((a) => a.id === selectedId)
                     setIsFormDirty(true)
-                    setFormData((prev) => ({ ...prev, author: e.target.value }))
+                    setFormData((prev) => ({
+                      ...prev,
+                      authorId: selectedId,
+                      author: chosen ? chosen.name : '',
+                    }))
                   }}
-                  placeholder="Contoh: Dr. Hendra Pratama, M.Kom."
-                />
+                >
+                  <option value="">-- Pilih Penulis dari Database --</option>
+                  {!formData.authorId && formData.author && (
+                    <option value="__legacy__">
+                      {formData.author} (Data lama, pilih penulis untuk menautkan)
+                    </option>
+                  )}
+                  {selectableAuthors.map((author) => (
+                    <option key={author.id} value={author.id}>
+                      {author.name}
+                      {author.affiliation ? ` (${author.affiliation})` : ''}
+                      {!author.isActive ? ' [Nonaktif]' : ''}
+                    </option>
+                  ))}
+                </select>
                 <span className="nb-form-hint">
-                  Nama lengkap penulis beserta gelar akademik/profesi bila ada.
+                  {selectableAuthors.length > 0
+                    ? 'Pilih penulis dari direktori database, atau klik "+ Tambah Penulis Baru".'
+                    : 'Belum ada penulis di database. Klik "+ Tambah Penulis Baru" untuk menambahkan.'}
                 </span>
                 {formErrors.author && (
                   <div className="nb-form-error-box" role="alert">
@@ -429,7 +479,7 @@ export function EbookForm({
                 isPrivate={false}
                 hint="Format JPG, PNG, atau WebP (maks. 5 MB • rasio 2:3)."
                 fileName={formData.coverFileName}
-                previewUrl={formData.coverUrl ?? editingEbook?.coverUrl}
+                previewUrl={coverPreviewUrl || formData.coverUrl || editingEbook?.coverUrl || null}
                 onFileSelect={onCoverSelect}
                 onFileRemove={onCoverRemove}
               />
@@ -454,6 +504,8 @@ export function EbookForm({
           formData={formData}
           categoryMeta={previewCategoryMeta}
           categoryName={previewCategoryName}
+          coverUrl={coverPreviewUrl || formData.coverUrl || editingEbook?.coverUrl || null}
+          isSimulationData={isSimulationData}
         />
       </div>
 

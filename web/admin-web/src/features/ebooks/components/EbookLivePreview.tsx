@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { SimulationBadge } from '../../../shared/components/ui'
 import type { EbookFormData } from '../types/catalog'
 import { formatRupiah } from '../utils/catalog.utils'
@@ -6,13 +7,26 @@ interface EbookLivePreviewProps {
   formData: EbookFormData
   categoryMeta: { icon: string; activeBg: string }
   categoryName: string
+  coverUrl?: string | null
+  isSimulationData?: boolean
 }
 
 export function EbookLivePreview({
   formData,
   categoryMeta,
   categoryName,
+  coverUrl,
+  isSimulationData = false,
 }: EbookLivePreviewProps) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const resolvedCoverUrl = coverUrl || formData.coverUrl || null
+  const showCoverImage = Boolean(resolvedCoverUrl && failedUrl !== resolvedCoverUrl)
+  const initials =
+    (formData.title.trim() || 'EB')
+      .replace(/^DATA SIMULASI\s*[—-]\s*/i, '')
+      .slice(0, 2)
+      .toUpperCase() || 'EB'
+
   return (
     <div className="catalog-form-preview-col">
       <div className="catalog-preview-box">
@@ -21,7 +35,7 @@ export function EbookLivePreview({
             <span className="catalog-preview-live-dot" />
             <span>Pratinjau Etalase Toko</span>
           </div>
-          <SimulationBadge />
+          {isSimulationData && <SimulationBadge />}
         </div>
 
         {/* Tangible Book Mockup Frame */}
@@ -31,6 +45,27 @@ export function EbookLivePreview({
             className="catalog-preview-cover-stage"
             style={{ backgroundColor: categoryMeta.activeBg }}
           >
+            {showCoverImage && resolvedCoverUrl ? (
+              <div className="catalog-preview-cover-frame">
+                <img
+                  src={resolvedCoverUrl}
+                  alt={`Pratinjau sampul ${formData.title.trim() || 'e-book'}`}
+                  className="catalog-preview-cover-img"
+                  onError={() => setFailedUrl(resolvedCoverUrl)}
+                />
+              </div>
+            ) : (
+              <div
+                className="catalog-preview-cover-frame catalog-preview-cover-placeholder"
+                title="Sampul belum diunggah"
+              >
+                <span className="catalog-card-cover-initials">{initials}</span>
+                <span className="catalog-card-cover-empty-label">
+                  Cover belum diunggah
+                </span>
+              </div>
+            )}
+
             <div className="catalog-preview-cover-chip">
               <span
                 className="catalog-card-category-chip"
@@ -78,7 +113,7 @@ export function EbookLivePreview({
                 {formatRupiah(formData.price || 0)}
               </span>
               <span className="catalog-preview-specs">
-                {formData.pageCount ? `${formData.pageCount} Hal` : '—'}
+                {formData.pageCount ? `${formData.pageCount} Hal` : '-'}
               </span>
             </div>
           </div>

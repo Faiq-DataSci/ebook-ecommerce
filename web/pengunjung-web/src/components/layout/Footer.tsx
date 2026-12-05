@@ -18,18 +18,26 @@ export function Footer() {
       <div className="nb-container nb-footer-grid">
         <div className="nb-footer-col nb-footer-brand-col">
           <div className="nb-footer-brand-row">
-            <span className="nb-footer-brand-badge">
+            <Link
+              to={ROUTES.HOME}
+              className="nb-footer-brand-badge"
+              aria-label={`${APP_CONFIG.BRAND_NAME}, kembali ke beranda`}
+            >
               {APP_CONFIG.BRAND_NAME}
-            </span>
+            </Link>
             {showSimulationUi && <SimulationBadge />}
           </div>
           <p className="nb-footer-desc">
-            Toko e-book digital resmi (Single-Store B2C) dengan akses baca PDF
-            terverifikasi.
+            Toko e-book digital resmi (Single-Store B2C) dengan verifikasi
+            pembayaran otomatis dan akses baca PDF di Pustaka Saya.
           </p>
+          <div className="nb-footer-meta-tags" aria-label="Karakteristik layanan">
+            <span className="nb-mono nb-footer-meta-tag">Single-Store B2C</span>
+            <span className="nb-mono nb-footer-meta-tag">Format PDF Resmi</span>
+          </div>
         </div>
 
-        <div className="nb-footer-col">
+        <nav className="nb-footer-col nb-footer-nav-col" aria-label="Navigasi footer">
           <h2 className="nb-footer-heading">Navigasi</h2>
           <ul className="nb-footer-links">
             <li>
@@ -38,8 +46,18 @@ export function Footer() {
               </Link>
             </li>
             <li>
+              <Link to={ROUTES.LIBRARY} className="nb-footer-link">
+                Pustaka Saya
+              </Link>
+            </li>
+            <li>
               <Link to={ROUTES.CATALOG} className="nb-footer-link">
-                Katalog
+                Katalog E-Book
+              </Link>
+            </li>
+            <li>
+              <Link to={ROUTES.ORDERS} className="nb-footer-link">
+                Riwayat Pesanan
               </Link>
             </li>
             <li>
@@ -48,48 +66,38 @@ export function Footer() {
               </Link>
             </li>
             <li>
-              <Link to={ROUTES.LIBRARY} className="nb-footer-link">
-                Pustaka
-              </Link>
-            </li>
-            <li>
-              <Link to={ROUTES.ORDERS} className="nb-footer-link">
-                Pesanan
-              </Link>
-            </li>
-            <li>
               <Link to={ROUTES.ACCOUNT} className="nb-footer-link">
                 Akun Saya
               </Link>
             </li>
           </ul>
-        </div>
+        </nav>
 
         <div className="nb-footer-col nb-footer-policy-col">
           <h2 className="nb-footer-heading">Informasi &amp; Kebijakan</h2>
           <p className="nb-footer-desc nb-footer-policy-desc">
             {showSimulationUi
               ? 'Rincian kontak resmi belum ditetapkan pada mode simulasi ini.'
-              : 'Pantau status pembayaran dan akses pustaka melalui akun pelanggan Anda.'}
+              : 'Pantau status pembayaran dan hak akses baca melalui akun pelanggan Anda.'}
           </p>
           <div className="nb-footer-policy-actions">
             <button
               type="button"
-              className="nb-footer-policy-btn nb-pressable"
+              className="nb-footer-policy-btn"
               onClick={() => setActiveModal('support')}
             >
               {showSimulationUi ? 'Info Dukungan' : 'Bantuan'}
             </button>
             <button
               type="button"
-              className="nb-footer-policy-btn nb-pressable"
+              className="nb-footer-policy-btn"
               onClick={() => setActiveModal('privacy')}
             >
               Privasi
             </button>
             <button
               type="button"
-              className="nb-footer-policy-btn nb-pressable"
+              className="nb-footer-policy-btn"
               onClick={() => setActiveModal('terms')}
             >
               Syarat &amp; Ketentuan
@@ -102,11 +110,18 @@ export function Footer() {
         <div className="nb-container nb-footer-bottom-inner">
           <p className="nb-footer-copy">
             &copy; {new Date().getFullYear()} {APP_CONFIG.BRAND_NAME}
-            <span className="nb-footer-copy-system"> ({APP_CONFIG.SYSTEM_NAME})</span>.
+            <span className="nb-footer-copy-system">
+              <span aria-hidden="true"> &middot; </span>
+              {APP_CONFIG.SYSTEM_NAME}
+            </span>
           </p>
-          {showSimulationUi && (
+          {showSimulationUi ? (
             <p className="nb-mono nb-footer-sim-note">
               Seluruh Katalog &amp; Transaksi Contoh Berstatus {APP_CONFIG.SIMULATION_LABEL}
+            </p>
+          ) : (
+            <p className="nb-mono nb-footer-status-note">
+              Akses Baca PDF Terverifikasi
             </p>
           )}
         </div>

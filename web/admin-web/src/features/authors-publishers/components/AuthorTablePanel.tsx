@@ -42,10 +42,9 @@ export function AuthorTablePanel({
   onRefresh,
 }: AuthorTablePanelProps) {
   return (
-    <div
+    <section
       id="panel-authors"
-      role="tabpanel"
-      aria-labelledby="tab-authors"
+      aria-label="Daftar direktori penulis"
       style={{ display: 'flex', flexDirection: 'column', gap: 16 }}
     >
       {/* Filter Bar Penulis */}
@@ -231,7 +230,7 @@ export function AuthorTablePanel({
                 <th scope="col" style={{ width: 110 }}>
                   Status
                 </th>
-                <th scope="col" style={{ width: 90 }}>
+                <th scope="col" style={{ width: 150 }}>
                   Aksi
                 </th>
               </tr>
@@ -268,7 +267,7 @@ export function AuthorTablePanel({
                     </td>
                     <td data-label="Afiliasi & Keahlian">{author.affiliation}</td>
                     <td data-label="Email Kontak" className="nb-td-mono">
-                      {author.email}
+                      {author.email || '-'}
                     </td>
                     <td
                       data-label="E-Book Ditulis"
@@ -322,6 +321,6 @@ export function AuthorTablePanel({
           />
         </div>
       )}
-    </div>
+    </section>
   )
 }

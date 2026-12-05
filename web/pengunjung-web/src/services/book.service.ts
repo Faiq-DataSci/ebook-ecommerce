@@ -1,5 +1,10 @@
 import { MOCK_BOOKS } from '../data/mock-books';
 import { MOCK_CATEGORIES } from '../data/mock-categories';
+import {
+  findSimulationRecommendationById,
+  recommendationService,
+} from '../features/recommendations/services/recommendation.service';
+import type { SawRecommendationItem } from '../features/recommendations/types/recommendation.types';
 import type { Book, Category } from '../types/book.types';
 import { fetchPublicApi } from './api/apiClient';
 import { API_ENDPOINTS } from './api/endpoints';
@@ -116,6 +121,97 @@ function mapBackendEbook(raw: RawPublicEbook, idx = 0): Book {
   };
 }
 
+function extractRecommendationMetric(
+  item: SawRecommendationItem,
+  fieldName: 'ratingAvg' | 'salesCount' | 'pageCount' | 'publishedYear',
+): number | undefined {
+  const stepMatch = item.calculationSteps.find((step) => {
+    if (step.field === fieldName) return true;
+    const nameLower = step.criterionName.toLowerCase();
+    if (fieldName === 'ratingAvg') return nameLower.includes('rating');
+    if (fieldName === 'salesCount') {
+      return nameLower.includes('terjual') || nameLower.includes('jual');
+    }
+    if (fieldName === 'pageCount') return nameLower.includes('halaman');
+    if (fieldName === 'publishedYear') return nameLower.includes('tahun');
+    return false;
+  });
+
+  const rawCandidate = stepMatch?.rawValue ?? item.rawValues[fieldName];
+  if (
+    typeof rawCandidate === 'number' &&
+    Number.isFinite(rawCandidate) &&
+    rawCandidate > 0
+  ) {
+    return rawCandidate;
+  }
+  return undefined;
+}
+
+function mapRecommendationToBook(
+  item: SawRecommendationItem,
+  isSimulation: boolean,
+  matchedBook?: Book,
+): Book {
+  const parsedPrice =
+    typeof item.price === 'number'
+      ? item.price
+      : parseFloat(String(item.price));
+  const sawScore = {
+    code: `#${item.rank}`,
+    value: item.sawScore,
+    label: item.displayScore,
+  };
+
+  if (!isSimulation && matchedBook && !matchedBook.isSimulation) {
+    return {
+      ...matchedBook,
+      title: item.title || matchedBook.title,
+      author: item.author || matchedBook.author,
+      price: Number.isFinite(parsedPrice) ? parsedPrice : matchedBook.price,
+      coverImage: item.coverUrl || matchedBook.coverImage,
+      categoryId: item.category?.id ?? matchedBook.categoryId,
+      categoryName: item.category?.name ?? matchedBook.categoryName,
+      sawScore,
+      isFeatured: true,
+    };
+  }
+
+  const ratingVal = extractRecommendationMetric(item, 'ratingAvg');
+  const salesVal = extractRecommendationMetric(item, 'salesCount');
+  const pageCountVal = extractRecommendationMetric(item, 'pageCount');
+  const publishedYearVal = extractRecommendationMetric(item, 'publishedYear');
+  const slugPrefix = (item.category?.slug || 'REC')
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .slice(0, 3)
+    .toUpperCase();
+
+  return {
+    id: item.ebookId,
+    title: item.title,
+    author: item.author,
+    categoryId: item.category?.id ?? '',
+    categoryName: item.category?.name ?? 'Umum',
+    description: '',
+    price: Number.isFinite(parsedPrice) ? parsedPrice : 0,
+    rating: ratingVal !== undefined ? Number(ratingVal.toFixed(1)) : undefined,
+    reviewCount: salesVal,
+    formats: ['PDF'],
+    sawScore,
+    coverImage: item.coverUrl || '',
+    coverAccent:
+      BOOK_ACCENTS[
+        hashIndex(item.ebookId || String(item.rank), BOOK_ACCENTS.length)
+      ],
+    coverCode: `${slugPrefix}-${String(item.rank).padStart(2, '0')}`,
+    pageCount: pageCountVal,
+    publishedYear: publishedYearVal,
+    isFeatured: true,
+    createdAt: '',
+    isSimulation,
+  };
+}
+
 export const bookService = {
   async getCategories(): Promise<Category[]> {
     try {
@@ -143,14 +239,37 @@ export const bookService = {
     return MOCK_BOOKS;
   },
 
-  async getFeaturedBooks(): Promise<Book[]> {
-    const books = await bookService.getAllBooks();
-    const featured = books.filter((book) => book.isFeatured);
-    return featured.length > 0 ? featured : books.slice(0, 4);
+  async getFeaturedBooks(
+    limit = 6,
+    allBooksSource?: Book[] | Promise<Book[]>,
+  ): Promise<Book[]> {
+    const [sawResponse, catalogBooks] = await Promise.all([
+      recommendationService.getSawRecommendations({ limit }),
+      allBooksSource
+        ? Promise.resolve(allBooksSource)
+        : bookService.getAllBooks(),
+    ]);
+
+    const booksById = new Map(catalogBooks.map((book) => [book.id, book]));
+
+    return sawResponse.items
+      .slice(0, limit)
+      .map((item) =>
+        mapRecommendationToBook(
+          item,
+          sawResponse.isSimulation,
+          booksById.get(item.ebookId),
+        ),
+      );
   },
 
-  async getLatestBooks(limit = 4): Promise<Book[]> {
-    const books = await bookService.getAllBooks();
+  async getLatestBooks(
+    limit = 4,
+    allBooksSource?: Book[] | Promise<Book[]>,
+  ): Promise<Book[]> {
+    const books = allBooksSource
+      ? await allBooksSource
+      : await bookService.getAllBooks();
     return [...books]
       .sort(
         (a, b) =>
@@ -171,7 +290,14 @@ export const bookService = {
     } catch {
       // Fallback ke DATA SIMULASI bila backend offline
     }
-    return MOCK_BOOKS.find((book) => book.id === id) ?? null;
+    const mockBook = MOCK_BOOKS.find((book) => book.id === id);
+    if (mockBook) {
+      return mockBook;
+    }
+    const simRecommendation = findSimulationRecommendationById(id);
+    return simRecommendation
+      ? mapRecommendationToBook(simRecommendation, true)
+      : null;
   },
 
   async getRelatedBooks(currentBook: Book, limit = 3): Promise<Book[]> {

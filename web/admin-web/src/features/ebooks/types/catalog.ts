@@ -4,8 +4,9 @@ export type EbookStatus = 'AKTIF' | 'ARSIP'
 
 export interface EbookListItem {
   id: string
-  title: string // DATA SIMULASI
-  author: string // DATA SIMULASI
+  title: string
+  authorId: string | null
+  author: string
   categoryId: string
   categoryName: string
   price: string // Format "Rp 75.000" untuk tampilan
@@ -23,6 +24,7 @@ export interface EbookListItem {
 
 export interface EbookFormData {
   categoryId: string
+  authorId: string
   title: string
   author: string
   description: string

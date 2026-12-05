@@ -5,6 +5,7 @@ import {
   TableSkeleton,
   Toast,
 } from '../../../shared/components/ui'
+import { AuthorFormModal } from '../../authors-publishers/components/AuthorFormModal'
 import { EbookCardGrid } from '../components/EbookCardGrid'
 import { EbookForm } from '../components/EbookForm'
 import { EbookTable } from '../components/EbookTable'
@@ -32,6 +33,13 @@ export function EbookCatalogPage({
     totalCount,
     totalPages,
     categories,
+    authors,
+    isQuickAuthorModalOpen,
+    setIsQuickAuthorModalOpen,
+    quickAuthorFormData,
+    setQuickAuthorFormData,
+    quickAuthorErrors,
+    isSavingQuickAuthor,
     errorMessage,
     filters,
     setFilters,
@@ -43,6 +51,7 @@ export function EbookCatalogPage({
     editingEbook,
     formData,
     setFormData,
+    coverPreviewUrl,
     formErrors,
     isSubmitting,
     isFormDirty,
@@ -51,6 +60,9 @@ export function EbookCatalogPage({
     setShowUnsavedConfirm,
     ebookToToggleStatus,
     setEbookToToggleStatus,
+    ebookToDelete,
+    setEbookToDelete,
+    isDeleting,
     toasts,
     dismissToast,
     loadEbooks,
@@ -58,6 +70,8 @@ export function EbookCatalogPage({
     handleApplySynopsisTemplate,
     handleOpenAdd,
     handleOpenEdit,
+    handleOpenQuickAuthorModal,
+    handleSaveQuickAuthor,
     handleCancelForm,
     handleDiscardForm,
     handleSaveEbook,
@@ -66,6 +80,7 @@ export function EbookCatalogPage({
     handlePdfSelect,
     handlePdfRemove,
     handleConfirmToggleStatus,
+    handleConfirmDeleteEbook,
     handleRefreshList,
   } = useEbookCatalog({
     initialView,
@@ -202,6 +217,7 @@ export function EbookCatalogPage({
               totalCount={totalCount}
               onEdit={handleOpenEdit}
               onToggleStatus={setEbookToToggleStatus}
+              onDelete={setEbookToDelete}
               onPageChange={(page) => setFilters((prev) => ({ ...prev, page }))}
             />
           ) : (
@@ -214,6 +230,7 @@ export function EbookCatalogPage({
               onSort={handleSort}
               onEdit={handleOpenEdit}
               onToggleStatus={setEbookToToggleStatus}
+              onDelete={setEbookToDelete}
               onPageChange={(page) => setFilters((prev) => ({ ...prev, page }))}
             />
           )}
@@ -224,13 +241,16 @@ export function EbookCatalogPage({
         <EbookForm
           editingEbook={editingEbook}
           formData={formData}
+          coverPreviewUrl={coverPreviewUrl}
           formErrors={formErrors}
           categories={categories}
+          authors={authors}
           isSubmitting={isSubmitting}
           isFormDirty={isFormDirty}
           isSimulationData={false}
           setFormData={setFormData}
           setIsFormDirty={setIsFormDirty}
+          onOpenQuickAddAuthor={handleOpenQuickAuthorModal}
           onApplySynopsisTemplate={handleApplySynopsisTemplate}
           onCancel={handleCancelForm}
           onSubmit={handleSaveEbook}
@@ -240,6 +260,19 @@ export function EbookCatalogPage({
           onPdfRemove={handlePdfRemove}
         />
       )}
+
+      <AuthorFormModal
+        isOpen={isQuickAuthorModalOpen}
+        editingAuthor={null}
+        formData={quickAuthorFormData}
+        errors={quickAuthorErrors}
+        isSubmitting={isSavingQuickAuthor}
+        setFormData={setQuickAuthorFormData}
+        onClose={() => {
+          if (!isSavingQuickAuthor) setIsQuickAuthorModalOpen(false)
+        }}
+        onSubmit={(e) => void handleSaveQuickAuthor(e)}
+      />
 
       <ConfirmDialog
         open={Boolean(ebookToToggleStatus)}
@@ -259,6 +292,28 @@ export function EbookCatalogPage({
           {ebookToToggleStatus?.isActive
             ? 'Mengarsipkan e-book akan menyembunyikannya dari katalog toko publik. Pengguna yang sudah membeli e-book ini tetap memiliki hak akses penuh membaca di perpustakaan digital.'
             : 'Mengaktifkan kembali e-book akan mempublikasikan ulang buku ini ke dalam etalase toko dan perhitungan SPK rekomendasi pelanggan.'}
+        </p>
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={Boolean(ebookToDelete)}
+        title={`Hapus permanen e-book "${ebookToDelete?.title ?? ''}"?`}
+        confirmLabel={isDeleting ? 'Menghapus...' : 'Hapus Permanen'}
+        confirmVariant="danger"
+        isConfirmDisabled={isDeleting}
+        onConfirm={() => void handleConfirmDeleteEbook()}
+        onCancel={() => {
+          if (!isDeleting) setEbookToDelete(null)
+        }}
+      >
+        <p style={{ margin: 0 }}>
+          Tindakan ini akan menghapus data e-book secara permanen dari database serta
+          menghapus berkas PDF dan sampul terkait di Supabase Storage. Data yang dihapus
+          tidak dapat dipulihkan.
+        </p>
+        <p style={{ margin: 0, color: 'var(--nb-text-muted)' }}>
+          Jika e-book sudah pernah dipesan atau dimiliki pelanggan, penghapusan permanen
+          akan ditolak otomatis agar riwayat transaksi dan pustaka pembeli tetap aman.
         </p>
       </ConfirmDialog>
 

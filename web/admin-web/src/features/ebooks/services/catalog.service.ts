@@ -28,6 +28,7 @@ export interface RawBackendCategory {
 export interface RawBackendEbook {
   id: string
   categoryId: string
+  authorId?: string | null
   title: string
   author: string
   description: string
@@ -46,6 +47,13 @@ export interface RawBackendEbook {
     name: string
     slug: string
   }
+  authorRef?: {
+    id: string
+    name: string
+    email: string | null
+    affiliation: string
+    isActive: boolean
+  } | null
 }
 
 /**
@@ -59,7 +67,8 @@ export function mapBackendEbookToListItem(raw: RawBackendEbook): EbookListItem {
   return {
     id: raw.id,
     title: raw.title,
-    author: raw.author,
+    authorId: raw.authorId ?? raw.authorRef?.id ?? null,
+    author: raw.authorRef?.name || raw.author,
     categoryId: raw.categoryId,
     categoryName: raw.category?.name || 'Umum',
     price: formatRupiah(priceNum),
@@ -241,6 +250,7 @@ export async function createAdminEbook(
 
   const payload = {
     categoryId: formData.categoryId,
+    ...(formData.authorId ? { authorId: formData.authorId } : {}),
     title: formData.title.trim(),
     author: formData.author.trim(),
     description: formData.description.trim(),
@@ -280,6 +290,7 @@ export async function updateAdminEbook(
 
   const payload: Record<string, unknown> = {}
   if (formData.categoryId !== undefined) payload.categoryId = formData.categoryId
+  if (formData.authorId !== undefined) payload.authorId = formData.authorId || null
   if (formData.title !== undefined) payload.title = formData.title.trim()
   if (formData.author !== undefined) payload.author = formData.author.trim()
   if (formData.description !== undefined)
@@ -305,19 +316,15 @@ export async function updateAdminEbook(
 }
 
 /**
- * Mengubah status aktif / arsip e-book:
- * - Arsipkan (isActive = false): DELETE /api/v1/admin/ebooks/:id (soft delete)
- * - Aktifkan kembali (isActive = true): PATCH /api/v1/admin/ebooks/:id/status
+ * Mengubah status aktif / arsip e-book melalui PATCH /api/v1/admin/ebooks/:id/status
  */
 export async function toggleAdminEbookStatus(
   id: string,
   isActive: boolean,
 ): Promise<{ ebook: EbookListItem; message: string }> {
-  const res = isActive
-    ? await apiClient.patch<RawBackendEbook>(`/admin/ebooks/${id}/status`, {
-        isActive: true,
-      })
-    : await apiClient.delete<RawBackendEbook>(`/admin/ebooks/${id}`)
+  const res = await apiClient.patch<RawBackendEbook>(`/admin/ebooks/${id}/status`, {
+    isActive,
+  })
 
   return {
     ebook: mapBackendEbookToListItem(res.data),
@@ -326,5 +333,31 @@ export async function toggleAdminEbookStatus(
       (isActive
         ? 'E-book berhasil diaktifkan kembali di etalase publik.'
         : 'E-book berhasil diarsipkan dari etalase publik.'),
+  }
+}
+
+export interface DeleteEbookStorageCleanup {
+  pdfDeleted: boolean
+  coverDeleted: boolean
+  warnings: string[]
+}
+
+/**
+ * Menghapus permanen e-book beserta berkas terkait di Supabase Storage
+ * melalui DELETE /api/v1/admin/ebooks/:id.
+ * Ditolak backend (409 CONFLICT) apabila e-book sudah memiliki pesanan atau hak akses pelanggan.
+ */
+export async function deleteAdminEbook(id: string): Promise<{
+  message: string
+  storageCleanup?: DeleteEbookStorageCleanup
+}> {
+  const res = await apiClient.delete<
+    RawBackendEbook & { storageCleanup?: DeleteEbookStorageCleanup }
+  >(`/admin/ebooks/${id}`)
+
+  return {
+    message:
+      res.message || 'E-book beserta berkas terkait di Supabase berhasil dihapus permanen.',
+    storageCleanup: res.data?.storageCleanup,
   }
 }

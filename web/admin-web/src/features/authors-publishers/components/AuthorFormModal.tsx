@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { ToggleSwitch } from '../../../shared/components/ui'
 import type { AuthorFormData, AuthorListItem } from '../types/authorPublisher'
 
@@ -6,6 +7,7 @@ interface AuthorFormModalProps {
   editingAuthor: AuthorListItem | null
   formData: AuthorFormData
   errors: Record<string, string>
+  isSubmitting?: boolean
   setFormData: React.Dispatch<React.SetStateAction<AuthorFormData>>
   onClose: () => void
   onSubmit: (e: React.FormEvent) => void
@@ -16,10 +18,22 @@ export function AuthorFormModal({
   editingAuthor,
   formData,
   errors,
+  isSubmitting = false,
   setFormData,
   onClose,
   onSubmit,
 }: AuthorFormModalProps) {
+  useEffect(() => {
+    if (!isOpen) return
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !isSubmitting) {
+        onClose()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [isOpen, isSubmitting, onClose])
+
   if (!isOpen) return null
 
   return (
@@ -27,7 +41,7 @@ export function AuthorFormModal({
       className="nb-dialog-scrim"
       role="presentation"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose()
+        if (e.target === e.currentTarget && !isSubmitting) onClose()
       }}
     >
       <div
@@ -77,7 +91,7 @@ export function AuthorFormModal({
 
             <div className="nb-form-field">
               <label htmlFor="auth-email-input" className="nb-form-label">
-                Email Kontak Resmi <span style={{ color: 'var(--nb-pink)' }}>*</span>
+                Email Kontak (Opsional)
               </label>
               <input
                 id="auth-email-input"
@@ -156,11 +170,16 @@ export function AuthorFormModal({
               type="button"
               className="nb-btn nb-dialog-btn-secondary"
               onClick={onClose}
+              disabled={isSubmitting}
             >
               Batal
             </button>
-            <button type="submit" className="nb-btn nb-dialog-btn-primary">
-              Simpan Penulis
+            <button
+              type="submit"
+              className="nb-btn nb-dialog-btn-primary"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? 'Menyimpan...' : 'Simpan Penulis'}
             </button>
           </div>
         </form>

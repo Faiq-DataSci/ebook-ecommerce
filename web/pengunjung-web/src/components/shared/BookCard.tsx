@@ -14,6 +14,7 @@ export { BookCoverArtwork };
 
 export interface BookCardProps {
   book: Book;
+  rank?: number;
   viewMode?: 'grid' | 'list';
   onBuyClick?: (book: Book) => void;
   onAddToCart?: (book: Book) => void;
@@ -21,6 +22,7 @@ export interface BookCardProps {
 
 export function BookCard({
   book,
+  rank,
   viewMode = 'grid',
   onBuyClick,
   onAddToCart,
@@ -84,11 +86,25 @@ export function BookCard({
     );
   }
 
+  const rankBadgeClass =
+    rank === 1
+      ? 'nb-mono nb-book-card-rank nb-book-card-rank--gold'
+      : rank === 2
+        ? 'nb-mono nb-book-card-rank nb-book-card-rank--blue'
+        : rank === 3
+          ? 'nb-mono nb-book-card-rank nb-book-card-rank--orange'
+          : 'nb-mono nb-book-card-rank';
+
   // Grid View Mode (Kompak 2 Kolom di Handphone, 2-3 Kolom di Tablet/Desktop)
   return (
     <article className="nb-catalog-card ebook-card">
-      {/* 1. Top Badges Row: Rating + Simulation */}
+      {/* 1. Top Badges Row: Rank + Rating + Simulation */}
       <div className="nb-book-card-top">
+        {typeof rank === 'number' && rank > 0 && (
+          <div className={rankBadgeClass} aria-label={`Rekomendasi peringkat ${rank}`}>
+            <span>TOP #{rank}</span>
+          </div>
+        )}
         {book.rating && (
           <div className="nb-mono nb-book-card-rating">
             <span style={{ color: 'var(--nb-orange)' }}>★</span>

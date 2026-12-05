@@ -1,8 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ToastMessage } from '../../../shared/components/ui'
+import {
+  createAdminAuthor,
+  fetchAdminAuthors,
+} from '../../authors-publishers/services/author.service'
+import type {
+  AuthorFormData,
+  AuthorListItem,
+} from '../../authors-publishers/types/authorPublisher'
 import type { CategoryListItem } from '../../categories/types/category'
 import {
   createAdminEbook,
+  deleteAdminEbook,
   fetchAdminEbooks,
   fetchCategories,
   toggleAdminEbookStatus,
@@ -25,6 +34,7 @@ interface UseEbookCatalogOptions {
 
 const DEFAULT_FORM_DATA: EbookFormData = {
   categoryId: '',
+  authorId: '',
   title: '',
   author: '',
   description: '',
@@ -35,6 +45,14 @@ const DEFAULT_FORM_DATA: EbookFormData = {
   coverFileName: '',
   coverUrl: null,
   pdfFileName: '',
+}
+
+const INITIAL_QUICK_AUTHOR_FORM: AuthorFormData = {
+  name: '',
+  email: '',
+  affiliation: '',
+  bio: '',
+  isActive: true,
 }
 
 const SYNOPSIS_TEMPLATE = `Ringkasan Buku:\nBuku ini memberikan panduan komprehensif mengenai konsep fundamental, metodologi terkini, dan implementasi nyata di industri teknologi informasi modern.\n\nTarget Pembaca:\nPraktisi rekayasa perangkat lunak, mahasiswa ilmu komputer/sistem informasi, dan profesional yang ingin memperdalam kompetensi teknis.\n\nTopik Utama:\n1. Konsep & Arsitektur Inti\n2. Pola Desain & Praktik Terbaik\n3. Studi Kasus Implementasi Nyata`
@@ -76,6 +94,13 @@ export function useEbookCatalog({
   const [totalCount, setTotalCount] = useState<number>(0)
   const [totalPages, setTotalPages] = useState<number>(1)
   const [categories, setCategories] = useState<CategoryListItem[]>([])
+  const [authors, setAuthors] = useState<AuthorListItem[]>([])
+  const [isQuickAuthorModalOpen, setIsQuickAuthorModalOpen] = useState<boolean>(false)
+  const [quickAuthorFormData, setQuickAuthorFormData] = useState<AuthorFormData>(
+    INITIAL_QUICK_AUTHOR_FORM,
+  )
+  const [quickAuthorErrors, setQuickAuthorErrors] = useState<Record<string, string>>({})
+  const [isSavingQuickAuthor, setIsSavingQuickAuthor] = useState<boolean>(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [filters, setFilters] = useState<EbookTableFilters>({
     search: '',
@@ -90,11 +115,14 @@ export function useEbookCatalog({
 
   const [editingEbook, setEditingEbook] = useState<EbookListItem | null>(null)
   const [formData, setFormData] = useState<EbookFormData>(DEFAULT_FORM_DATA)
+  const [coverPreviewUrl, setCoverPreviewUrl] = useState<string | null>(null)
   const [formErrors, setFormErrors] = useState<Record<string, string>>({})
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false)
   const [isFormDirty, setIsFormDirty] = useState<boolean>(false)
   const [showUnsavedConfirm, setShowUnsavedConfirm] = useState<boolean>(false)
   const [ebookToToggleStatus, setEbookToToggleStatus] = useState<EbookListItem | null>(null)
+  const [ebookToDelete, setEbookToDelete] = useState<EbookListItem | null>(null)
+  const [isDeleting, setIsDeleting] = useState<boolean>(false)
   const [toasts, setToasts] = useState<ToastMessage[]>([])
 
   const addToast = useCallback(
@@ -131,14 +159,43 @@ export function useEbookCatalog({
     }
   }, [filters])
 
+  const loadAuthors = useCallback(async () => {
+    try {
+      const list = await fetchAdminAuthors({ status: 'ALL', limit: 100 })
+      setAuthors(list)
+      return list
+    } catch (err) {
+      console.error('Gagal memuat daftar penulis e-book:', err)
+      return []
+    }
+  }, [])
+
   useEffect(() => {
     let active = true
-    fetchCategories()
-      .then((list) => {
-        if (active) setCategories(list)
+    Promise.all([fetchCategories(), fetchAdminAuthors({ status: 'ALL', limit: 100 })])
+      .then(([catList, authorList]) => {
+        if (!active) return
+        setCategories(catList)
+        setAuthors(authorList)
+        setFormData((prev) => {
+          const next = { ...prev }
+          if (!next.categoryId) {
+            const firstActiveCat = catList.find((c) => c.isActive) ?? catList[0]
+            if (firstActiveCat) next.categoryId = firstActiveCat.id
+          }
+          if (!next.authorId && !next.author) {
+            const firstActiveAuthor =
+              authorList.find((a) => a.isActive) ?? authorList[0]
+            if (firstActiveAuthor) {
+              next.authorId = firstActiveAuthor.id
+              next.author = firstActiveAuthor.name
+            }
+          }
+          return next
+        })
       })
       .catch((err) => {
-        if (active) console.error('Gagal memuat kategori e-book:', err)
+        if (active) console.error('Gagal memuat kategori/penulis e-book:', err)
       })
     return () => {
       active = false
@@ -208,12 +265,33 @@ export function useEbookCatalog({
     addToast('info', 'Templat kerangka sinopsis berhasil diterapkan ke formulir.')
   }
 
+  const clearCoverPreviewUrl = useCallback(() => {
+    setCoverPreviewUrl((prev) => {
+      if (prev && prev.startsWith('blob:')) {
+        URL.revokeObjectURL(prev)
+      }
+      return null
+    })
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      if (coverPreviewUrl && coverPreviewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(coverPreviewUrl)
+      }
+    }
+  }, [coverPreviewUrl])
+
   const handleOpenAdd = () => {
     const firstActiveCategory = categories.find((c) => c.isActive) ?? categories[0]
+    const firstActiveAuthor = authors.find((a) => a.isActive) ?? authors[0]
+    clearCoverPreviewUrl()
     setEditingEbook(null)
     setFormData({
       ...DEFAULT_FORM_DATA,
       categoryId: firstActiveCategory?.id || '',
+      authorId: firstActiveAuthor?.id || '',
+      author: firstActiveAuthor?.name || '',
     })
     setFormErrors({})
     setIsFormDirty(false)
@@ -224,11 +302,17 @@ export function useEbookCatalog({
   }
 
   const handleOpenEdit = (ebook: EbookListItem) => {
+    const matchedAuthor =
+      authors.find((a) => a.id === ebook.authorId) ??
+      authors.find((a) => a.name.toLowerCase() === ebook.author.trim().toLowerCase())
+
+    clearCoverPreviewUrl()
     setEditingEbook(ebook)
     setFormData({
       categoryId: ebook.categoryId,
+      authorId: ebook.authorId || matchedAuthor?.id || '',
       title: ebook.title,
-      author: ebook.author,
+      author: matchedAuthor?.name || ebook.author,
       description:
         ebook.description ||
         `Deskripsi lengkap untuk e-book ${ebook.title}. Membahas studi kasus praktis dan penerapan teruji.`,
@@ -253,6 +337,7 @@ export function useEbookCatalog({
     if (isFormDirty) {
       setShowUnsavedConfirm(true)
     } else {
+      clearCoverPreviewUrl()
       setViewMode('LIST')
       setEditingEbook(null)
       onNavigate?.('/admin/katalog/ebook')
@@ -261,6 +346,7 @@ export function useEbookCatalog({
   }
 
   const handleDiscardForm = () => {
+    clearCoverPreviewUrl()
     setShowUnsavedConfirm(false)
     setIsFormDirty(false)
     setViewMode('LIST')
@@ -268,12 +354,69 @@ export function useEbookCatalog({
     onBreadcrumbChange?.('KATALOG / KOLEKSI E-BOOK')
   }
 
+  const handleOpenQuickAuthorModal = () => {
+    setQuickAuthorFormData(INITIAL_QUICK_AUTHOR_FORM)
+    setQuickAuthorErrors({})
+    setIsQuickAuthorModalOpen(true)
+  }
+
+  const handleSaveQuickAuthor = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (isSavingQuickAuthor) return
+
+    const errors: Record<string, string> = {}
+    if (!quickAuthorFormData.name.trim()) {
+      errors.name = 'Nama penulis wajib diisi.'
+    }
+    if (
+      quickAuthorFormData.email.trim() &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(quickAuthorFormData.email.trim())
+    ) {
+      errors.email = 'Format alamat email tidak valid.'
+    }
+    if (!quickAuthorFormData.affiliation.trim()) {
+      errors.affiliation = 'Afiliasi atau keahlian wajib diisi.'
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setQuickAuthorErrors(errors)
+      return
+    }
+
+    setIsSavingQuickAuthor(true)
+    try {
+      const res = await createAdminAuthor(quickAuthorFormData)
+      await loadAuthors()
+      setIsFormDirty(true)
+      setFormData((prev) => ({
+        ...prev,
+        authorId: res.author.id,
+        author: res.author.name,
+      }))
+      setFormErrors((prev) => {
+        const next = { ...prev }
+        delete next.author
+        return next
+      })
+      setIsQuickAuthorModalOpen(false)
+      addToast('success', `${res.message} Penulis langsung dipilih di formulir e-book.`)
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Gagal menambahkan penulis ke database.'
+      addToast('error', msg)
+    } finally {
+      setIsSavingQuickAuthor(false)
+    }
+  }
+
   const handleSaveEbook = async (e: React.FormEvent) => {
     e.preventDefault()
 
     const errors: Record<string, string> = {}
     if (!formData.title.trim()) errors.title = 'Judul e-book wajib diisi.'
-    if (!formData.author.trim()) errors.author = 'Nama penulis wajib diisi.'
+    if (!formData.authorId && !formData.author.trim()) {
+      errors.author = 'Penulis wajib dipilih dari daftar penulis database.'
+    }
     if (!formData.categoryId) errors.categoryId = 'Kategori wajib dipilih.'
     if (!formData.description.trim()) errors.description = 'Deskripsi e-book wajib diisi.'
     if (!formData.price.trim() || isNaN(Number(formData.price)) || Number(formData.price) < 0) {
@@ -296,6 +439,7 @@ export function useEbookCatalog({
         addToast('success', res.message)
       }
       await loadEbooks()
+      clearCoverPreviewUrl()
       setIsFormDirty(false)
       setViewMode('LIST')
       setEditingEbook(null)
@@ -310,6 +454,11 @@ export function useEbookCatalog({
   }
 
   const handleCoverSelect = async (file: File) => {
+    const localUrl = URL.createObjectURL(file)
+    setCoverPreviewUrl((prev) => {
+      if (prev && prev.startsWith('blob:')) URL.revokeObjectURL(prev)
+      return localUrl
+    })
     setIsSubmitting(true)
     try {
       const uploaded = await uploadAdminEbookCover(file)
@@ -319,11 +468,13 @@ export function useEbookCatalog({
         coverFileName: uploaded.fileName,
         coverUrl: uploaded.coverUrl,
       }))
+      clearCoverPreviewUrl()
       addToast(
         'success',
         `Sampul "${uploaded.fileName}" berhasil diunggah ke Supabase Storage (${uploaded.bucket}).`,
       )
     } catch (uploadErr) {
+      clearCoverPreviewUrl()
       const msg =
         uploadErr instanceof Error
           ? uploadErr.message
@@ -335,6 +486,7 @@ export function useEbookCatalog({
   }
 
   const handleCoverRemove = () => {
+    clearCoverPreviewUrl()
     setIsFormDirty(true)
     setFormData((prev) => ({ ...prev, coverFileName: '', coverUrl: null }))
   }
@@ -380,6 +532,28 @@ export function useEbookCatalog({
     }
   }
 
+  const handleConfirmDeleteEbook = async () => {
+    if (!ebookToDelete || isDeleting) return
+    setIsDeleting(true)
+    try {
+      const res = await deleteAdminEbook(ebookToDelete.id)
+      const hasWarnings = Boolean(res.storageCleanup?.warnings?.length)
+      addToast(hasWarnings ? 'warning' : 'success', res.message)
+      if (ebooks.length === 1 && filters.page > 1) {
+        setFilters((prev) => ({ ...prev, page: prev.page - 1 }))
+      } else {
+        await loadEbooks()
+      }
+    } catch (deleteErr) {
+      const msg =
+        deleteErr instanceof Error ? deleteErr.message : 'Gagal menghapus permanen e-book'
+      addToast('error', msg)
+    } finally {
+      setIsDeleting(false)
+      setEbookToDelete(null)
+    }
+  }
+
   const handleRefreshList = () => {
     void loadEbooks().then(() => {
       addToast('info', 'Data koleksi e-book berhasil disegarkan.')
@@ -394,6 +568,13 @@ export function useEbookCatalog({
     totalCount,
     totalPages,
     categories,
+    authors,
+    isQuickAuthorModalOpen,
+    setIsQuickAuthorModalOpen,
+    quickAuthorFormData,
+    setQuickAuthorFormData,
+    quickAuthorErrors,
+    isSavingQuickAuthor,
     errorMessage,
     filters,
     setFilters,
@@ -405,6 +586,7 @@ export function useEbookCatalog({
     editingEbook,
     formData,
     setFormData,
+    coverPreviewUrl,
     formErrors,
     isSubmitting,
     isFormDirty,
@@ -413,6 +595,9 @@ export function useEbookCatalog({
     setShowUnsavedConfirm,
     ebookToToggleStatus,
     setEbookToToggleStatus,
+    ebookToDelete,
+    setEbookToDelete,
+    isDeleting,
     toasts,
     dismissToast,
     loadEbooks,
@@ -420,6 +605,8 @@ export function useEbookCatalog({
     handleApplySynopsisTemplate,
     handleOpenAdd,
     handleOpenEdit,
+    handleOpenQuickAuthorModal,
+    handleSaveQuickAuthor,
     handleCancelForm,
     handleDiscardForm,
     handleSaveEbook,
@@ -428,6 +615,7 @@ export function useEbookCatalog({
     handlePdfSelect,
     handlePdfRemove,
     handleConfirmToggleStatus,
+    handleConfirmDeleteEbook,
     handleRefreshList,
   }
 }

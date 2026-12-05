@@ -161,6 +161,12 @@ interface RawBackendRecommendationItem {
   normalizedValues?: Record<string, number>;
 }
 
+export function findSimulationRecommendationById(
+  id: string,
+): SawRecommendationItem | undefined {
+  return SIMULATION_RECOMMENDATIONS_DATA.find((item) => item.ebookId === id);
+}
+
 export const recommendationService = {
   async getSawRecommendations(
     filter: SawRecommendationFilter,
@@ -172,14 +178,19 @@ export const recommendationService = {
     params.append('limit', String(filter.limit || 5));
 
     const url = `${APP_CONFIG.API_BASE_URL}${API_ENDPOINTS.SAW_RECOMMENDATIONS}?${params.toString()}`;
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 5000);
 
     try {
       const response = await fetch(url, {
         method: 'GET',
+        cache: 'no-store',
         headers: {
           Accept: 'application/json',
         },
+        signal: controller.signal,
       });
+      window.clearTimeout(timeoutId);
 
       if (!response.ok) {
         throw new Error(`Gagal memuat rekomendasi SAW (HTTP ${response.status})`);
@@ -247,6 +258,7 @@ export const recommendationService = {
 
       throw new Error('Format response backend tidak sesuai');
     } catch {
+      window.clearTimeout(timeoutId);
       // Fallback transparan berlabel DATA SIMULASI jika backend belum aktif
       const filtered = filter.categoryId
         ? SIMULATION_RECOMMENDATIONS_DATA.filter(

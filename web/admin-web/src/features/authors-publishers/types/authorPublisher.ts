@@ -8,8 +8,8 @@ export type ActiveTab = 'AUTHORS' | 'PUBLISHERS'
 
 export interface AuthorListItem {
   id: string
-  name: string // DATA SIMULASI
-  email: string
+  name: string
+  email: string | null
   affiliation: string // institusi, keahlian, atau gelar
   bio: string | null
   ebookCount: number

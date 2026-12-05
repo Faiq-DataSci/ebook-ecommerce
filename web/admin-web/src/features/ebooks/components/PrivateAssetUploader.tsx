@@ -119,9 +119,9 @@ export function PrivateAssetUploader({
     e.target.value = ''
   }
 
-  const activePreview = localPreviewUrl || previewUrl
-  const hasFile = Boolean(fileName)
-  const displayFileName = formatDisplayFileName(fileName)
+  const activePreview = !isPrivate ? previewUrl || (fileName ? localPreviewUrl : null) : null
+  const hasFile = Boolean(fileName || activePreview)
+  const displayFileName = formatDisplayFileName(fileName) || 'Mengunggah sampul...'
 
   return (
     <div className={`nb-asset-uploader-card ${isPrivate ? 'is-private' : 'is-public'}`}>

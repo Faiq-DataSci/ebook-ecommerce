@@ -14,6 +14,8 @@ import { CategorySection } from '../components/CategorySection';
 import { FeaturedBooks } from '../components/FeaturedBooks';
 import { PromotionalSection } from '../components/PromotionalSection';
 
+const FEATURED_RECOMMENDATION_LIMIT = 6;
+
 export function HomePage() {
   const { showSimulationUi } = useAuth();
   const [categories, setCategories] = useState<Category[]>([]);
@@ -24,10 +26,11 @@ export function HomePage() {
   const loadHomeData = async () => {
     setStatus('loading');
     try {
+      const allBooksPromise = bookService.getAllBooks();
       const [cats, featured, latest] = await Promise.all([
         bookService.getCategories(),
-        bookService.getFeaturedBooks(),
-        bookService.getLatestBooks(4),
+        bookService.getFeaturedBooks(FEATURED_RECOMMENDATION_LIMIT, allBooksPromise),
+        bookService.getLatestBooks(4, allBooksPromise),
       ]);
       setCategories(cats);
       setFeaturedBooks(featured);
@@ -42,10 +45,11 @@ export function HomePage() {
     let active = true;
 
     const syncHomeData = () => {
+      const allBooksPromise = bookService.getAllBooks();
       Promise.all([
         bookService.getCategories(),
-        bookService.getFeaturedBooks(),
-        bookService.getLatestBooks(4),
+        bookService.getFeaturedBooks(FEATURED_RECOMMENDATION_LIMIT, allBooksPromise),
+        bookService.getLatestBooks(4, allBooksPromise),
       ])
         .then(([cats, featured, latest]) => {
           if (!active) return;

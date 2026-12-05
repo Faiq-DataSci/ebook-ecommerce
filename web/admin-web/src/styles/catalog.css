@@ -2082,13 +2082,59 @@
 
 .catalog-card-cover-box {
   position: relative;
-  height: 170px;
+  height: 224px;
+  padding: 14px;
   background-color: #F3EFE0;
   border-bottom: var(--nb-border-2);
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
+}
+
+.catalog-card-cover-frame {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  aspect-ratio: 2 / 3;
+  background-color: var(--nb-white);
+  border: var(--nb-border-2);
+  box-shadow: 4px 4px 0 0 var(--nb-black);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.catalog-card-cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.catalog-card-cover-placeholder {
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  background-color: var(--nb-muted);
+  text-align: center;
+}
+
+.catalog-card-cover-initials {
+  font-family: var(--font-heading);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--nb-black);
+}
+
+.catalog-card-cover-empty-label {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--nb-text-muted);
 }
 
 .catalog-card-cover-pattern {
@@ -2115,6 +2161,7 @@
   position: absolute;
   bottom: 8px;
   right: 8px;
+  z-index: 2;
   background-color: var(--nb-black);
   color: var(--nb-white);
   font-family: var(--font-mono);
@@ -2225,9 +2272,9 @@
   padding-top: 10px;
   border-top: var(--nb-border-15);
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
 }
 
 .catalog-card-price {
@@ -2238,9 +2285,15 @@
 }
 
 .catalog-card-actions {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
+}
+
+.catalog-card-actions .nb-table-action-btn {
+  width: 100%;
+  min-width: 0;
+  padding: 0 8px;
 }
 
 /* ==========================================================================
@@ -2572,7 +2625,8 @@
 }
 
 .catalog-preview-cover-stage {
-  height: 200px;
+  height: 236px;
+  padding: 16px;
   position: relative;
   border-bottom: var(--nb-border-2);
   display: flex;
@@ -2580,7 +2634,37 @@
   justify-content: center;
   border-left: 12px solid var(--nb-black);
   box-shadow: none;
+  overflow: hidden;
   transition: background-color var(--nb-duration-fast) ease;
+}
+
+.catalog-preview-cover-frame {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  aspect-ratio: 2 / 3;
+  background-color: var(--nb-white);
+  border: var(--nb-border-2);
+  box-shadow: 4px 4px 0 0 var(--nb-black);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.catalog-preview-cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.catalog-preview-cover-placeholder {
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  background-color: var(--nb-muted);
+  text-align: center;
 }
 
 .catalog-preview-cover-chip {
@@ -2594,6 +2678,7 @@
   position: absolute;
   bottom: 8px;
   right: 8px;
+  z-index: 2;
   background-color: var(--nb-black);
   color: var(--nb-white);
   font-family: var(--font-mono);

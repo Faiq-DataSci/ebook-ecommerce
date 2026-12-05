@@ -12,6 +12,7 @@ interface EbookTableProps {
   onSort: (column: 'title' | 'price' | 'salesCount' | 'createdAt') => void
   onEdit: (ebook: EbookListItem) => void
   onToggleStatus: (ebook: EbookListItem) => void
+  onDelete: (ebook: EbookListItem) => void
   onPageChange: (page: number) => void
 }
 
@@ -24,6 +25,7 @@ export function EbookTable({
   onSort,
   onEdit,
   onToggleStatus,
+  onDelete,
   onPageChange,
 }: EbookTableProps) {
   return (
@@ -92,7 +94,7 @@ export function EbookTable({
             <th scope="col" style={{ width: 110 }}>
               Status
             </th>
-            <th scope="col" style={{ width: 90 }}>
+            <th scope="col" style={{ width: 220 }}>
               Aksi
             </th>
           </tr>
@@ -198,9 +200,7 @@ export function EbookTable({
 
                     <button
                       type="button"
-                      className={`nb-btn nb-table-action-btn ${
-                        book.isActive ? 'is-danger' : ''
-                      }`}
+                      className="nb-btn nb-table-action-btn"
                       onClick={() => onToggleStatus(book)}
                       aria-label={
                         book.isActive
@@ -214,6 +214,16 @@ export function EbookTable({
                       }
                     >
                       {book.isActive ? 'Arsipkan' : 'Aktifkan'}
+                    </button>
+
+                    <button
+                      type="button"
+                      className="nb-btn nb-table-action-btn is-danger"
+                      onClick={() => onDelete(book)}
+                      aria-label={`Hapus permanen e-book ${book.title}`}
+                      title="Hapus permanen e-book dan file di Supabase"
+                    >
+                      Hapus
                     </button>
                   </div>
                 </td>

@@ -1,7 +1,49 @@
+import { useState } from 'react'
 import { Pagination, StatusBadge } from '../../../shared/components/ui'
 import type { CategoryListItem } from '../../categories/types/category'
 import type { EbookListItem, EbookTableFilters } from '../types/catalog'
 import { getCategoryMeta } from '../utils/catalog.utils'
+
+function CardCoverPreview({
+  title,
+  coverUrl,
+}: {
+  title: string
+  coverUrl: string | null
+}) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const showImage = Boolean(coverUrl && failedUrl !== coverUrl)
+  const initials =
+    title
+      .replace(/^DATA SIMULASI\s*[—-]\s*/i, '')
+      .trim()
+      .slice(0, 2)
+      .toUpperCase() || 'EB'
+
+  if (showImage && coverUrl) {
+    return (
+      <div className="catalog-card-cover-frame">
+        <img
+          src={coverUrl}
+          alt={`Sampul ${title}`}
+          className="catalog-card-cover-img"
+          loading="lazy"
+          onError={() => setFailedUrl(coverUrl)}
+        />
+      </div>
+    )
+  }
+
+  return (
+    <div
+      className="catalog-card-cover-frame catalog-card-cover-placeholder"
+      title="Sampul belum diunggah"
+    >
+      <span className="catalog-card-cover-initials">{initials}</span>
+      <span className="catalog-card-cover-empty-label">Cover belum diunggah</span>
+    </div>
+  )
+}
 
 interface EbookCardGridProps {
   ebooks: EbookListItem[]
@@ -11,6 +53,7 @@ interface EbookCardGridProps {
   totalCount: number
   onEdit: (ebook: EbookListItem) => void
   onToggleStatus: (ebook: EbookListItem) => void
+  onDelete: (ebook: EbookListItem) => void
   onPageChange: (page: number) => void
 }
 
@@ -22,6 +65,7 @@ export function EbookCardGrid({
   totalCount,
   onEdit,
   onToggleStatus,
+  onDelete,
   onPageChange,
 }: EbookCardGridProps) {
   return (
@@ -38,6 +82,7 @@ export function EbookCardGrid({
             <div key={book.id} className="catalog-card-item">
               <div className="catalog-card-cover-box">
                 <div className="catalog-card-cover-pattern" />
+                <CardCoverPreview title={book.title} coverUrl={book.coverUrl} />
                 <div className="catalog-card-cover-badge">
                   <StatusBadge
                     status={book.isActive ? 'Aktif' : 'Arsip'}
@@ -101,9 +146,7 @@ export function EbookCardGrid({
                     </button>
                     <button
                       type="button"
-                      className={`nb-btn nb-table-action-btn ${
-                        book.isActive ? 'is-danger' : ''
-                      }`}
+                      className="nb-btn nb-table-action-btn"
                       onClick={() => onToggleStatus(book)}
                       aria-label={
                         book.isActive
@@ -117,6 +160,15 @@ export function EbookCardGrid({
                       }
                     >
                       {book.isActive ? 'Arsipkan' : 'Aktifkan'}
+                    </button>
+                    <button
+                      type="button"
+                      className="nb-btn nb-table-action-btn is-danger"
+                      onClick={() => onDelete(book)}
+                      aria-label={`Hapus permanen e-book ${book.title}`}
+                      title="Hapus permanen e-book dan file di Supabase"
+                    >
+                      Hapus
                     </button>
                   </div>
                 </div>

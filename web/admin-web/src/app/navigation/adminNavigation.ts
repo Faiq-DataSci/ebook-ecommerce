@@ -47,9 +47,9 @@ export const ADMIN_NAVIGATION_GROUPS: SidebarNavGroup[] = [
           },
           {
             id: 'penulis-penerbit',
-            label: 'Penulis & Penerbit',
+            label: 'Penulis',
             path: '/admin/katalog/penulis',
-            breadcrumb: 'PENULIS & PENERBIT',
+            breadcrumb: 'PENULIS',
             implemented: true,
           },
         ],
