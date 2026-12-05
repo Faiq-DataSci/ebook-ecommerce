@@ -1,0 +1,140 @@
+# Diagram Audit Report dan Laporan Design Refinement (`docs/diagram/`)
+
+**Tanggal Audit & Refinement:** 2 Desember 2026  
+**Ruang Lingkup:** Audit codebase aktual (`backend/`, `web/admin-web/`, `web/pengunjung-web/`, `mobile/ebook_store/`), skema & migrasi PostgreSQL (`backend/prisma/`), dokumentasi proyek (`docs/`), serta **Design Refinement, Layout Optimization, Visual Quality Audit, Typography Simplification, dan penambahan `Combined Actor Business Flowchart`** terhadap seluruh 5 file `.drawio` di `docs/diagram/`.  
+**Prinsip Utama:** *Improve the visual quality without changing the system meaning.* Tidak ada source code maupun database yang diubah.
+
+---
+
+## 1. Ringkasan Audit Codebase
+
+| Komponen | Lokasi | Teknologi Terverifikasi | Temuan Implementasi Aktual | Status |
+|---|---|---|---|---|
+| **Backend REST API** | `backend/src/` | Node.js, Express, TypeScript (ESM), Zod, Prisma 7 (`@prisma/adapter-pg`), Helmet, CORS, Rate Limit, Multer | 9 modul aktif (`auth`, `users`, `catalog`, `ebook-access`, `orders`, `payments`, `transactions`, `recommendations`, `admin`), TTL cache (`authCache`, `catalogCache`, `sawCache`), security audit logger, integrasi **Xendit Dynamic QRIS** (`xendit.client.ts`), **Supabase Auth**, dan **Supabase Storage** privat (`ebooks-private`) serta publik (`ebook-covers`). | `IMPLEMENTED` |
+| **Admin Web** | `web/admin-web/src/` | React, TypeScript, Vite (Neo-Brutalism) | Login Supabase Auth dan ProtectedRoute RBAC, Dashboard KPI, Katalog E-Book (upload cover dan PDF), Kategori, Penulis/Penerbit, Transaksi/Verifikasi, Keuangan, Analitik, SPK SAW, Pelanggan, Pengaturan; fallback otomatis berlabel `"DATA SIMULASI"` saat backend offline. | `IMPLEMENTED` (Uji E2E live `PLANNED`) |
+| **Web Pengunjung** | `web/pengunjung-web/src/` | React, TypeScript, Vite, React Router | 10 rute lengkap (`Home`, `Catalog`, `Recommendations`, `BookDetail`, `Login`, `Register`, `Library`, `Account`, `Orders`, `OrderDetail`) dengan `ProtectedCustomerRoute` dan fallback `"DATA SIMULASI"`. | `IMPLEMENTED` (Uji E2E live `PLANNED`) |
+| **Mobile App** | `mobile/ebook_store/lib/` | Flutter, Dart, Riverpod, Dio, `pdfrx` | 9 modul fitur (`splash`, `auth`, `home`, `catalog`, `recommendations`, `cart`, `checkout`, `library` dengan in-app PDF reader, `profile_transactions`) dan 20 file test; remote datasource via flag, default masih mock. | `PARTIALLY IMPLEMENTED` (Default remote `PLANNED`) |
+| **Modul SPK SAW** | `backend/src/services/saw.service.ts` dan `modules/recommendations/` | TypeScript pure engine dan tabel `saw_criteria` | Berjalan 100% di backend (`ADR-0002`); validasi bobot `Σw = 1.0`, normalisasi `BENEFIT`/`COST` tahan edge-case `0`, presisi penuh, tie-breaker deterministik Judul A-Z dan ID A-Z, serta isolasi penuh dari transaksi. | `IMPLEMENTED` (Kriteria final menunggu Keputusan #9) |
+
+---
+
+## 2. Ringkasan Audit Database
+
+Sumber verifikasi langsung: [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma), [`20261116000000_init/migration.sql`](../../backend/prisma/migrations/20261116000000_init/migration.sql), dan [`20261126000000_add_saw_criteria/migration.sql`](../../backend/prisma/migrations/20261126000000_add_saw_criteria/migration.sql).
+
+- **Total Tabel Fisik:** **10 tabel** (`users`, `categories`, `ebooks`, `orders`, `order_items`, `payments`, `transactions`, `ebook_accesses`, `audit_logs`, `saw_criteria`).
+- **Total PostgreSQL Enum:** **4 enum** (`UserRole`, `OrderStatus`, `PaymentStatus`, `SawCriterionType`).
+- **Total Foreign Key:** **12 FK** (seluruhnya `ON UPDATE CASCADE`; 9 `ON DELETE RESTRICT`, 2 `ON DELETE CASCADE` pada `order_items.order_id` dan `payments.order_id`, 1 `ON DELETE SET NULL` pada `audit_logs.actor_id`).
+- **Composite Unique Constraints Kritis:** `order_items(order_id, ebook_id)` dan `ebook_accesses(user_id, ebook_id)`.
+- **Domain Integrity CHECK Constraints:** **7 constraint** (`ebooks.price >= 0`, `ebooks.rating_avg BETWEEN 0 AND 5`, `ebooks.sales_count >= 0`, `orders.total_amount >= 0`, `order_items.unit_price >= 0`, `payments.amount > 0`, `transactions.amount > 0`).
+- **Normalisasi:** Memenuhi **3NF** (dan BCNF pada mayoritas tabel entitas inti) dengan denormalisasi terkontrol yang terjustifikasi (`order_items.unit_price`, `orders.total_amount`, `ebooks.sales_count`, `transactions.user_id`).
+
+---
+
+## 3. Hasil Design Refinement, Layout Optimization, dan Penambahan Halaman
+
+### A. Perbandingan Kuantitatif Sebelum vs Sesudah Refinement
+
+| Metrik Kualitas Visual & Teknis | Sebelum Refinement (43 Halaman) | Sesudah Refinement (44 Halaman) | Keterangan |
+|---|---:|---:|---|
+| Jumlah File `.drawio` | 5 file | **5 file** | Struktur kategori tetap terjaga |
+| Jumlah Halaman Editable | 43 halaman | **44 halaman** | +1 halaman baru: `Combined Actor Business Flowchart` |
+| Total Vertices / Edges | 780 / 732 | **1736 / 780** | Termasuk **Native Draw.io ER Table** (`shape=table`/`tableRow`/`partialRectangle`) pada Logical ERD Martin, Physical ERD PostgreSQL, dan SAW Database Relationship, ditambah UML Activation Bars & 5 swimlane Combined Flowchart |
+| Sheet Lama / Duplikat / Tidak Digunakan | Tidak diaudit | **0 sheet tersisa** | Audit menyeluruh seluruh 5 file `.drawio` & repositori: seluruh 44 halaman aktif unik; desain kotak HTML lama pada Logical ERD, Physical ERD, dan SAW DB telah diganti langsung di tempat (*in-place*) |
+| Teks Padat / Terpotong (*Cramped Text*) | 8 sel (7 BPMN, 1 Chen ERD) | **0 sel** | 100% teratasi via label eksternal BPMN dan ukuran diamond memadai |
+| Konektor Menembus Objek (*Edge Crossings*) | 40 konektor | **0 konektor** | 100% teratasi via port anchoring (`exitX/Y`, `entryX/Y`) & koridor routing |
+| Tanda Hubung Berlebihan (` - ` / ` — `) | 132 kemunculan | **0 kemunculan** | Seluruh nama halaman, judul, subjudul, dan label dirapikan (istilah resmi seperti `E-Book` & `Crow's Foot` dipertahankan) |
+| UML Sequence Activation Bars | 0 dari 6 Sequence Diagram | **6 dari 6 Sequence Diagram** | Seluruh Sequence Diagram (UML & SAW) kini memiliki Activation Bar proporsional |
+| Excess Bottom Whitespace (`padB > 85px`) | 5 halaman (`119–267 px`) | **0 halaman (`45–54 px`)** | Auto-fit canvas dengan margin seimbang `45–54 px` |
+
+### B. Rincian Perbaikan per Kategori
+
+1. **`01-business-process/business-process.drawio` (8 halaman — 7 disempurnakan + 1 baru):**
+   - Menambahkan halaman **`Combined Actor Business Flowchart`** dengan 5 swimlane vertikal (`Pengunjung`, `Pelanggan`, `Sistem E-Commerce`, `Payment Gateway Xendit`, `Admin` paralel independen), 5 tahap utama, dan 7 percabangan keputusan alternatif (`Login Berhasil?`, `E-Book Tersedia?`, `Data Pesanan Valid?`, `Status Pembayaran?`, `Pesanan Kedaluwarsa?`, `Pemberian Akses Berhasil?`, `Memiliki Akses dan !isRevoked?`).
+   - Memperlebar gutter horizontal `Business Process Overview` (`75–90 px`) dan meluruskan seluruh konektor vertikal lintas-lane (`getUser`, `Baca ebooks dan saw_criteria`, `Atomic Tx`, `Request QRIS`, `Webhook Status`, `createSignedUrl`).
+   - Memperbaiki label event BPMN 2.0 agar ditempatkan di luar lingkaran event, memindahkan label gateway (`Lunas?`, `Status Webhook?`) ke atas belah ketupat (`label_above=True`), memperlebar jarak antar-task (`115 px`), dan meluruskan Message Flow `GET /access-url` secara ortogonal.
+2. **`02-uml/uml-diagrams.drawio` (15 halaman diperbaiki):**
+   - Menambahkan **UML Activation Bars** (`width=12px`) beserta jarak kolom minimal `305 px` dan jarak vertikal `58 px` pada seluruh 5 Sequence Diagram agar header fragment `alt`/`opt`/`else` tidak pernah menyentuh label pesan pertama.
+   - Menghilangkan seluruh 18 konektor yang menembus objek pada `Use Case Diagram`, `Admin Activity Diagram`, `Class Diagram`, `Component Diagram`, dan `Deployment Diagram`, serta merapikan koridor `UC-09 -> Verifikasi JWT` agar berjalan rapi di bawah `UC-11` dan sejajar di koridor kanan (`x=1092`).
+   - Memperlebar gutter horizontal `Class Diagram` menjadi `90 px`, menyelaraskan konektor horizontal (`OrderItem <-> Ebook <-> Category`), dan meluruskan posisi kelas Service tepat di bawah entitas target.
+3. **`03-database/database-diagrams.drawio` (5 halaman diperbaiki):**
+   - Meningkatkan **`Logical ERD Martin Crow's Foot`** (`Key | Atribut | Tipe Logis`) dan **`Physical ERD PostgreSQL`** (`Key/Idx | Kolom | Tipe & Constraint SQL`) dari kotak HTML tunggal lama menjadi **Native Draw.io ER Table** (`shape=table` + `shape=tableRow` + 3 kolom `partialRectangle` editable per sel), menggantikan desain lama langsung di tempat tanpa menyisakan sheet lama.
+   - Memperlebar jarak horizontal antartabel pada `Physical ERD PostgreSQL` menjadi `120 px`, meluruskan seluruh relasi FK horizontal, memberi margin kiri `85 px` agar koridor luar `users -> ebook_accesses` tidak pernah terpotong, dan memangkas ruang kosong bawah menjadi `48–53 px`.
+4. **`04-system-architecture/architecture-diagrams.drawio` (9 halaman diperbaiki):**
+   - Menghilangkan seluruh 15 crossing pada `System Architecture Overview`, `DFD Level 0`, `DFD Level 1`, `Data Flow and Integration`, dan `External System Integration`.
+   - Memisahkan koridor label `Insert Payment` dan `Update Order` pada `DFD Level 0`, menyempurnakan routing ortogonal ber-waypoint pada `Payment Lifecycle` (`State Machine A` & `State Machine B`), dan memperketat canvas `E-Book Access Process` (`padB=45 px`).
+5. **`05-spk/spk-saw.drawio` (7 halaman diperbaiki):**
+   - Meningkatkan **`SAW Database Relationship`** (`saw_criteria`, `ebooks`, `categories`) menjadi **Native Draw.io ER Table** 3 kolom (`Key/Idx | Kolom | Tipe SQL`) dengan gutter `135–145 px` dan konektor horizontal sejajar sempurna, menggantikan kotak HTML lama secara langsung di tempat.
+   - Menambahkan **UML Activation Bars** pada `SAW Sequence Diagram`, menghilangkan seluruh 5 crossing pada `SAW System Architecture`, dan memangkas ruang kosong bawah `SAW Database Relationship` menjadi `45 px`.
+
+---
+
+## 4. Diagram yang Tidak Dibuat dan Alasannya
+
+1. **DFD Level 2** — Dekomposisi hingga DFD Level 1 (`4.1`–`6.2`) dan `SAW Data Flow` (`3.1`–`3.4`) sudah mencapai granularitas fungsi aktual.
+2. **Deployment Architecture pada `04-system-architecture`** — Tidak diduplikasi; ditempatkan eksklusif di `02-uml/uml-diagrams.drawio` (`Deployment Diagram`).
+3. **Activity dan Sequence SAW pada `02-uml`** — Tidak diduplikasi; ditempatkan eksklusif di `05-spk/spk-saw.drawio`.
+4. **Diagram Modul `Review`, Snapshot Riwayat SAW, dan Entitas Terpisah `Authors/Publishers`** — Belum ada di `schema.prisma` maupun migrasi SQL (`PLANNED`).
+5. **`00-index.drawio`** — Tidak dibuat; indeks dikelola di [`README.md`](./README.md).
+
+---
+
+## 5. Perbedaan Implementasi Aktual vs Dokumentasi Lama (Temuan Semantik Tidak Diubah Diam-Diam)
+
+Seluruh temuan berikut **tidak diubah secara sepihak** selama visual refinement, melainkan dicatat jujur untuk keputusan developer:
+
+| No. | Lokasi / Artefak | Dokumentasi Lama / UI | Implementasi Aktual (Bukti Codebase) | Status Klasifikasi |
+|---|---|---|---|---|
+| **G-01** | `payments.provider` default DDL | `migrations/20261116000000_init/migration.sql` baris 91 menetapkan `DEFAULT 'midtrans'`. | `schema.prisma` baris 134 menetapkan `@default("xendit")` dan integrasi aktif memakai `xendit.client.ts`. | `PARTIALLY IMPLEMENTED` (Drift Migrasi) |
+| **G-02** | Penulis dan Penerbit (`AuthorPublisherPage`) | `web/admin-web` memiliki modul `authors-publishers` dan `use-cases.md` menyinggung penulis terpisah. | Di `schema.prisma`, `ebooks.author` berupa kolom string `VARCHAR(150)` tanpa tabel `authors`/`publishers`. | `PLANNED` (Gap UI vs DB) |
+| **G-03** | Struktur Tabel Pengguna dan Detail Pesanan | `docs/04-database/` lama memakai `customers`, `admins` (`password_hash`), dan `order_details`. | Implementasi aktual memakai tabel tunggal `users` (`supabase_user_id`, `UserRole`) dan `order_items`. | `IMPLEMENTED` (Dokumen lama perlu sinkronisasi) |
+| **G-04** | Kontrak Endpoint Auth dan SAW | `docs/05-api/api-endpoints.md` lama menulis `/auth/register`, `/auth/login`, `/ebooks/:id/access`, `/ebooks/recommendations`. | Implementasi aktual memakai Supabase Auth + `/api/v1/auth/sync`, `/api/v1/ebooks/:id/access-url`, dan `/api/v1/recommendations/saw`. | `IMPLEMENTED` (Dokumen lama perlu sinkronisasi) |
+| **G-05** | Jumlah Kriteria dan Bobot SAW | `keputusan-terbuka.md` #9 mencatat konflik 4 vs 5 kriteria. | `saw.service.ts` menyediakan default `SIMULATION_SAW_CRITERIA` 3 kriteria (`0.40/0.35/0.25`) dengan dukungan 5 field dinamis di `saw_criteria`. | `PARTIALLY IMPLEMENTED` (Menunggu Keputusan #9) |
+| **G-06** | Mobile Remote Datasource dan Hosting Cloud | Roadmap Fase 3–4 merencanakan default remote mobile dan hosting backend produksi. | Remote datasource mobile masih via flag (default mock); hosting backend menunggu Keputusan #10. | `PLANNED` |
+| **G-07** | Kebijakan Akses Unduhan E-Book | Narasi konseptual menyebut "membaca atau mengunduh e-book". | Implementasi aktual (ADR-0006 & `ebook-access.service.ts`) mengunci akses pada **In-App PDF Reader via Signed URL sementara 300 dtk tanpa unduhan bebas**. Dicatat eksplisit pada `Combined Actor Business Flowchart`. | `IMPLEMENTED` (Kebijakan Terkunci) |
+
+---
+
+## 6. Hasil Validasi XML, Teknis, Semantik, dan Inspeksi Visual
+
+### A. Validasi XML dan Teknis (Otomatis via `drawio_validator.py` pada 5 File Final)
+
+| File `.drawio` | Halaman | Vertices | Edges | Cramped Text | Edge Crossings | Spaced Hyphens | XML & Bounds | Status |
+|---|---:|---:|---:|---:|---:|---:|---|---|
+| `01-business-process/business-process.drawio` | 8 | 212 | 206 | 0 | 0 | 0 | Valid, 0 overflow, 0 overlap | **PASS** |
+| `02-uml/uml-diagrams.drawio` | 15 | 294 | 257 | 0 | 0 | 0 | Valid, 0 overflow, 0 overlap | **PASS** |
+| `03-database/database-diagrams.drawio` | 5 | 850 | 88 | 0 | 0 | 0 | Valid, 0 overflow, 0 overlap (Native ER Table: Logical & Physical) | **PASS** |
+| `04-system-architecture/architecture-diagrams.drawio` | 9 | 146 | 135 | 0 | 0 | 0 | Valid, 0 overflow, 0 overlap | **PASS** |
+| `05-spk/spk-saw.drawio` | 7 | 234 | 94 | 0 | 0 | 0 | Valid, 0 overflow, 0 overlap (Native ER Table: SAW DB) | **PASS** |
+| **Total** | **44** | **1736** | **780** | **0** | **0** | **0** | **5/5 Valid, 0 sheet lama/duplikat** | **PASS** |
+
+### B. Hasil Audit Pembersihan Sheet & Inspeksi Visual Render (Putaran 1–3)
+
+- **Audit Pembersihan Sheet & File Lama:**
+  - Seluruh repositori dipindai secara rekursif (`Get-ChildItem -Recurse -Filter "*.drawio"`): hanya terdapat tepat **5 file `.drawio` kanonik** di `docs/diagram/` (0 file duplikat/lama tercecer).
+  - Seluruh 44 tab halaman di dalam 5 file `.drawio` dipindai XML-nya: **0 sheet kosong, 0 sheet tidak digunakan, dan 0 sheet desain lama yang tertinggal**. Seluruh pembaruan desain (termasuk penggantian kotak HTML lama menjadi **Native Draw.io ER Table** pada `Logical ERD Martin Crow's Foot`, `Physical ERD PostgreSQL`, dan `SAW Database Relationship`) dilakukan secara *in-place* sehingga tidak menyisakan tab lama.
+- **Metode Inspeksi Visual:** Rendering gambar PNG beresolusi tinggi (1400 px width, menggunakan font sistem `Times New Roman` `times.ttf`) langsung dari XML final kelima file `.drawio` menggunakan skrip render Python Pillow (`render_drawio_preview.py`), karena eksekusi headless Electron `draw.io.exe --export` dibatasi oleh lingkungan sandbox OS.
+- **Temuan Inspeksi Visual Putaran 1–3 yang Langsung Diperbaiki:**
+  1. Pada `Payment Webhook Sequence`: header `alt/else` terlalu dekat dengan pesan pertama dan lebar kolom agak rapat -> diperlebar `col_w >= 305 px`, `row_gap >= 58 px`, clearance header fragment `+40 px`.
+  2. Pada `Logical ERD Martin Crow's Foot`, `Physical ERD PostgreSQL`, dan `SAW Database Relationship`: kotak tabel HTML tunggal lama diganti penuh dengan **Native Draw.io ER Table** 3 kolom editable per sel, gutter diperlebar (`120–145 px`), relasi horizontal diluruskan sejajar, dan margin kiri `Physical ERD` ditambah agar koridor `users -> ebook_accesses` bebas terpotong.
+  3. Pada `DFD Level 0`: label `Insert Payment PENDING` dan `Update Status Order` bertumpuk di koridor tengah -> koridor waypoint dipisahkan (`x=770` vs `x=880`).
+  4. Pada `Combined Actor Business Flowchart`: label `Ya` di lane Admin agak mepet garis pemisah lane -> digeser masuk ke `x=1506`.
+  5. Pada `SAW System Architecture`: ruang antara sub-kolom layanan dan engine agak sempit untuk label `validate`/`invalidate` -> gutter diperlebar +40 px.
+  6. Pada `Business Process Overview` & `BPMN Business Process`: gutter horizontal diperlebar, seluruh konektor vertikal antar-lane diluruskan, label gateway `Lunas?` & `Status Webhook?` diletakkan di atas belah ketupat (`label_above=True`), dan jalur `GET /access-url` dibuat ortogonal bersih.
+  7. Pada `Use Case Diagram`, `Class Diagram`, & `Payment Lifecycle`: jalur `UC-09 -> Verifikasi JWT` dialihkan ke bawah `UC-11` dan koridor kanan (`x=1092`), gutter horizontal `Class Diagram` diperlebar menjadi `90 px` dengan kelas Service lurus vertikal, dan seluruh cabang transisi `PaymentStatus`/`OrderStatus` diberi waypoint ortogonal rapi.
+- **Keterbatasan Visual yang Perlu Diketahui:**
+  - Pada beberapa halaman padat seperti `DFD Level 0` (30 aliran data) dan `Physical ERD PostgreSQL` (10 tabel lengkap `2390 px`), ekspor untuk dokumen Word/PDF disarankan menggunakan orientasi **Landscape** (A4/A3) atau *Fit to 1 Page Wide* pada Draw.io agar teks 10 pt tetap tajam saat dicetak.
+  - Ekspor native Draw.io Desktop ke PDF langsung (`draw.io.exe --export --format pdf`) dapat dijalankan langsung oleh pengguna di Windows Desktop di luar sandbox jika ingin mencetak seluruh halaman sekaligus.
+
+### C. Validasi Semantik (12 Kriteria)
+
+Seluruh 12 kriteria semantik tetap **PASS** tanpa perubahan makna sistem: Chen ERD konseptual murni, Martin Crow's Foot logis relasional, Physical ERD sesuai migrasi & `schema.prisma`, Use Case sesuai RBAC, Activity & Combined Actor Flowchart memiliki percabangan lengkap, Sequence memiliki Activation Bars & urutan pesan aktual, Class & Component sesuai codebase, DFD *balanced* Context -> Level 0 -> Level 1 -> SAW, `PaymentStatus` & `OrderStatus` terpisah tegas, `EbookAccess` tidak pernah diberikan sebelum pembayaran `VERIFIED/PAID`, serta modul SPK SAW terisolasi penuh dari transaksi.
+
+---
+
+## 7. Temuan yang Membutuhkan Keputusan Developer / Kelompok
+
+1. **Sinkronisasi Migrasi Default `payments.provider` (Prioritas Tinggi):** Tambahkan migrasi `ALTER TABLE "payments" ALTER COLUMN "provider" SET DEFAULT 'xendit';` (G-01).
+2. **Penyelarasan Modul `AuthorPublisherPage` di Admin Web (Prioritas Sedang):** Putuskan pemisahan tabel `authors`/`publishers` atau penyesuaian UI terhadap `ebooks.author` (G-02).
+3. **Penguncian Keputusan Terbuka #5, #6, #7, #9, #10, #11:** Bobot kustom SAW (#5), model `Review` (#6–#7), jumlah kriteria SAW final (#9), platform hosting backend (#10), dan snapshot historis SAW (#11).
+4. **Pembaruan Dokumen Lama (`docs/04-database/` dan `docs/05-api/`):** Menyelaraskan dokumen tahap awal dengan implementasi aktual Supabase Auth, tabel `users`, dan endpoint aktif (`G-03`, `G-04`).

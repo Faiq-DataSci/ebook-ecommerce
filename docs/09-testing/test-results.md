@@ -1,6 +1,6 @@
 # Hasil Pengujian (`Test Results`)
 
-**Status:** `[ADA]` — diperbarui pada 29 November 2026 (verifikasi langsung di mesin ini untuk backend, admin-web, pengunjung-web, Prisma validate, dan security guard; catatan jujur untuk mobile Flutter dan cloud live).
+**Status:** `[ADA]` (diperbarui pada 2 Desember 2026: verifikasi langsung `web/pengunjung-web` lint, typecheck, build, 18/18 E2E simulasi, dan 15/15 E2E live bersama `backend/dist/server.js`, PostgreSQL Supabase, form `/login` Supabase Auth, Xendit Dynamic QRIS Test Mode, dan Signed URL PDF privat `ebooks-private`, serta `security-check.mjs` 986 file tracked 0 kebocoran).
 
 **Lingkungan eksekusi:** Windows PowerShell, Node.js, npm, Vitest `5.1.0`, Prisma `7.10.x`.  
 Skema `backend/prisma/schema.prisma` (10 model) dan 2 migrasi (`20261116000000_init/`, `20261126000000_add_saw_criteria/`) tersedia dan tervalidasi.
@@ -18,9 +18,11 @@ Skema `backend/prisma/schema.prisma` (10 model) dan 2 migrasi (`20261116000000_i
 | Admin Web lint | `npm --prefix web/admin-web run lint` | **PASS** | ESLint 0 temuan (diverifikasi 29 Nov 2026) |
 | Admin Web typecheck | `tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json` | **PASS** | TypeScript 0 error (diverifikasi 29 Nov 2026) |
 | Admin Web test | `npm --prefix web/admin-web test` | **PASS** | **19/19 skenario** lulus (`test-auth.mjs`: 10/10, `test-catalog-service.mjs`: 9/9; diverifikasi 29 Nov 2026) |
-| Pengunjung Web lint & typecheck | `npm --prefix web/pengunjung-web run lint` & `npm --prefix web/pengunjung-web run typecheck` | **PASS** | ESLint 0 temuan & TypeScript 0 error (diverifikasi 29 Nov 2026) |
+| Pengunjung Web lint, typecheck, & build | `npm --prefix web/pengunjung-web run typecheck`, `lint`, & `build` | **PASS** | TypeScript 0 error, ESLint 0 error/warning, Vite build sukses (`dist/assets/`, diverifikasi 2 Des 2026) |
+| Pengunjung Web E2E simulasi & responsif | Headless Chrome CDP (375px, 768px, 1280px) | **PASS (18/18)** | Keranjang `/cart`, Checkout `/checkout` (multi-item & beli cepat), pembatalan modal (Escape), empty state, 0px horizontal overflow, seluruh kontrol >=44px, 0 error console (diverifikasi 2 Des 2026) |
+| Pengunjung Web E2E live backend + Xendit + Signed PDF | Headless Chrome CDP + `backend/dist/server.js` + Supabase + Xendit Test Mode | **PASS (15/15)** | Form `/login` Supabase Auth + `/auth/sync`, Katalog UUID live, Keranjang multi-item -> `POST /orders` + Xendit Dynamic QRIS live -> `POST /orders/:id/cancel` -> Webhook `PAID` + auto-polling -> `/library` 2/2 terbuka -> iframe PDF Signed URL (`HTTP 200 application/pdf`, publik `HTTP 400` ditolak) -> `/orders` multi-item -> pembersihan data uji otomatis (diverifikasi 2 Des 2026) |
 | Mobile static analysis & test suite | `flutter analyze` & `flutter test` | **Belum dijalankan ulang di shell sesi ini** | Biner `flutter` tidak tersedia di `PATH` shell verifikasi 29 Nov 2026. Inventaris aktual di `mobile/ebook_store/test/` terdiri dari **20 file `*_test.dart`**. |
-| Repository security audit | `node scripts/security-check.mjs` | **PASS** | **981 file tracked** diperiksa, 0 kebocoran terdeteksi (diverifikasi 29 Nov 2026) |
+| Repository security audit | `node scripts/security-check.mjs` | **PASS** | **986 file tracked** diperiksa, 0 kebocoran terdeteksi, `.env` terkonfirmasi terabaikan `.gitignore` (diverifikasi 2 Des 2026) |
 
 ---
 
@@ -83,10 +85,10 @@ Inventaris aktual file `*_test.dart` di `mobile/ebook_store/test/`:
 
 1. **Backend (`[ADA]`):** Seluruh 19 file test Vitest (158 skenario), `typecheck`, dan `prisma:validate` lulus 100%.
 2. **Admin Web (`[ADA]`):** `eslint`, `tsc --noEmit`, dan `npm test` (19 skenario: auth + catalog service) lulus 100%.
-3. **Pengunjung Web (`[ADA]`):** `eslint` dan `npm run typecheck` lulus 100%.
-4. **Keamanan Repository (`[ADA]`):** `node scripts/security-check.mjs` lulus 0 kebocoran dari 981 file tracked.
+3. **Pengunjung Web (`[ADA]`):** `eslint`, `tsc --noEmit`, `vite build`, 18/18 E2E simulasi & responsif, serta 15/15 E2E live (termasuk form `/login` Supabase Auth, `backend/dist/server.js`, Xendit Dynamic QRIS Test Mode, webhook `PAID`, auto-polling, dan pembaca iframe PDF `HTTP 200 application/pdf` dari bucket privat `ebooks-private` untuk 3 e-book contoh berlabel `"DATA SIMULASI"`) seluruhnya lulus pada 2 Desember 2026.
+4. **Keamanan Repository (`[ADA]`):** `node scripts/security-check.mjs` lulus 0 kebocoran dari 986 file tracked pada 2 Desember 2026, dan `web/pengunjung-web/.env` terkonfirmasi diabaikan oleh `.gitignore`.
 5. **Mobile Flutter:** 20 file test aktual tersedia di `mobile/ebook_store/test/`. Jalankan ulang `flutter analyze` dan `flutter test` di lingkungan yang memiliki Flutter SDK di `PATH` untuk verifikasi terbaru pasca perubahan terakhir.
-6. **Uji E2E Live Lintas Platform (`[RENCANA]`):** Pengujian terintegrasi penuh antar-aplikasi terhadap backend live tetap berada pada tahap rencana.
+6. **Uji E2E Live `admin-web` & `mobile` (`[RENCANA]`):** Pengujian E2E live untuk `pengunjung-web` sudah `[ADA]`; pengujian E2E live penuh untuk `admin-web` dan `mobile` tetap berada pada tahap rencana.
 
 ---
 

@@ -73,6 +73,28 @@ paths:
                   status: ok
                   environment: development
 
+  /auth/public-config:
+    get:
+      tags: [Auth]
+      summary: Ambil konfigurasi publik Supabase Auth untuk klien mobile/web
+      description: "[ADA] Endpoint publik yang hanya mengembalikan SUPABASE_URL dan SUPABASE_ANON_KEY (tanpa service role key atau secret apa pun) agar klien mobile dan pengunjung-web terhubung ke proyek autentikasi yang sama."
+      x-implementation-status: "[ADA]"
+      x-required-role: PUBLIC
+      responses:
+        "200":
+          description: Konfigurasi autentikasi publik tersedia
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+              example:
+                success: true
+                message: Konfigurasi autentikasi publik tersedia
+                data:
+                  supabaseUrl: https://example.supabase.co
+                  supabaseAnonKey: public-anon-key
+                  isConfigured: true
+
   /auth/sync:
     post:
       tags: [Auth]
@@ -215,6 +237,115 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+
+  /ebooks/{id}/reviews:
+    get:
+      tags: [Ebooks]
+      summary: Daftar rating dan ulasan pembeli suatu e-book
+      description: "[ADA] Endpoint publik untuk mengambil ringkasan rating rata-rata, distribusi bintang 5..1, dan daftar ulasan pelanggan pada e-book aktif."
+      x-implementation-status: "[ADA]"
+      x-required-role: PUBLIC
+      parameters:
+        - $ref: "#/components/parameters/UuidIdParam"
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [newest, highest, lowest]
+            default: newest
+        - name: rating
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 5
+        - name: verifiedOnly
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Ringkasan rating dan daftar ulasan berhasil diambil
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+    post:
+      tags: [Ebooks]
+      summary: Kirim atau perbarui rating dan ulasan e-book milik pelanggan aktif
+      description: "[ADA] Membutuhkan Bearer JWT. Menyimpan/memperbarui 1 ulasan per pengguna per e-book, memverifikasi status pembeli dari ebook_accesses di server, serta menghitung ulang rating_avg e-book secara atomik."
+      x-implementation-status: "[ADA]"
+      x-required-role: CUSTOMER | ADMIN
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UuidIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rating, title, comment]
+              properties:
+                rating:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                title:
+                  type: string
+                  minLength: 3
+                  maxLength: 120
+                comment:
+                  type: string
+                  minLength: 10
+                  maxLength: 2000
+      responses:
+        "200":
+          description: Rating dan ulasan yang sudah ada berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "201":
+          description: Rating dan ulasan baru berhasil disimpan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+
+  /ebooks/{id}/reviews/me:
+    delete:
+      tags: [Ebooks]
+      summary: Hapus ulasan milik pengguna aktif pada e-book tertentu
+      description: "[ADA] Menghapus ulasan milik user dari JWT pada e-book tersebut dan menghitung ulang rating_avg secara atomik."
+      x-implementation-status: "[ADA]"
+      x-required-role: CUSTOMER | ADMIN
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UuidIdParam"
+      responses:
+        "200":
+          description: Ulasan berhasil dihapus
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
         "404":
           $ref: "#/components/responses/NotFoundError"
 
@@ -474,6 +605,90 @@ paths:
         "401":
           $ref: "#/components/responses/UnauthorizedError"
 
+  /payments/demo-qris/status:
+    get:
+      tags: [Payments]
+      summary: Cek status ketersediaan mode demo QRIS (Xendit Test Mode)
+      description: "[ADA] Melaporkan apakah backend berjalan pada Xendit Test Mode (non-produksi) sehingga fitur Scanner QRIS Demo diizinkan."
+      x-implementation-status: "[ADA]"
+      x-required-role: PUBLIC
+      responses:
+        "200":
+          description: Status mode demo QRIS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /payments/demo-qris/lookup:
+    post:
+      tags: [Payments]
+      summary: Cari tagihan QRIS berdasarkan hasil scan QR (khusus Xendit Test Mode)
+      description: "[ADA] Mengembalikan ringkasan tagihan QRIS (tanpa PII pelanggan) dari string QRIS / externalRef / orderNumber. Ditolak 403 di mode produksi."
+      x-implementation-status: "[ADA]"
+      x-required-role: PUBLIC (TEST_MODE_ONLY)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                qrString:
+                  type: string
+                externalRef:
+                  type: string
+                orderNumber:
+                  type: string
+      responses:
+        "200":
+          description: Rincian tagihan QRIS demo ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+
+  /payments/demo-qris/pay:
+    post:
+      tags: [Payments]
+      summary: Bayar tagihan QRIS menggunakan uang demo Xendit Test Mode
+      description: "[ADA] Memanggil Xendit Simulate QR Payment API (Test Mode) lalu memproses pelunasan atomik di database (Order PAID, Transaction tercatat, EbookAccess aktif). Ditolak 403 di mode produksi."
+      x-implementation-status: "[ADA]"
+      x-required-role: PUBLIC (TEST_MODE_ONLY)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                qrString:
+                  type: string
+                externalRef:
+                  type: string
+                orderNumber:
+                  type: string
+                walletSource:
+                  type: string
+                  enum: [GOPAY_DEMO, DANA_DEMO, OVO_DEMO, SHOPEEPAY_DEMO, QRIS_DEMO]
+      responses:
+        "200":
+          description: Pembayaran QRIS demo berhasil diverifikasi
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
+
   /ebooks/{id}/access-url:
     get:
       tags: [Ebook Access]
@@ -690,15 +905,21 @@ paths:
           application/json:
             schema:
               type: object
-              required: [categoryId, title, author, description, price]
+              required: [categoryId, title, description, price]
               properties:
                 categoryId:
                   type: string
                   format: uuid
+                authorId:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: UUID penulis dari tabel authors (jika diisi, kolom author otomatis mengikuti nama penulis di database)
                 title:
                   type: string
                 author:
                   type: string
+                  description: Wajib diisi jika authorId tidak dikirim
                 description:
                   type: string
                 price:
@@ -758,7 +979,8 @@ paths:
           $ref: "#/components/responses/NotFoundError"
     delete:
       tags: [Admin Ebooks]
-      summary: Arsipkan e-book (soft delete isActive=false)
+      summary: Hapus permanen e-book beserta berkas terkait di Supabase Storage
+      description: "[ADA] Menghapus baris e-book secara permanen serta membersihkan file PDF privat (ebooks-private) dan sampul publik (ebook-covers) di Supabase Storage apabila belum pernah terkait pesanan (OrderItem) maupun hak akses pelanggan (EbookAccess). Mengembalikan 409 CONFLICT bila masih memiliki relasi transaksi/akses."
       x-implementation-status: "[ADA]"
       x-required-role: ADMIN
       security:
@@ -767,13 +989,153 @@ paths:
         - $ref: "#/components/parameters/UuidIdParam"
       responses:
         "200":
-          description: E-book diarsipkan
+          description: E-book dan berkas terkait di Supabase Storage berhasil dihapus permanen
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/SuccessResponse"
         "404":
           $ref: "#/components/responses/NotFoundError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
+
+  /admin/ebooks/{id}/status:
+    patch:
+      tags: [Admin Ebooks]
+      summary: Ubah status aktif/arsip e-book (soft delete / reaktivasi)
+      x-implementation-status: "[ADA]"
+      x-required-role: ADMIN
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UuidIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [isActive]
+              properties:
+                isActive:
+                  type: boolean
+      responses:
+        "200":
+          description: Status e-book berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+
+  /admin/authors:
+    get:
+      tags: [Admin Authors]
+      summary: Daftar seluruh penulis e-book dari database (Admin)
+      description: "[ADA] Mengambil master direktori penulis dari tabel authors beserta jumlah e-book terkait (_count.ebooks)."
+      x-implementation-status: "[ADA]"
+      x-required-role: ADMIN
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/LimitParam"
+      responses:
+        "200":
+          description: Daftar penulis berhasil dimuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+    post:
+      tags: [Admin Authors]
+      summary: Tambah profil penulis baru ke database
+      description: "[ADA] Menyimpan penulis baru ke tabel authors agar dapat dipilih pada form Katalog E-Book."
+      x-implementation-status: "[ADA]"
+      x-required-role: ADMIN
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, affiliation]
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                  nullable: true
+                affiliation:
+                  type: string
+                bio:
+                  type: string
+                  nullable: true
+                isActive:
+                  type: boolean
+      responses:
+        "201":
+          description: Penulis baru berhasil disimpan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
+
+  /admin/authors/{id}:
+    patch:
+      tags: [Admin Authors]
+      summary: Perbarui profil penulis (otomatis menyinkronkan nama penulis pada e-book terkait)
+      x-implementation-status: "[ADA]"
+      x-required-role: ADMIN
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UuidIdParam"
+      responses:
+        "200":
+          description: Profil penulis berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
+    delete:
+      tags: [Admin Authors]
+      summary: Hapus profil penulis yang belum memiliki e-book
+      x-implementation-status: "[ADA]"
+      x-required-role: ADMIN
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UuidIdParam"
+      responses:
+        "200":
+          description: Profil penulis berhasil dihapus
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
 
   /admin/customers:
     get:
@@ -852,6 +1214,44 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SuccessResponse"
+
+  /admin/orders/{id}/simulate-payment:
+    post:
+      tags: [Admin Orders]
+      summary: Simulasi callback pembayaran Xendit Test Mode oleh Admin
+      description: "[ADA] Memicu simulasi settlement/expire/cancel ke Xendit Test Mode & database secara atomik. Khusus role ADMIN dan ditolak 403 di mode produksi."
+      x-implementation-status: "[ADA]"
+      x-required-role: ADMIN
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UuidIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                eventType:
+                  type: string
+                  enum: [settlement, expire, cancel]
+                  default: settlement
+      responses:
+        "200":
+          description: Simulasi pembayaran diproses ke database
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
 
   /admin/payments:
     get:
