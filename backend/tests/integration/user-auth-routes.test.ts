@@ -198,4 +198,29 @@ describe('Auth & User Routes Integration', () => {
     expect(res.body.data.fullName).toBe('Budi Santoso Diperbarui')
     expect(res.body.message).toBe('Profil berhasil diperbarui')
   })
+
+  it('GET / serves HTML verification landing page instead of 404 NOT_FOUND', async () => {
+    const res = await request(app).get('/')
+
+    expect(res.status).toBe(200)
+    expect(res.headers['content-type']).toContain('text/html')
+    expect(res.headers['cache-control']).toContain('no-store')
+    expect(res.text).toContain('BUKUKITA')
+    expect(res.text).toContain('/api/v1/auth/sync')
+  })
+
+  it('GET /auth/verified displays verified status and handles error query safely', async () => {
+    const okRes = await request(app).get('/auth/verified?type=signup')
+    expect(okRes.status).toBe(200)
+    expect(okRes.text).toContain('EMAIL TERVERIFIKASI')
+    expect(okRes.text).toContain('Email Berhasil Diverifikasi!')
+
+    const errRes = await request(app).get(
+      '/?error=access_denied&error_code=otp_expired&error_description=%3Cscript%3Ealert(1)%3C%2Fscript%3E',
+    )
+    expect(errRes.status).toBe(200)
+    expect(errRes.text).toContain('VERIFIKASI GAGAL')
+    expect(errRes.text).not.toContain('<script>alert(1)</script>')
+    expect(errRes.text).toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
+  })
 })

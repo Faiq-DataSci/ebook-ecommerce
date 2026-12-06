@@ -62,7 +62,7 @@ async function syncBackendProfile(
       {
         method: 'POST',
         body: { fullName: fallbackUser.fullName },
-        timeoutMs: 8000,
+        timeoutMs: 25000,
       },
     );
 

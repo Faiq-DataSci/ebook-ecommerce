@@ -8,9 +8,18 @@ export interface ApiHealthStatus {
   checkedAt: string;
 }
 
+const IS_REMOTE_API = !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(
+  APP_CONFIG.API_BASE_URL,
+);
+const DEFAULT_HEALTH_TIMEOUT_MS = IS_REMOTE_API ? 25000 : 2500;
+const DEFAULT_API_TIMEOUT_MS = IS_REMOTE_API ? 30000 : 8000;
+
 export async function checkBackendHealth(): Promise<ApiHealthStatus> {
   const controller = new AbortController();
-  const timeoutId = window.setTimeout(() => controller.abort(), 1800);
+  const timeoutId = window.setTimeout(
+    () => controller.abort(),
+    DEFAULT_HEALTH_TIMEOUT_MS,
+  );
 
   try {
     const response = await fetch(`${APP_CONFIG.API_BASE_URL}${API_ENDPOINTS.HEALTH}`, {
@@ -50,7 +59,7 @@ export interface PublicApiEnvelope<T> {
 
 export async function fetchPublicApi<T>(
   path: string,
-  timeoutMs = 5000,
+  timeoutMs = DEFAULT_API_TIMEOUT_MS,
 ): Promise<{ status: number; ok: boolean; body: PublicApiEnvelope<T> | null }> {
   const controller = new AbortController();
   const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
@@ -131,7 +140,7 @@ export async function fetchAuthenticatedApi<T>(
   const controller = new AbortController();
   const timeoutId = window.setTimeout(
     () => controller.abort(),
-    options?.timeoutMs ?? 5000,
+    options?.timeoutMs ?? DEFAULT_API_TIMEOUT_MS,
   );
 
   try {

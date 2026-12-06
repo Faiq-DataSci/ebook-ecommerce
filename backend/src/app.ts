@@ -14,6 +14,7 @@ import {
 } from './middlewares/security.middleware.js'
 import { adminRouter } from './modules/admin/admin.routes.js'
 import { authRouter } from './modules/auth/auth.routes.js'
+import { renderAuthCallbackPage } from './modules/auth/auth-verification-page.js'
 import { categoriesRouter, ebooksRouter } from './modules/catalog/catalog.routes.js'
 import { orderRouter } from './modules/orders/order.routes.js'
 import { paymentRouter } from './modules/payments/payment.routes.js'
@@ -39,6 +40,7 @@ const isLocalhostDevOrigin = (origin: string): boolean =>
 export const app = express()
 
 app.disable('x-powered-by')
+app.set('trust proxy', 1)
 app.use(
   helmet({
     frameguard: { action: 'deny' },
@@ -67,6 +69,9 @@ app.use(
   }),
 )
 app.use(sanitizeRequestBody)
+
+app.get('/', renderAuthCallbackPage)
+app.get('/auth/verified', renderAuthCallbackPage)
 
 app.get('/api/v1/health', (_req, res) => {
   sendSuccess(
