@@ -9,10 +9,15 @@ class UserModel extends UserEntity {
     required super.role,
     super.isActive = true,
     super.token,
+    super.refreshToken,
     super.phone,
   });
 
-  factory UserModel.fromJson(Map<String, dynamic> json, {String? token}) {
+  factory UserModel.fromJson(
+    Map<String, dynamic> json, {
+    String? token,
+    String? refreshToken,
+  }) {
     return UserModel(
       id: json['id'] as String? ?? json['userId'] as String? ?? '',
       email: json['email'] as String? ?? '',
@@ -21,6 +26,7 @@ class UserModel extends UserEntity {
       role: UserRole.fromString(json['role'] as String?),
       isActive: json['isActive'] as bool? ?? true,
       token: token ?? json['token'] as String?,
+      refreshToken: refreshToken ?? json['refreshToken'] as String?,
       phone: json['phone'] as String?,
     );
   }
@@ -33,6 +39,7 @@ class UserModel extends UserEntity {
       'role': role == UserRole.admin ? 'ADMIN' : 'CUSTOMER',
       'isActive': isActive,
       'token': token,
+      'refreshToken': refreshToken,
       'phone': phone,
     };
   }
@@ -45,6 +52,7 @@ class UserModel extends UserEntity {
       role: entity.role,
       isActive: entity.isActive,
       token: entity.token,
+      refreshToken: entity.refreshToken,
       phone: entity.phone,
     );
   }

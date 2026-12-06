@@ -23,4 +23,10 @@ abstract class AuthRepository {
 
   /// Retrieves the currently cached/authenticated user, if any.
   Future<UserEntity?> getCurrentUser();
+
+  /// Updates the locally cached authenticated user profile (e.g. after editing profile).
+  Future<void> updateCachedUser(UserEntity user);
+
+  /// Resends signup confirmation email via Supabase Auth.
+  Future<void> resendSignupVerification({required String email});
 }

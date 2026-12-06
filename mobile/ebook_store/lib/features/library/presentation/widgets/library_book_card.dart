@@ -1,20 +1,10 @@
 import 'package:flutter/material.dart';
-import '../../../../core/constants/app_assets.dart';
+import '../../../../core/widgets/storefront_book_cover.dart';
 import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
 import '../../domain/entities/ebook_access_entity.dart';
 
-/// Kartu e-book di rak perpustakaan digital (Zona B — Neubrutalism, design.md §8.9).
-///
-/// Spesifikasi Visual & Interaksi Zona B:
-/// - Border: 2.0px hitam solid (AppTheme.borderDefault)
-/// - Shadow: 4.0px hard offset hitam tanpa blur (Offset(4.0, 4.0))
-/// - Radius: 0 (sudut siku murni)
-/// - Cover E-book: rasio 2:3, border 2.0px + shadow 2.5px, badge format dokumen di pojok
-/// - Aksen warna: 1 aksen per kartu (design.md §1.1 Zona B)
-/// - Status Akses: Tipografi kontras tinggi ("AKSES AKTIF" / "AKSES DICABUT") dengan dot indikator
-/// - Progres Membaca: Space Mono untuk halaman & persentase, bar track neubrutalist
-/// - Tombol Aksi: Tipografi tegas tanpa ikon berlebihan ("BACA" / "AKSES DICABUT")
+/// Kartu e-book di rak perpustakaan digital (Neubrutalism).
 class LibraryBookCard extends StatelessWidget {
   final EbookAccessEntity access;
   final VoidCallback onRead;
@@ -27,44 +17,8 @@ class LibraryBookCard extends StatelessWidget {
     this.index = 0,
   });
 
-  /// Mengambil satu warna aksen spesifik per kartu (design.md §1.1 Zona B)
-  Color _getCoverAccentColor(int idx) {
-    const colors = [
-      AppColors.nbYellow,
-      AppColors.nbLavender,
-      AppColors.nbBlue,
-      AppColors.nbGreen,
-      AppColors.nbOrange,
-    ];
-    return colors[idx % colors.length];
-  }
-
-  /// Menentukan asset path cover jika tersedia di AppAssets
-  String? _resolveCoverAssetPath() {
-    final titleLower = access.title.toLowerCase();
-    if (titleLower.contains('flutter') ||
-        titleLower.contains('clean architecture')) {
-      return AppAssets.coverDesainSistemModern;
-    }
-    if (titleLower.contains('desain') ||
-        titleLower.contains('neubrutalisme') ||
-        titleLower.contains('antarmuka')) {
-      return AppAssets.coverPsikologiProdukDigital;
-    }
-    if (titleLower.contains('saw') || titleLower.contains('keputusan')) {
-      return AppAssets.coverAlgoritmaStrukturData;
-    }
-    if (access.coverUrl != null && access.coverUrl!.isNotEmpty) {
-      return access.coverUrl;
-    }
-    return null;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final accentColor = _getCoverAccentColor(index);
-    final coverAsset = _resolveCoverAssetPath();
-
     return Container(
       key: Key('library_book_card_${access.ebookId}'),
       padding: const EdgeInsets.all(14.0),
@@ -88,8 +42,8 @@ class LibraryBookCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Cover Sampul Buku Fisik 2:3 dengan bingkai neubrutalism
-              _buildCoverThumbnail(accentColor, coverAsset),
+              // Cover Sampul Buku Fisik 2:3 selaras Katalog & pengunjung-web
+              _buildCoverThumbnail(),
 
               const SizedBox(width: 14.0),
 
@@ -147,7 +101,9 @@ class LibraryBookCard extends StatelessWidget {
                         ),
                       ),
                       child: Text(
-                        '${access.format} // ${access.totalPages} HALAMAN',
+                        access.totalPages > 0
+                            ? '${access.format} // ${access.totalPages} HALAMAN'
+                            : '${access.format} // E-BOOK DIGITAL',
                         style: const TextStyle(
                           fontFamily: AppTheme.fontMono,
                           fontSize: 9.5,
@@ -201,109 +157,20 @@ class LibraryBookCard extends StatelessWidget {
     );
   }
 
-  /// Cover Thumbnail E-Book Rasio 2:3 dengan bingkai border dan hard shadow (design.md §4)
-  Widget _buildCoverThumbnail(Color accentColor, String? coverAsset) {
-    final embeddedBytes = coverAsset != null
-        ? AppAssets.getEmbeddedBytes(coverAsset)
-        : null;
-
-    return Container(
-      width: 76.0,
-      height: 114.0, // Rasio 2:3
-      decoration: BoxDecoration(
-        color: accentColor,
-        border: Border.all(
-          color: AppColors.nbBlack,
-          width: AppTheme.borderDefault,
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.nbBlack,
-            offset: Offset(2.5, 2.5),
-            blurRadius: 0.0,
-          ),
-        ],
-      ),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          // Gambar cover asli jika tersedia
-          if (embeddedBytes != null)
-            Image.memory(
-              embeddedBytes,
-              fit: BoxFit.cover,
-              semanticLabel: 'Sampul ${access.title}',
-              gaplessPlayback: true,
-              errorBuilder: (context, error, stackTrace) =>
-                  _buildFallbackCoverContent(accentColor),
-            )
-          else
-            _buildFallbackCoverContent(accentColor),
-
-          // Tag Format Dokumen di Pojok Kanan Bawah
-          Positioned(
-            bottom: 0,
-            right: 0,
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 5.0,
-                vertical: 2.0,
-              ),
-              decoration: const BoxDecoration(color: AppColors.nbBlack),
-              child: Text(
-                access.format.contains('EPUB') ? 'EPUB' : 'PDF',
-                style: const TextStyle(
-                  fontFamily: AppTheme.fontMono,
-                  fontSize: 8.5,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.nbWhite,
-                  letterSpacing: 0.5,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Sampul Tipografis Neubrutalism Elegan jika gambar cover tidak tersedia (tanpa ikon generik)
-  Widget _buildFallbackCoverContent(Color accentColor) {
-    return Container(
-      color: accentColor,
-      padding: const EdgeInsets.all(6.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 1.5),
-            color: AppColors.nbBlack,
-            child: const Text(
-              'BUKUKITA',
-              style: TextStyle(
-                fontFamily: AppTheme.fontMono,
-                fontSize: 6.5,
-                fontWeight: FontWeight.w900,
-                color: AppColors.nbWhite,
-                letterSpacing: 0.5,
-              ),
-            ),
-          ),
-          Text(
-            access.title.toUpperCase(),
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontFamily: AppTheme.fontHeadline,
-              fontSize: 8.5,
-              fontWeight: FontWeight.w900,
-              color: AppColors.nbBlack,
-              height: 1.15,
-            ),
-          ),
-          Container(height: 2.0, width: 24.0, color: AppColors.nbBlack),
-        ],
+  /// Cover Thumbnail E-Book Rasio 2:3 menggunakan StorefrontBookCover
+  /// agar gambar coverUrl dari backend/Supabase tampil penuh.
+  Widget _buildCoverThumbnail() {
+    return SizedBox(
+      width: 78.0,
+      height: 117.0, // Rasio 2:3
+      child: StorefrontBookCover(
+        bookId: access.ebookId,
+        title: access.title,
+        author: access.author,
+        coverUrl: access.coverUrl,
+        compact: true,
+        showPdfTag: true,
+        shadowOffset: 2.5,
       ),
     );
   }
@@ -343,18 +210,31 @@ class LibraryBookCard extends StatelessWidget {
     );
   }
 
-  /// Bar Progres Membaca (Space Mono angka halaman & persentase)
+  /// Bar Progres Membaca (Space Mono angka halaman & persentase aktif)
   Widget _buildReadingProgress() {
-    final percentInt = (access.progressPercent * 100).toInt();
-    final String progressText = access.currentPage == 0
+    final rawPercent = (access.progressPercent * 100).round().clamp(0, 100);
+    final int percentInt = access.isCompleted
+        ? 100
+        : (access.currentPage > 0 && access.totalPages > 0 && rawPercent == 0)
+        ? 1
+        : rawPercent;
+    final double barFactor = access.isCompleted
+        ? 1.0
+        : (access.currentPage > 0 && access.totalPages > 0)
+        ? access.progressPercent.clamp(0.01, 1.0)
+        : 0.0;
+
+    final String progressText = access.currentPage <= 0
         ? 'Belum Dimulai'
+        : access.totalPages <= 0
+        ? 'Sedang Dibaca • Halaman ${access.currentPage}'
         : access.isCompleted
         ? '${access.totalPages} dari ${access.totalPages} Hal (Selesai)'
         : 'Halaman ${access.currentPage} dari ${access.totalPages}';
 
     final String percentText = access.isCompleted
         ? '100% SELESAI'
-        : '$percentInt%';
+        : '$percentInt% DIBACA';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -376,40 +256,57 @@ class LibraryBookCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8.0),
-            Text(
-              percentText,
-              style: const TextStyle(
-                fontFamily: AppTheme.fontMono,
-                fontSize: 10.5,
-                fontWeight: FontWeight.w800,
-                color: AppColors.nbBlack,
+            Container(
+              key: Key('library_progress_percent_${access.ebookId}'),
+              padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 2.0),
+              decoration: BoxDecoration(
+                color: access.isCompleted
+                    ? AppColors.nbGreen
+                    : percentInt > 0
+                    ? AppColors.nbYellow
+                    : AppColors.nbPaper,
+                border: Border.all(color: AppColors.nbBlack, width: 1.2),
+              ),
+              child: Text(
+                percentText,
+                style: const TextStyle(
+                  fontFamily: AppTheme.fontMono,
+                  fontSize: 10.0,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.nbBlack,
+                ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 5.0),
+        const SizedBox(height: 6.0),
         Container(
-          height: 8.0,
+          height: 10.0,
           decoration: BoxDecoration(
             color: AppColors.nbMuted,
             border: Border.all(color: AppColors.nbBlack, width: 1.5),
           ),
-          child: FractionallySizedBox(
-            alignment: Alignment.centerLeft,
-            widthFactor: access.progressPercent > 0
-                ? access.progressPercent
-                : 0.0,
-            child: Container(
-              decoration: BoxDecoration(
-                color: access.isCompleted
-                    ? AppColors.nbGreen
-                    : AppColors.nbYellow,
-                border: const Border(
-                  right: BorderSide(color: AppColors.nbBlack, width: 1.5),
-                ),
-              ),
-            ),
-          ),
+          child: barFactor > 0
+              ? FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: barFactor,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: access.isCompleted
+                          ? AppColors.nbGreen
+                          : AppColors.nbYellow,
+                      border: barFactor < 1.0
+                          ? const Border(
+                              right: BorderSide(
+                                color: AppColors.nbBlack,
+                                width: 1.5,
+                              ),
+                            )
+                          : null,
+                    ),
+                  ),
+                )
+              : const SizedBox.shrink(),
         ),
       ],
     );

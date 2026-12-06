@@ -93,7 +93,9 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
-          find.text('Auto-polling aktif: memantau konfirmasi pelunasan...'),
+          find.text(
+            'Pemeriksaan status otomatis berjalan setiap 5 detik selama halaman ini terbuka.',
+          ),
           findsOneWidget,
         );
         expect(find.text('Menunggu Verifikasi Pembayaran'), findsOneWidget);
@@ -101,7 +103,7 @@ void main() {
           find.byKey(const Key('check_payment_status_button')),
           findsOneWidget,
         );
-        expect(find.byKey(const Key('simulate_pay_button')), findsNothing);
+        expect(find.byKey(const Key('open_demo_qris_button')), findsNothing);
         expect(find.text('DATA SIMULASI'), findsNothing);
       },
     );

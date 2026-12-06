@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/utils/date_formatter.dart';
+import '../../../../core/widgets/storefront_book_cover.dart';
 import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../checkout/domain/entities/order_entity.dart';
@@ -182,33 +183,39 @@ class OrderDetailScreen extends ConsumerWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        // Cover e-book
-                        Container(
-                          width: 48,
-                          height: 64,
-                          decoration: AppTheme.brutalBox(
-                            color: AppColors.nbMuted,
-                            borderColor: AppColors.nbBlack,
-                            borderWidth: 1.5,
-                            shadowOffset: 0,
+                        // Cover e-book selaras Katalog & Pustaka
+                        if (item.coverUrl != null &&
+                            item.coverUrl!.trim().isNotEmpty)
+                          SizedBox(
+                            width: 48,
+                            height: 72,
+                            child: StorefrontBookCover(
+                              bookId: item.ebookId,
+                              title: item.title,
+                              author: item.author,
+                              coverUrl: item.coverUrl,
+                              compact: true,
+                              showPdfTag: false,
+                              shadowOffset: 1.5,
+                            ),
+                          )
+                        else
+                          Container(
+                            width: 48,
+                            height: 64,
+                            alignment: Alignment.center,
+                            decoration: AppTheme.brutalBox(
+                              color: AppColors.nbMuted,
+                              borderColor: AppColors.nbBlack,
+                              borderWidth: 1.5,
+                              shadowOffset: 1.5,
+                            ),
+                            child: const Icon(
+                              Icons.menu_book,
+                              size: 20,
+                              color: AppColors.nbBlack,
+                            ),
                           ),
-                          child:
-                              item.coverUrl != null && item.coverUrl!.isNotEmpty
-                              ? Image.network(
-                                  item.coverUrl!,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, _, _) => const Icon(
-                                    Icons.menu_book,
-                                    size: 20,
-                                    color: AppColors.nbBlack,
-                                  ),
-                                )
-                              : const Icon(
-                                  Icons.menu_book,
-                                  size: 20,
-                                  color: AppColors.nbBlack,
-                                ),
-                        ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(

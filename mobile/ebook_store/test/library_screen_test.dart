@@ -183,7 +183,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('PERPUSTAKAAN DIGITAL'), findsOneWidget);
-        expect(find.text('ZONA B'), findsOneWidget);
+        expect(find.text('ZONA B'), findsNothing);
         expect(find.byType(LibraryBookCard), findsNWidgets(3));
 
         // Akses aktif memiliki badge AKSES AKTIF dan tombol BACA
@@ -261,7 +261,7 @@ void main() {
 
         // Konten rak buku digital tetap lengkap & menarik
         expect(find.text('PERPUSTAKAAN DIGITAL'), findsOneWidget);
-        expect(find.text('ZONA B'), findsOneWidget);
+        expect(find.text('ZONA B'), findsNothing);
         expect(find.byType(LibraryBookCard), findsNWidgets(3));
       },
     );

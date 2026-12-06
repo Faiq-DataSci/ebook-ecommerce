@@ -2,6 +2,7 @@ import '../../domain/entities/user_entity.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../datasources/auth_local_datasource.dart';
 import '../datasources/auth_remote_datasource.dart';
+import '../models/user_model.dart';
 
 /// Implementation of AuthRepository binding remote datasource and local secure storage.
 class AuthRepositoryImpl implements AuthRepository {
@@ -23,6 +24,9 @@ class AuthRepositoryImpl implements AuthRepository {
 
     if (user.token != null && user.token!.isNotEmpty) {
       await localDataSource.saveToken(user.token!);
+      if (user.refreshToken != null && user.refreshToken!.isNotEmpty) {
+        await localDataSource.saveRefreshToken(user.refreshToken!);
+      }
       await localDataSource.saveUser(user);
     }
 
@@ -43,6 +47,9 @@ class AuthRepositoryImpl implements AuthRepository {
 
     if (user.token != null && user.token!.isNotEmpty) {
       await localDataSource.saveToken(user.token!);
+      if (user.refreshToken != null && user.refreshToken!.isNotEmpty) {
+        await localDataSource.saveRefreshToken(user.refreshToken!);
+      }
       await localDataSource.saveUser(user);
     }
 
@@ -61,5 +68,15 @@ class AuthRepositoryImpl implements AuthRepository {
       return null;
     }
     return localDataSource.getUser();
+  }
+
+  @override
+  Future<void> updateCachedUser(UserEntity user) async {
+    await localDataSource.saveUser(UserModel.fromEntity(user));
+  }
+
+  @override
+  Future<void> resendSignupVerification({required String email}) async {
+    await remoteDataSource.resendSignupVerification(email: email);
   }
 }

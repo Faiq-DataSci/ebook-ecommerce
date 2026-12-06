@@ -2,6 +2,7 @@ import 'package:ebook_store/features/cart/presentation/pages/cart_screen.dart';
 import 'package:ebook_store/features/checkout/data/models/order_model.dart';
 import 'package:ebook_store/features/checkout/domain/entities/order_entity.dart';
 import 'package:ebook_store/features/checkout/domain/entities/payment_entity.dart';
+import 'package:ebook_store/features/checkout/domain/utils/qr_matrix_encoder.dart';
 import 'package:ebook_store/features/checkout/presentation/pages/checkout_screen.dart';
 import 'package:ebook_store/features/checkout/presentation/providers/checkout_state.dart';
 import 'package:ebook_store/features/checkout/presentation/widgets/checkout_stepper.dart';
@@ -102,9 +103,22 @@ void main() {
       expect(updated.currentStep, CheckoutStep.payment);
       expect(updated.canProceedToPay, isFalse);
     });
+    test('2b. QrMatrixEncoder menghasilkan matriks QRIS valid untuk payload EMVCo', () {
+      const sampleQris =
+          '00020101021226580016ID.CO.XENDIT.WWW01189360050300000898240214000000000000010303UMI51440014ID.CO.QRIS.WWW0215ID10200211817450303UMI5204581253033605405650005802ID5917BUKUKITA DIGITAL6013JAKARTA PUSAT61051011062070703A016304ABCD';
+      final matrix = QrMatrixEncoder.encode(sampleQris);
+      expect(matrix, isNotNull);
+      expect(matrix!.size, greaterThanOrEqualTo(57));
+      // Verifikasi 3 finder patterns sudut kiri-atas, kanan-atas, kiri-bawah
+      expect(matrix.isDark(0, 0), isTrue);
+      expect(matrix.isDark(3, 3), isTrue);
+      expect(matrix.isDark(0, matrix.size - 1), isTrue);
+      expect(matrix.isDark(matrix.size - 1, 0), isTrue);
+      expect(QrMatrixEncoder.encode('   '), isNull);
+    });
   });
 
-  group('Checkout & Payment (Zona C) - Component & Flow Widget Tests', () {
+  group('Checkout & Payment - Component & Flow Widget Tests', () {
     testWidgets('3. CheckoutStepper merender 3 tahapan', (tester) async {
       await _pumpCheckoutWidget(
         tester,
@@ -132,8 +146,8 @@ void main() {
       expect(find.text('Rp 133.000'), findsNWidgets(2));
     });
 
-    testWidgets('5. PaymentGatewayCard interaksi pilih kanal', (tester) async {
-      String selected = 'BCA Virtual Account';
+    testWidgets('5. PaymentGatewayCard menampilkan metode QRIS Dinamis Xendit selaras web', (tester) async {
+      String selected = '';
       await _pumpCheckoutWidget(
         tester,
         child: StatefulBuilder(
@@ -149,11 +163,14 @@ void main() {
       );
 
       expect(find.byKey(const Key('payment_gateway_card')), findsOneWidget);
-      await tester.tap(
-        find.byKey(const Key('payment_method_QRIS (Gopay / ShopeePay / Dana)')),
+      expect(
+        find.text('QRIS Dinamis (Xendit Payment Gateway)'),
+        findsOneWidget,
       );
+      expect(find.text('DIPILIH'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('payment_method_qris_xendit')));
       await tester.pumpAndSettle();
-      expect(selected, 'QRIS (Gopay / ShopeePay / Dana)');
+      expect(selected, PaymentGatewayCard.qrisMethodName);
     });
 
     testWidgets('6. OrderStatusBadge merender 4 status', (tester) async {
@@ -218,15 +235,19 @@ void main() {
           ),
         );
 
+        expect(find.byKey(const Key('pending_qris_image_box')), findsOneWidget);
         expect(find.byKey(const Key('pending_va_number_text')), findsOneWidget);
+        expect(find.byKey(const Key('qris_countdown_text')), findsOneWidget);
         expect(find.text('Rp 133.000'), findsOneWidget);
-        await tester.tap(find.byKey(const Key('check_payment_status_button')));
+        final checkBtn = find.byKey(const Key('check_payment_status_button'));
+        await tester.ensureVisible(checkBtn);
+        await tester.tap(checkBtn);
         expect(checked, isTrue);
       },
     );
 
     testWidgets(
-      '8. CheckoutScreen Alur Lengkap dengan verifikasi backend PAID',
+      '8. CheckoutScreen Alur Lengkap selaras pengunjung-web (Tinjau -> Bayar QRIS -> Selesai PAID)',
       (tester) async {
         final checkoutRepo = TestCheckoutRepository(
           nextOrderStatus: OrderStatusEnum.pending,
@@ -234,11 +255,21 @@ void main() {
 
         await _pumpCheckoutWidget(
           tester,
-          overrides: buildTestProviderOverrides(checkoutRepo: checkoutRepo),
+          overrides: buildTestProviderOverrides(
+            checkoutRepo: checkoutRepo,
+            authenticatedUser: testAuthenticatedCustomer,
+          ),
           child: const CheckoutScreen(checkoutItems: testCartItems),
         );
 
         expect(find.text('CHECKOUT & PEMBAYARAN'), findsOneWidget);
+        expect(find.text('TRANSAKSI DIGITAL'), findsOneWidget);
+        expect(find.textContaining('ZONA'), findsNothing);
+        expect(
+          find.byKey(const Key('checkout_customer_identity_card')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const Key('payment_gateway_card')), findsOneWidget);
         expect(find.text('DATA SIMULASI'), findsNothing);
 
         await tester.tap(
@@ -246,17 +277,67 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        // Step 2 langsung menampilkan panel QRIS Dinamis + rincian pesanan
         expect(
-          find.byKey(const Key('checkout_order_number_text')),
+          find.byKey(const Key('payment_gateway_pending_card')),
           findsOneWidget,
         );
+        expect(find.byKey(const Key('pending_qris_image_box')), findsOneWidget);
 
         // Backend webhook mengubah status menjadi PAID
         checkoutRepo.orders[0] = checkoutRepo.orders[0].copyWith(
           status: OrderStatusEnum.paid,
         );
 
-        await tester.tap(find.byKey(const Key('checkout_pay_button')));
+        final checkBtn = find.byKey(const Key('check_payment_status_button'));
+        await tester.ensureVisible(checkBtn);
+        await tester.tap(checkBtn);
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('checkout_success_card')), findsOneWidget);
+        expect(find.text('PEMBAYARAN TERVERIFIKASI!'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      '8b. CheckoutScreen mendukung Bayar QRIS Demo saat Xendit Test Mode aktif',
+      (tester) async {
+        final checkoutRepo = TestCheckoutRepository(
+          nextOrderStatus: OrderStatusEnum.pending,
+        );
+        final demoDs = TestDemoQrisRemoteDataSource(
+          demoEnabled: true,
+          checkoutRepo: checkoutRepo,
+        );
+
+        await _pumpCheckoutWidget(
+          tester,
+          overrides: buildTestProviderOverrides(
+            checkoutRepo: checkoutRepo,
+            demoQrisDs: demoDs,
+            authenticatedUser: testAuthenticatedCustomer,
+          ),
+          child: const CheckoutScreen(checkoutItems: testCartItems),
+        );
+
+        await tester.tap(
+          find.byKey(const Key('checkout_proceed_to_pay_button')),
+        );
+        await tester.pumpAndSettle();
+
+        final demoBtn = find.byKey(const Key('open_demo_qris_button'));
+        expect(demoBtn, findsOneWidget);
+        await tester.ensureVisible(demoBtn);
+        await tester.tap(demoBtn);
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('demo_qris_pay_sheet')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('demo_wallet_DANA_DEMO')));
+        await tester.pumpAndSettle();
+
+        await tester.tap(
+          find.byKey(const Key('demo_qris_confirm_pay_button')),
+        );
         await tester.pumpAndSettle();
 
         expect(find.byKey(const Key('checkout_success_card')), findsOneWidget);
@@ -300,7 +381,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        final cancelBtn = find.byKey(const Key('checkout_cancel_order_button'));
+        final cancelBtn = find.byKey(const Key('cancel_pending_order_button'));
         await tester.ensureVisible(cancelBtn);
         await tester.tap(cancelBtn);
         await tester.pumpAndSettle();

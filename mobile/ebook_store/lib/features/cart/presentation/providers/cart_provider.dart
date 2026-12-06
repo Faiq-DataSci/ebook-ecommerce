@@ -123,6 +123,19 @@ class CartNotifier extends StateNotifier<CartState> {
     _persistCart();
   }
 
+  void removeItemsByIds(Iterable<String> itemIds) {
+    final idSet = itemIds.toSet();
+    if (idSet.isEmpty) return;
+    final updated = state.items
+        .where((item) => !idSet.contains(item.id))
+        .toList();
+    state = state.copyWith(
+      items: updated,
+      status: updated.isEmpty ? CartStatus.empty : CartStatus.loaded,
+    );
+    _persistCart();
+  }
+
   void removeSelectedItems() {
     final updated = state.items.where((item) => !item.isSelected).toList();
     state = state.copyWith(

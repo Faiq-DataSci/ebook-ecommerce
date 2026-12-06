@@ -119,7 +119,12 @@ class CheckoutRemoteDataSourceImpl implements CheckoutRemoteDataSource {
     final responseData = e.response?.data;
     String? serverMsg;
     if (responseData is Map<String, dynamic>) {
-      serverMsg = responseData['message']?.toString();
+      final error = responseData['error'];
+      if (error is Map<String, dynamic> && error['message'] != null) {
+        serverMsg = error['message'].toString();
+      } else if (responseData['message'] != null) {
+        serverMsg = responseData['message'].toString();
+      }
     }
 
     if (statusCode == 401) {

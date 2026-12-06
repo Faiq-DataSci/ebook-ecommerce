@@ -93,3 +93,19 @@ class AuthFailure implements Exception {
   @override
   String toString() => '$title: $message';
 }
+
+/// Penanda terstruktur bahwa pendaftaran berhasil dicatat di Supabase Auth
+/// namun pengguna wajib mengonfirmasi tautan verifikasi di kotak masuk email
+/// sebelum mendapatkan sesi login aktif.
+class EmailVerificationRequiredException implements Exception {
+  final String email;
+  final String message;
+
+  const EmailVerificationRequiredException({
+    required this.email,
+    required this.message,
+  });
+
+  @override
+  String toString() => message;
+}

@@ -54,6 +54,9 @@ class LibraryRemoteDataSourceImpl implements LibraryRemoteDataSource {
               rawItem['ebookId']?.toString() ?? ebook['id']?.toString() ?? '';
           if (ebookId.isEmpty || !seenEbookIds.add(ebookId)) continue;
 
+          final rawCoverUrl = ebook['coverUrl']?.toString().trim();
+          final rawPageCount = (ebook['pageCount'] as num?)?.toInt();
+
           accesses.add(
             EbookAccessModel(
               id: rawItem['id']?.toString() ?? '$orderId-$ebookId',
@@ -61,25 +64,64 @@ class LibraryRemoteDataSourceImpl implements LibraryRemoteDataSource {
               orderId: orderId,
               title: ebook['title']?.toString() ?? 'E-Book',
               author: ebook['author']?.toString() ?? '-',
-              coverUrl: ebook['coverUrl']?.toString(),
+              coverUrl: (rawCoverUrl != null && rawCoverUrl.isNotEmpty)
+                  ? rawCoverUrl
+                  : null,
               grantedAt: grantedAt,
-              totalPages: (ebook['pageCount'] as num?)?.toInt() ?? 1,
+              totalPages: (rawPageCount != null && rawPageCount > 0)
+                  ? rawPageCount
+                  : 0,
               isRevoked: false,
             ),
           );
         }
       }
 
-      return accesses;
+      // Lengkapi coverUrl / pageCount yang belum tersedia di respons /orders/me
+      // dari endpoint detail katalog publik (/ebooks/:id) secara fail-safe.
+      return Future.wait(
+        accesses.map((item) async {
+          final missingCover =
+              item.coverUrl == null || item.coverUrl!.trim().isEmpty;
+          final missingPages = item.totalPages <= 0;
+          if (!missingCover && !missingPages) return item;
+
+          try {
+            final detailRes = await dio.get<Map<String, dynamic>>(
+              '/ebooks/${item.ebookId}',
+            );
+            final ebookData = detailRes.data?['data'];
+            if (ebookData is Map<String, dynamic>) {
+              final detailCover = ebookData['coverUrl']?.toString().trim();
+              final detailPages = (ebookData['pageCount'] as num?)?.toInt();
+              return item.copyWith(
+                coverUrl:
+                    missingCover &&
+                        detailCover != null &&
+                        detailCover.isNotEmpty
+                    ? detailCover
+                    : item.coverUrl,
+                totalPages:
+                    missingPages && detailPages != null && detailPages > 0
+                    ? detailPages
+                    : item.totalPages,
+              );
+            }
+          } catch (_) {
+            // Fail-safe: jangan gagalkan daftar pustaka jika detail katalog gagal
+          }
+          return item;
+        }),
+      );
     } on DioException catch (e) {
+      final serverMessage = _extractServerMessage(e.response?.data);
       if (e.response?.statusCode == 401) {
         throw UnauthenticatedException(
-          'Sesi Anda telah berakhir. Silakan masuk kembali.',
+          serverMessage ?? 'Sesi Anda telah berakhir. Silakan masuk kembali.',
         );
       }
       throw Exception(
-        e.response?.data?['message']?.toString() ??
-            'Gagal memuat perpustakaan digital dari server.',
+        serverMessage ?? 'Gagal memuat perpustakaan digital dari server.',
       );
     }
   }
@@ -97,7 +139,7 @@ class LibraryRemoteDataSourceImpl implements LibraryRemoteDataSource {
       throw Exception('Format respons signed URL tidak valid');
     } on DioException catch (e) {
       final statusCode = e.response?.statusCode;
-      final serverMessage = e.response?.data?['message']?.toString();
+      final serverMessage = _extractServerMessage(e.response?.data);
 
       if (statusCode == 401) {
         throw UnauthenticatedException(
@@ -129,6 +171,21 @@ class LibraryRemoteDataSourceImpl implements LibraryRemoteDataSource {
     } catch (_) {
       return false;
     }
+  }
+
+  String? _extractServerMessage(dynamic data) {
+    if (data is Map<String, dynamic>) {
+      final error = data['error'];
+      if (error is Map<String, dynamic> && error['message'] != null) {
+        final msg = error['message'].toString().trim();
+        if (msg.isNotEmpty) return msg;
+      }
+      if (data['message'] != null) {
+        final msg = data['message'].toString().trim();
+        if (msg.isNotEmpty) return msg;
+      }
+    }
+    return null;
   }
 }
 

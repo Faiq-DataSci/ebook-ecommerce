@@ -34,7 +34,7 @@ class CartStateViews {
           ),
           const SizedBox(height: 12),
           Text(
-            'Menyiapkan daftar e-book digital dan kalkulasi transaksi Zona C.',
+            'Menyiapkan daftar e-book digital dan kalkulasi transaksi.',
             style: AppTheme.bodySm(AppColors.nbTextMuted, fontSize: 13),
           ),
           const SizedBox(height: 14),

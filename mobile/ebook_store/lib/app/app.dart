@@ -45,7 +45,7 @@ class _EbookStoreAppState extends ConsumerState<EbookStoreApp>
     final lightTheme = AppTheme.buildTheme(isDark: false);
 
     return MaterialApp(
-      title: 'BUKUKITA - Sistem Informasi E-Commerce E-Book',
+      title: 'BUKU KITA',
       debugShowCheckedModeBanner: false,
       locale: DevicePreview.locale(context),
       builder: DevicePreview.appBuilder,

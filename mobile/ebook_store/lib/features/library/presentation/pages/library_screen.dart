@@ -118,25 +118,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       ),
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8.0,
-                      vertical: 3.0,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.nbYellow,
-                      border: Border.all(color: AppColors.nbBlack, width: 1.5),
-                    ),
-                    child: const Text(
-                      'ZONA B',
-                      style: TextStyle(
-                        fontFamily: AppTheme.fontMono,
-                        fontSize: 10.0,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.nbBlack,
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -210,9 +191,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                     color: AppColors.nbPink,
                     border: Border.all(color: AppColors.nbBlack, width: 1.5),
                   ),
-                  child: const Text(
-                    '[ KENDALA SISTEM ]',
-                    style: TextStyle(
+                  child: Text(
+                    state.isUnauthenticated
+                        ? '[ SESI BERAKHIR ]'
+                        : '[ KENDALA SISTEM ]',
+                    style: const TextStyle(
                       fontFamily: AppTheme.fontMono,
                       fontSize: 10.5,
                       fontWeight: FontWeight.w800,
@@ -221,9 +204,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   ),
                 ),
                 const SizedBox(height: 10.0),
-                const Text(
-                  'Gagal Memuat Perpustakaan',
-                  style: TextStyle(
+                Text(
+                  state.isUnauthenticated
+                      ? 'Sesi Masuk Kedaluwarsa'
+                      : 'Gagal Memuat Perpustakaan',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
                     fontFamily: AppTheme.fontHeadline,
                     fontSize: 14.0,
                     fontWeight: FontWeight.w800,
@@ -241,15 +227,54 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   ),
                 ),
                 const SizedBox(height: 16.0),
+                if (state.isUnauthenticated) ...[
+                  InkWell(
+                    key: const Key('library_relogin_button'),
+                    onTap: () => _handleReLogin(context),
+                    child: Container(
+                      width: double.infinity,
+                      height: 44.0,
+                      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: AppColors.nbYellow,
+                        border: Border.all(
+                          color: AppColors.nbBlack,
+                          width: AppTheme.borderDefault,
+                        ),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: AppColors.nbBlack,
+                            offset: Offset(2.0, 2.0),
+                            blurRadius: 0.0,
+                          ),
+                        ],
+                      ),
+                      child: const Text(
+                        'MASUK ULANG',
+                        style: TextStyle(
+                          fontFamily: AppTheme.fontHeadline,
+                          fontSize: 12.0,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.nbBlack,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10.0),
+                ],
                 InkWell(
                   key: const Key('library_retry_button'),
                   onTap: notifier.loadLibrary,
                   child: Container(
+                    width: state.isUnauthenticated ? double.infinity : null,
                     height: 40.0,
                     padding: const EdgeInsets.symmetric(horizontal: 16.0),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: AppColors.nbYellow,
+                      color: state.isUnauthenticated
+                          ? AppColors.nbWhite
+                          : AppColors.nbYellow,
                       border: Border.all(
                         color: AppColors.nbBlack,
                         width: AppTheme.borderDefault,
@@ -337,29 +362,21 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 children: [
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7.0,
-                          vertical: 2.5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.nbYellow,
-                          border: Border.all(
-                            color: AppColors.nbBlack,
-                            width: 1.5,
-                          ),
-                        ),
-                        child: const Text(
-                          'ZONA B',
+                      const Expanded(
+                        child: Text(
+                          'PERPUSTAKAAN DIGITAL',
                           style: TextStyle(
-                            fontFamily: AppTheme.fontMono,
-                            fontSize: 9.5,
+                            fontFamily: AppTheme.fontHeadline,
+                            fontSize: 16.0,
                             fontWeight: FontWeight.w800,
                             color: AppColors.nbBlack,
+                            letterSpacing: 0.5,
                           ),
                         ),
                       ),
+                      const SizedBox(width: 8.0),
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8.0,
@@ -391,18 +408,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8.0),
-                  const Text(
-                    'PERPUSTAKAAN DIGITAL',
-                    style: TextStyle(
-                      fontFamily: AppTheme.fontHeadline,
-                      fontSize: 16.0,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.nbBlack,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                  const SizedBox(height: 3.0),
+                  const SizedBox(height: 4.0),
                   const Text(
                     'Koleksi E-Book & Materi Terlisensi Pribadi',
                     style: TextStyle(
@@ -678,6 +684,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _handleReLogin(BuildContext context) async {
+    await ref.read(authNotifierProvider.notifier).logout();
+    if (!context.mounted) return;
+    await openGuestLoginFlow(context);
   }
 
   /// Buka In-App PDF Reader

@@ -11,6 +11,8 @@ abstract class AuthRemoteDataSource {
     required String email,
     required String password,
   });
+
+  Future<void> resendSignupVerification({required String email});
 }
 
 /// Remote authentication datasource terintegrasi dengan Supabase Auth REST API
@@ -143,6 +145,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
       final authBody = authResponse.data;
       final accessToken = authBody?['access_token']?.toString();
+      final refreshToken = authBody?['refresh_token']?.toString();
       if (accessToken == null || accessToken.isEmpty) {
         throw AuthFailure.serverError(
           message: 'Token sesi tidak diterima dari layanan autentikasi.',
@@ -150,7 +153,10 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       }
 
       // 2. Sinkronkan & ambil profil otoritatif dari backend Express
-      return await _syncUserWithBackend(accessToken: accessToken);
+      return await _syncUserWithBackend(
+        accessToken: accessToken,
+        refreshToken: refreshToken,
+      );
     } on AuthFailure {
       rethrow;
     } on DioException catch (e) {
@@ -192,26 +198,46 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       );
 
       final signUpBody = signUpResponse.data;
+      final sessionMap = signUpBody?['session'] is Map<String, dynamic>
+          ? signUpBody!['session'] as Map<String, dynamic>
+          : null;
+      final userMap = signUpBody?['user'] is Map<String, dynamic>
+          ? signUpBody!['user'] as Map<String, dynamic>
+          : signUpBody;
       final accessToken =
           signUpBody?['access_token']?.toString() ??
-          (signUpBody?['session'] is Map<String, dynamic>
-              ? (signUpBody!['session'] as Map<String, dynamic>)['access_token']
-                    ?.toString()
-              : null);
+          sessionMap?['access_token']?.toString();
+      final refreshToken =
+          signUpBody?['refresh_token']?.toString() ??
+          sessionMap?['refresh_token']?.toString();
 
       if (accessToken == null || accessToken.isEmpty) {
-        throw AuthFailure.requestError(
-          title: 'Verifikasi Email Diperlukan',
+        final identities = userMap?['identities'];
+        if (identities is List && identities.isEmpty) {
+          throw AuthFailure.invalidInput(
+            title: 'EMAIL SUDAH TERDAFTAR',
+            message:
+                'Alamat email ini sudah terdaftar di BUKUKITA. Silakan langsung masuk dengan akun Anda.',
+            code: 'ERR-409',
+            field: 'email',
+          );
+        }
+
+        throw EmailVerificationRequiredException(
+          email: cleanEmail,
           message:
-              'Akun berhasil didaftarkan. Silakan verifikasi email Anda terlebih dahulu lalu masuk kembali.',
+              'Akun berhasil didaftarkan. Buka tautan konfirmasi yang dikirim ke $cleanEmail (periksa juga folder Spam), lalu kembali untuk masuk.',
         );
       }
 
       // 2. Sinkronkan pengguna baru ke database PostgreSQL via backend Express
       return await _syncUserWithBackend(
         accessToken: accessToken,
+        refreshToken: refreshToken,
         fullName: cleanFullName,
       );
+    } on EmailVerificationRequiredException {
+      rethrow;
     } on AuthFailure {
       rethrow;
     } on DioException catch (e) {
@@ -223,8 +249,45 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     }
   }
 
+  @override
+  Future<void> resendSignupVerification({required String email}) async {
+    final config = await _resolveSupabaseConfig();
+    final cleanEmail = email.trim().toLowerCase();
+    final base = config.baseUrl;
+
+    try {
+      await dio.post<Map<String, dynamic>>(
+        '$base/auth/v1/resend',
+        data: <String, dynamic>{'type': 'signup', 'email': cleanEmail},
+        options: Options(
+          headers: <String, dynamic>{
+            'apikey': config.anonKey,
+            'Content-Type': 'application/json',
+          },
+          extra: const <String, dynamic>{'skipAuth': true},
+        ),
+      );
+    } on DioException catch (e) {
+      final serverMessage = _extractServerMessage(e.response?.data);
+      if (e.response?.statusCode == 429) {
+        throw AuthFailure.requestError(
+          title: 'Tunggu Sebentar',
+          message:
+              'Permintaan kirim ulang terlalu sering. Silakan tunggu 1 menit lalu coba kembali.',
+        );
+      }
+      throw AuthFailure.requestError(
+        title: 'Gagal Mengirim Ulang',
+        message:
+            serverMessage ??
+            'Email verifikasi belum dapat dikirim ulang. Coba beberapa saat lagi.',
+      );
+    }
+  }
+
   Future<UserModel> _syncUserWithBackend({
     required String accessToken,
+    String? refreshToken,
     String? fullName,
   }) async {
     final payload = <String, dynamic>{};
@@ -247,6 +310,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
           : rawData;
       final merged = Map<String, dynamic>.from(userMap);
       merged['token'] = accessToken;
+      if (refreshToken != null && refreshToken.isNotEmpty) {
+        merged['refreshToken'] = refreshToken;
+      }
       return UserModel.fromJson(merged);
     }
 
@@ -257,6 +323,24 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
   AuthFailure _mapLoginDioError(DioException e) {
     final statusCode = e.response?.statusCode;
+    final rawData = e.response?.data;
+    final serverMessage = _extractServerMessage(rawData);
+    final errorCode = rawData is Map<String, dynamic>
+        ? rawData['error_code']?.toString().toLowerCase()
+        : null;
+    final lowerMsg = (serverMessage ?? '').toLowerCase();
+
+    if (errorCode == 'email_not_confirmed' ||
+        lowerMsg.contains('email not confirmed')) {
+      return AuthFailure.invalidCredentials(
+        title: 'Email Belum Diverifikasi',
+        message:
+            'Email Anda belum diverifikasi. Silakan buka tautan konfirmasi di kotak masuk Gmail Anda (cek juga folder Spam), lalu coba masuk kembali.',
+        code: 'EMAIL_NOT_CONFIRMED',
+        ribbon: 'VERIFIKASI EMAIL',
+      );
+    }
+
     if (statusCode == 400 || statusCode == 401) {
       return AuthFailure.invalidCredentials(
         message:

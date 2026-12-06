@@ -27,6 +27,7 @@ class UserEntity {
   final UserRole role;
   final bool isActive;
   final String? token;
+  final String? refreshToken;
   final String? phone;
 
   const UserEntity({
@@ -36,6 +37,7 @@ class UserEntity {
     required this.role,
     this.isActive = true,
     this.token,
+    this.refreshToken,
     this.phone,
   });
 
@@ -49,6 +51,7 @@ class UserEntity {
     UserRole? role,
     bool? isActive,
     String? token,
+    String? refreshToken,
     String? phone,
   }) {
     return UserEntity(
@@ -58,6 +61,7 @@ class UserEntity {
       role: role ?? this.role,
       isActive: isActive ?? this.isActive,
       token: token ?? this.token,
+      refreshToken: refreshToken ?? this.refreshToken,
       phone: phone ?? this.phone,
     );
   }
@@ -69,8 +73,12 @@ class UserEntity {
           runtimeType == other.runtimeType &&
           id == other.id &&
           email == other.email &&
-          role == other.role;
+          fullName == other.fullName &&
+          role == other.role &&
+          isActive == other.isActive &&
+          phone == other.phone;
 
   @override
-  int get hashCode => id.hashCode ^ email.hashCode ^ role.hashCode;
+  int get hashCode =>
+      Object.hash(id, email, fullName, role, isActive, phone);
 }

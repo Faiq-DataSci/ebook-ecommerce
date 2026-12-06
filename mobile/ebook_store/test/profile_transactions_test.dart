@@ -130,6 +130,12 @@ class FakeAuthRepository implements AuthRepository {
     required String email,
     required String password,
   }) async => throw UnimplementedError();
+
+  @override
+  Future<void> updateCachedUser(UserEntity user) async {}
+
+  @override
+  Future<void> resendSignupVerification({required String email}) async {}
 }
 
 // ---------------------------------------------------------------------------

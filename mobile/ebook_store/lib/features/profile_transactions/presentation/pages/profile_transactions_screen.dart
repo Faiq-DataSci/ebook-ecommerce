@@ -36,6 +36,12 @@ class ProfileTransactionsScreen extends ConsumerWidget {
     ]);
   }
 
+  Future<void> _handleReLogin(BuildContext context, WidgetRef ref) async {
+    await ref.read(authNotifierProvider.notifier).logout();
+    if (!context.mounted) return;
+    await openGuestLoginFlow(context);
+  }
+
   Future<void> _handleLogout(BuildContext context, WidgetRef ref) async {
     final confirmed = await LogoutConfirmDialog.show(context);
     if (confirmed == true && context.mounted) {
@@ -150,6 +156,21 @@ class ProfileTransactionsScreen extends ConsumerWidget {
               ProfileErrorState(
                 message: profileState.errorMessage ?? 'Gagal memuat profil.',
                 onRetry: () => ref.read(profileProvider.notifier).load(),
+                onSecondaryAction: profileState.isUnauthenticated
+                    ? () => _handleReLogin(context, ref)
+                    : () => _handleLogout(context, ref),
+                secondaryLabel: profileState.isUnauthenticated
+                    ? 'Masuk Ulang'
+                    : 'Keluar Akun',
+                secondaryIcon: profileState.isUnauthenticated
+                    ? Icons.login
+                    : Icons.logout,
+                secondaryColor: AppColors.nbYellow,
+                secondaryButtonKey: Key(
+                  profileState.isUnauthenticated
+                      ? 'profile_relogin_button'
+                      : 'profile_error_logout_button',
+                ),
               )
             else if (profileState.profile != null)
               ProfileHeaderCard(
@@ -215,6 +236,13 @@ class ProfileTransactionsScreen extends ConsumerWidget {
                 message:
                     ordersState.errorMessage ?? 'Gagal memuat riwayat pesanan.',
                 onRetry: () => ref.read(ordersProvider.notifier).load(),
+                onSecondaryAction: ordersState.isUnauthenticated
+                    ? () => _handleReLogin(context, ref)
+                    : null,
+                secondaryLabel: 'Masuk Ulang',
+                secondaryIcon: Icons.login,
+                secondaryColor: AppColors.nbYellow,
+                secondaryButtonKey: const Key('orders_relogin_button'),
               )
             else if (ordersState.visible.isEmpty)
               OrdersEmptyState(

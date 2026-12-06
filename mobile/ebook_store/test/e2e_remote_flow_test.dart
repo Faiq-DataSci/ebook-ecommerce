@@ -151,7 +151,10 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.byKey(const Key('payment_gateway_card')), findsOneWidget);
+        expect(
+          find.byKey(const Key('payment_gateway_pending_card')),
+          findsOneWidget,
+        );
         expect(checkoutRepo.orders.length, 1);
         expect(checkoutRepo.orders.first.status, OrderStatusEnum.pending);
 

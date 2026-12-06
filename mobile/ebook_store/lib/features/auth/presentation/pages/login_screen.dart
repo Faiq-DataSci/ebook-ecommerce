@@ -26,6 +26,7 @@ class LoginScreen extends ConsumerStatefulWidget {
   final VoidCallback? onNavigateToRegister;
   final ValueChanged<UserEntity>? onLoginSuccess;
   final bool returnOnSuccess;
+  final String? initialEmail;
 
   const LoginScreen({
     super.key,
@@ -33,6 +34,7 @@ class LoginScreen extends ConsumerStatefulWidget {
     this.onNavigateToRegister,
     this.onLoginSuccess,
     this.returnOnSuccess = false,
+    this.initialEmail,
   });
 
   @override
@@ -264,6 +266,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       // 3. Zona C: Formulir Login Container (Supports Error State)
                       LoginFormZoneC(
                         key: const ValueKey('login_form_zone_c'),
+                        initialEmail: widget.initialEmail,
                         isLoading: authState.isLoading,
                         isErrorState: authState.hasError,
                         externalError: authState.failure?.message,

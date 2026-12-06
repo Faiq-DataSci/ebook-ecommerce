@@ -5,6 +5,8 @@ import '../models/user_model.dart';
 abstract class AuthLocalDataSource {
   Future<void> saveToken(String token);
   Future<String?> getToken();
+  Future<void> saveRefreshToken(String token);
+  Future<String?> getRefreshToken();
   Future<void> saveUser(UserModel user);
   Future<UserModel?> getUser();
   Future<void> clearAuth();
@@ -14,6 +16,7 @@ abstract class AuthLocalDataSource {
 class AuthLocalDataSourceImpl implements AuthLocalDataSource {
   final FlutterSecureStorage _secureStorage;
   static const String _keyToken = 'auth_jwt_token';
+  static const String _keyRefreshToken = 'auth_refresh_token';
   static const String _keyUser = 'auth_cached_user';
 
   // In-memory cache fallback for testing or platform without native keystore
@@ -41,6 +44,27 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
       // Memory fallback
     }
     return _memoryCache[_keyToken];
+  }
+
+  @override
+  Future<void> saveRefreshToken(String token) async {
+    _memoryCache[_keyRefreshToken] = token;
+    try {
+      await _secureStorage.write(key: _keyRefreshToken, value: token);
+    } catch (_) {
+      // Memory fallback in headless test environments
+    }
+  }
+
+  @override
+  Future<String?> getRefreshToken() async {
+    try {
+      final token = await _secureStorage.read(key: _keyRefreshToken);
+      if (token != null) return token;
+    } catch (_) {
+      // Memory fallback
+    }
+    return _memoryCache[_keyRefreshToken];
   }
 
   @override
@@ -77,6 +101,7 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
     _memoryCache.clear();
     try {
       await _secureStorage.delete(key: _keyToken);
+      await _secureStorage.delete(key: _keyRefreshToken);
       await _secureStorage.delete(key: _keyUser);
     } catch (_) {
       // Ignored
@@ -87,6 +112,7 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
 /// In-memory mock implementation of AuthLocalDataSource for fast testing.
 class InMemoryAuthLocalDataSource implements AuthLocalDataSource {
   String? _token;
+  String? _refreshToken;
   UserModel? _user;
 
   @override
@@ -94,6 +120,12 @@ class InMemoryAuthLocalDataSource implements AuthLocalDataSource {
 
   @override
   Future<String?> getToken() async => _token;
+
+  @override
+  Future<void> saveRefreshToken(String token) async => _refreshToken = token;
+
+  @override
+  Future<String?> getRefreshToken() async => _refreshToken;
 
   @override
   Future<void> saveUser(UserModel user) async => _user = user;
@@ -104,6 +136,7 @@ class InMemoryAuthLocalDataSource implements AuthLocalDataSource {
   @override
   Future<void> clearAuth() async {
     _token = null;
+    _refreshToken = null;
     _user = null;
   }
 }

@@ -5,7 +5,7 @@ import '../../../../theme/app_theme.dart';
 import 'splash_painters.dart';
 
 /// Central Hero Card of the Splash Screen representing the core identity of
-/// Sistem Informasi E-Commerce E-Book (`BACA BUKU`).
+/// Sistem Informasi E-Commerce E-Book (`BUKU KITA`).
 /// Features an explosive 3D architectural backplate rotation (-5° and +5°),
 /// -0.75° overall card tilt, crisp 8px solid drop shadow, and bold Neo-Brutalism styling.
 class SplashHeroCard extends StatelessWidget {
@@ -48,7 +48,7 @@ class SplashHeroCard extends StatelessWidget {
 
                 const SizedBox(height: 12.0),
 
-                // Platform tag pill + Main Title "BACA BUKU"
+                // Platform tag pill + Main Title "BUKU KITA"
                 _buildTitleSection(),
 
                 const SizedBox(height: 10.0),
@@ -356,9 +356,9 @@ class SplashHeroCard extends StatelessWidget {
 
         const SizedBox(height: 5.0),
 
-        // Brand Title "BACA BUKU" (Syne ExtraBold 800, 38px)
+        // Brand Title "BUKU KITA" (Syne ExtraBold 800, 38px)
         Text(
-          'BACA BUKU',
+          'BUKU KITA',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontFamily: AppTheme.fontDisplay,

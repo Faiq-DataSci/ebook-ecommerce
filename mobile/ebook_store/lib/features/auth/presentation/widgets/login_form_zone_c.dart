@@ -26,6 +26,7 @@ class LoginFormZoneC extends StatefulWidget {
   })
   onSubmit;
   final VoidCallback? onForgotPassword;
+  final String? initialEmail;
 
   const LoginFormZoneC({
     super.key,
@@ -36,6 +37,7 @@ class LoginFormZoneC extends StatefulWidget {
     this.externalErrorField,
     this.onClearError,
     this.onForgotPassword,
+    this.initialEmail,
   });
 
   @override
@@ -56,6 +58,15 @@ class _LoginFormZoneCState extends State<LoginFormZoneC> {
     final email = _emailController.text.trim();
     if (email.isEmpty) return false;
     return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final prefilled = widget.initialEmail?.trim();
+    if (prefilled != null && prefilled.isNotEmpty) {
+      _emailController.text = prefilled;
+    }
   }
 
   @override
@@ -194,12 +205,11 @@ class _LoginFormZoneCState extends State<LoginFormZoneC> {
         children: [
           // Section Header matching Register styling:
           if (widget.isErrorState) ...[
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12.0),
+            const Padding(
+              padding: EdgeInsets.only(bottom: 12.0),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Flexible(
+                  Flexible(
                     child: Text(
                       'AUTENTIKASI PENGGUNA',
                       overflow: TextOverflow.ellipsis,
@@ -209,25 +219,6 @@ class _LoginFormZoneCState extends State<LoginFormZoneC> {
                         fontWeight: FontWeight.w800,
                         color: AppColors.nbBlack,
                         letterSpacing: 0.5,
-                      ),
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6.0,
-                      vertical: 2.0,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.nbYellow,
-                      border: Border.all(color: AppColors.nbBlack, width: 1.0),
-                    ),
-                    child: const Text(
-                      'ZONA-C',
-                      style: TextStyle(
-                        fontFamily: AppTheme.fontMono,
-                        fontSize: 10.0,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.nbBlack,
                       ),
                     ),
                   ),

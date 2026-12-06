@@ -8,8 +8,11 @@ import '../../../../theme/app_theme.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../auth/presentation/widgets/guest_auth_guard.dart';
 import '../../../cart/presentation/providers/cart_provider.dart';
+import '../../../home/presentation/providers/home_provider.dart';
 import '../../../library/presentation/pages/library_screen.dart';
 import '../../../library/presentation/providers/library_provider.dart';
+import '../../../reviews/presentation/providers/review_provider.dart';
+import '../../../reviews/presentation/widgets/ebook_reviews_section.dart';
 import '../../domain/entities/catalog_ebook.dart';
 import '../providers/catalog_provider.dart';
 import '../providers/wishlist_provider.dart';
@@ -205,6 +208,7 @@ class EbookDetailScreen extends ConsumerWidget {
                 ),
                 data: (book) => _buildDetailContent(
                   context,
+                  ref,
                   book,
                   isAlreadyOwned: isAlreadyOwned,
                 ),
@@ -419,9 +423,19 @@ class EbookDetailScreen extends ConsumerWidget {
 
   Widget _buildDetailContent(
     BuildContext context,
+    WidgetRef ref,
     CatalogEbook book, {
     bool isAlreadyOwned = false,
   }) {
+    final reviewsState = ref.watch(ebookReviewsProvider(book.id));
+    final hasLiveReviewSummary =
+        reviewsState.status == ReviewLoadStatus.ready &&
+        reviewsState.summary.totalReviews > 0;
+    final effectiveRating = hasLiveReviewSummary
+        ? reviewsState.summary.averageRating
+        : book.ratingAvg;
+    final hasEffectiveRating = effectiveRating > 0;
+
     return SingleChildScrollView(
       key: const Key('ebook_detail_scroll_view'),
       padding: const EdgeInsets.all(AppTheme.marginMobile),
@@ -489,8 +503,8 @@ class EbookDetailScreen extends ConsumerWidget {
                   style: AppTheme.dataMono(AppColors.nbBlack, fontSize: 16),
                 ),
               ),
-              // Rating box
-              if (book.hasRating)
+              // Rating box (sinkron langsung dengan summary ulasan terbaru)
+              if (hasEffectiveRating)
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
@@ -514,13 +528,22 @@ class EbookDetailScreen extends ConsumerWidget {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        formatRating(book.ratingAvg),
+                        formatRating(effectiveRating),
                         style: AppTheme.dataMono(
                           AppColors.nbBlack,
                           fontSize: 13,
                         ),
                       ),
-                      if (book.salesCount > 0) ...<Widget>[
+                      if (hasLiveReviewSummary) ...<Widget>[
+                        const SizedBox(width: 4),
+                        Text(
+                          '(${reviewsState.summary.totalReviews})',
+                          style: AppTheme.dataMono(
+                            AppColors.nbTextMuted,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ] else if (book.salesCount > 0) ...<Widget>[
                         const SizedBox(width: 4),
                         Text(
                           '(${book.salesCount})',
@@ -570,6 +593,18 @@ class EbookDetailScreen extends ConsumerWidget {
                   : 'Belum ada deskripsi yang ditambahkan untuk e-book ini.',
               style: AppTheme.bodySm(AppColors.nbBlack, fontSize: 14),
             ),
+          ),
+          const SizedBox(height: 24),
+
+          // Seksi Rating & Ulasan Pembeli (berkesinambungan dengan pengunjung-web)
+          EbookReviewsSection(
+            book: book,
+            isVerifiedOwner: isAlreadyOwned,
+            onReviewMutated: () {
+              ref.invalidate(ebookDetailProvider(book.id));
+              ref.invalidate(catalogProvider);
+              ref.invalidate(homeProvider);
+            },
           ),
           const SizedBox(height: 24),
         ],

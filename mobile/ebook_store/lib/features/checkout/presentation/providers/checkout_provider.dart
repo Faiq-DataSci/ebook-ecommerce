@@ -33,9 +33,9 @@ class CheckoutNotifier extends StateNotifier<CheckoutState> {
     super.dispose();
   }
 
-  /// Memulai polling berkala status pesanan (default interval 3 detik)
+  /// Memulai polling berkala status pesanan (default interval 5 detik selaras pengunjung-web)
   void startPollingOrderStatus({
-    Duration interval = const Duration(seconds: 3),
+    Duration interval = const Duration(seconds: 5),
   }) {
     _statusPollingTimer?.cancel();
     _statusPollingTimer = Timer.periodic(interval, (_) async {
@@ -148,15 +148,25 @@ class CheckoutNotifier extends StateNotifier<CheckoutState> {
       final order = await repository.createOrder(ebookIds);
 
       if (!mounted) return;
+      final isFinal =
+          order.isPaid ||
+          order.status == OrderStatusEnum.failed ||
+          order.status == OrderStatusEnum.expired ||
+          order.status == OrderStatusEnum.cancelled;
+
       state = state.copyWith(
         currentOrder: order,
-        currentStep: CheckoutStep.payment,
-        status: CheckoutStatus.orderCreated,
+        currentStep: isFinal ? CheckoutStep.completed : CheckoutStep.payment,
+        status: isFinal
+            ? CheckoutStatus.completed
+            : CheckoutStatus.orderCreated,
         isSubmitting: false,
         clearErrorMessage: true,
       );
       if (order.isPending) {
         startPollingOrderStatus();
+      } else {
+        stopPollingOrderStatus();
       }
     } on CheckoutFailure catch (f) {
       if (!mounted) return;
@@ -207,9 +217,11 @@ class CheckoutNotifier extends StateNotifier<CheckoutState> {
           isSubmitting: false,
         );
       } else {
+        // Tetap di langkah Bayar (Step 2) selama status masih PENDING
+        // agar selaras dengan CheckoutPage di pengunjung-web.
         state = state.copyWith(
           currentOrder: latestOrder,
-          currentStep: CheckoutStep.completed,
+          currentStep: CheckoutStep.payment,
           status: CheckoutStatus.orderCreated,
           isSubmitting: false,
         );

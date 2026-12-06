@@ -12,6 +12,7 @@ import '../widgets/register_form_zone_c.dart';
 import '../widgets/register_hero_zone_a.dart';
 import '../widgets/register_nav_bar.dart';
 import '../widgets/register_success_dialog.dart';
+import '../widgets/register_verification_dialog.dart';
 import 'login_screen.dart';
 
 /// Pixel-perfect Flutter implementation of Google Stitch design:
@@ -38,6 +39,30 @@ class RegisterScreen extends ConsumerStatefulWidget {
 
 class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   bool _dialogShown = false;
+  bool _verificationDialogShown = false;
+
+  void _handleEmailVerificationRequired(String email, String? message) {
+    if (_verificationDialogShown) return;
+    _verificationDialogShown = true;
+
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => RegisterVerificationDialog(
+        email: email,
+        message: message,
+        onResend: () => ref
+            .read(authNotifierProvider.notifier)
+            .resendVerificationEmail(email),
+        onGoToLogin: () {
+          Navigator.of(ctx).pop();
+          _verificationDialogShown = false;
+          ref.read(authNotifierProvider.notifier).clearPendingVerification();
+          _handleNavigateToLogin(initialEmail: email);
+        },
+      ),
+    );
+  }
 
   void _handleRegistrationSuccess(UserEntity user) {
     if (_dialogShown) return;
@@ -69,7 +94,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     );
   }
 
-  void _handleNavigateToLogin() {
+  void _handleNavigateToLogin({String? initialEmail}) {
     if (widget.onNavigateToLogin != null) {
       widget.onNavigateToLogin!();
       return;
@@ -78,7 +103,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     // Default: replace with LoginScreen
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<bool>(
-        builder: (_) => LoginScreen(returnOnSuccess: widget.returnOnSuccess),
+        builder: (_) => LoginScreen(
+          returnOnSuccess: widget.returnOnSuccess,
+          initialEmail: initialEmail,
+        ),
       ),
     );
   }
@@ -87,10 +115,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   Widget build(BuildContext context) {
     final authState = ref.watch(authNotifierProvider);
 
-    // Listen for authentication / registration success
+    // Listen for authentication / registration success or pending email verification
     ref.listen<AuthState>(authNotifierProvider, (previous, next) {
       if (next.isAuthenticated && next.user != null) {
         _handleRegistrationSuccess(next.user!);
+      } else if (next.isPendingEmailVerification && next.pendingEmail != null) {
+        _handleEmailVerificationRequired(next.pendingEmail!, next.infoMessage);
       }
     });
 

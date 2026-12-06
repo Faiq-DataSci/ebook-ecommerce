@@ -1,11 +1,11 @@
 {
-    "name": "ebook_store",
-    "short_name": "ebook_store",
+    "name": "BUKU KITA",
+    "short_name": "BUKU KITA",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "BUKU KITA - Sistem Informasi E-Commerce E-Book",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -40,7 +40,7 @@ void main() {
           expect(find.byType(SplashHeroCard), findsOneWidget);
           expect(find.text('SYS::LIBRARY'), findsOneWidget);
           expect(find.text('PLATFORM LITERASI DIGITAL'), findsOneWidget);
-          expect(find.text('BACA BUKU'), findsOneWidget);
+          expect(find.text('BUKU KITA'), findsOneWidget);
           expect(
             find.text('PUSTAKA DIGITAL & PEMBACA E-BOOK INTERAKTIF'),
             findsOneWidget,

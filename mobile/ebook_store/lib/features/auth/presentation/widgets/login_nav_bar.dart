@@ -4,7 +4,7 @@ import '../../../../theme/app_theme.dart';
 
 /// Minimal Nav Status Bar matching Stitch design:
 /// 1. Close/back button with hard-offset shadow.
-/// 2. "BACA BUKU" yellow badge.
+/// 2. "BUKU KITA" yellow badge.
 /// 3. "SECURE LOGIN" green badge with status indicator dot.
 class LoginNavBar extends StatelessWidget {
   final VoidCallback? onClose;
@@ -170,7 +170,7 @@ class LoginNavBar extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Badge "BACA BUKU"
+                  // Badge "BUKU KITA"
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8.0,
@@ -188,7 +188,7 @@ class LoginNavBar extends StatelessWidget {
                       ],
                     ),
                     child: const Text(
-                      'BACA BUKU',
+                      'BUKU KITA',
                       style: TextStyle(
                         fontFamily: AppTheme.fontMono,
                         fontSize: 11.0,

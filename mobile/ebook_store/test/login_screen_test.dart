@@ -58,7 +58,7 @@ void main() {
       // 1. Navigation status bar elements
       expect(find.byType(LoginNavBar), findsOneWidget);
       expect(find.text('✕'), findsOneWidget);
-      expect(find.text('BACA BUKU'), findsOneWidget);
+      expect(find.text('BUKU KITA'), findsOneWidget);
       expect(find.text('SECURE LOGIN'), findsOneWidget);
 
       // 2. Zona A: Expressive Hero Block

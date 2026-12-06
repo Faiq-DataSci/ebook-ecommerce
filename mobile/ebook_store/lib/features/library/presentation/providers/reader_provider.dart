@@ -5,6 +5,8 @@ import '../../domain/entities/signed_url_entity.dart';
 import '../../domain/usecases/get_signed_access_url_usecase.dart';
 import 'library_provider.dart';
 
+export 'library_provider.dart' show readerLocalDataSourceProvider;
+
 class ReaderState {
   final String ebookId;
   final String title;
@@ -76,10 +78,12 @@ class ReaderState {
 class ReaderNotifier extends StateNotifier<ReaderState> {
   final GetSignedAccessUrlUseCase getSignedAccessUrlUseCase;
   final ReaderLocalDataSource? localDataSource;
+  final void Function(int currentPage, int totalPages)? onProgressUpdated;
 
   ReaderNotifier({
     required this.getSignedAccessUrlUseCase,
     this.localDataSource,
+    this.onProgressUpdated,
     required String ebookId,
     String title = 'E-Book Digital',
     int totalPages = 48,
@@ -88,13 +92,24 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
          ReaderState(
            ebookId: ebookId,
            title: title,
-           totalPages: totalPages,
+           totalPages: totalPages > 0 ? totalPages : 0,
            isLoading: autoLoad,
          ),
        ) {
     if (autoLoad) {
       loadAccessUrl();
     }
+  }
+
+  void _persistAndSyncProgress(int currentPage, {int? totalPages}) {
+    final resolvedTotal = (totalPages != null && totalPages > 0)
+        ? totalPages
+        : state.totalPages;
+    localDataSource?.saveLastPage(state.ebookId, currentPage);
+    if (resolvedTotal > 0) {
+      localDataSource?.saveTotalPages(state.ebookId, resolvedTotal);
+    }
+    onProgressUpdated?.call(currentPage, resolvedTotal);
   }
 
   /// Meminta signed URL awal dari backend (`GET /api/v1/ebooks/:id/access-url`)
@@ -111,20 +126,37 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
       final expired = signedUrl.isExpired;
 
       int? savedPage;
+      int? savedTotalPages;
       if (localDataSource != null) {
         savedPage = await localDataSource!.getLastPage(state.ebookId);
+        savedTotalPages = await localDataSource!.getTotalPages(state.ebookId);
       }
+      final resolvedTotal = (savedTotalPages != null && savedTotalPages > 0)
+          ? savedTotalPages
+          : state.totalPages;
       final bool hasResume = savedPage != null && savedPage > 1;
+      final resolvedPage = hasResume
+          ? (resolvedTotal > 0 ? savedPage.clamp(1, resolvedTotal) : savedPage)
+          : (resolvedTotal > 0
+                ? state.currentPage.clamp(1, resolvedTotal)
+                : state.currentPage);
 
       state = state.copyWith(
         isLoading: false,
         signedUrl: signedUrl,
         title: signedUrl.title.isNotEmpty ? signedUrl.title : state.title,
         isExpired: expired,
-        currentPage: hasResume ? savedPage : state.currentPage,
-        initialSavedPage: hasResume ? savedPage : null,
+        totalPages: resolvedTotal,
+        currentPage: resolvedPage,
+        initialSavedPage: hasResume ? resolvedPage : null,
         showResumeNotice: hasResume,
       );
+      if (!expired && resolvedTotal > 0) {
+        _persistAndSyncProgress(resolvedPage, totalPages: resolvedTotal);
+      } else if (!expired) {
+        localDataSource?.saveLastPage(state.ebookId, resolvedPage);
+        onProgressUpdated?.call(resolvedPage, resolvedTotal);
+      }
     } on UnauthenticatedException catch (e) {
       state = state.copyWith(
         isLoading: false,
@@ -195,7 +227,7 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
     if (state.currentPage < state.totalPages) {
       final next = state.currentPage + 1;
       state = state.copyWith(currentPage: next);
-      localDataSource?.saveLastPage(state.ebookId, next);
+      _persistAndSyncProgress(next);
     }
   }
 
@@ -203,37 +235,46 @@ class ReaderNotifier extends StateNotifier<ReaderState> {
     if (state.currentPage > 1) {
       final prev = state.currentPage - 1;
       state = state.copyWith(currentPage: prev);
-      localDataSource?.saveLastPage(state.ebookId, prev);
+      _persistAndSyncProgress(prev);
     }
   }
 
   void goToPage(int page) {
     if (page >= 1 && page <= state.totalPages) {
       state = state.copyWith(currentPage: page);
-      localDataSource?.saveLastPage(state.ebookId, page);
+      _persistAndSyncProgress(page);
     }
   }
 
-  /// Menyesuaikan jumlah halaman dengan jumlah halaman PDF asli.
+  /// Menyesuaikan jumlah halaman dengan jumlah halaman PDF asli
+  /// serta mencatat progres halaman aktif ke penyimpanan & Pustaka.
   void setTotalPages(int totalPages) {
-    if (totalPages <= 0 || totalPages == state.totalPages) return;
-    state = state.copyWith(
-      totalPages: totalPages,
-      currentPage: state.currentPage.clamp(1, totalPages),
-    );
+    if (totalPages <= 0) return;
+    final clampedPage = state.currentPage.clamp(1, totalPages);
+    if (totalPages != state.totalPages || clampedPage != state.currentPage) {
+      state = state.copyWith(
+        totalPages: totalPages,
+        currentPage: clampedPage,
+      );
+    }
+    _persistAndSyncProgress(clampedPage, totalPages: totalPages);
   }
 
   /// Sinkronisasi nomor halaman saat pembaca PDF menggulir halaman.
   void setCurrentPage(int page) {
     if (page >= 1 && page <= state.totalPages && page != state.currentPage) {
       state = state.copyWith(currentPage: page);
-      localDataSource?.saveLastPage(state.ebookId, page);
+      _persistAndSyncProgress(page);
     }
   }
 
   Future<void> resetProgressToBeginning() async {
     state = state.copyWith(currentPage: 1, showResumeNotice: false);
     await localDataSource?.saveLastPage(state.ebookId, 1);
+    if (state.totalPages > 0) {
+      await localDataSource?.saveTotalPages(state.ebookId, state.totalPages);
+    }
+    onProgressUpdated?.call(1, state.totalPages);
   }
 
   void dismissResumeNotice() {
@@ -283,10 +324,6 @@ class ReaderParams {
   int get hashCode => ebookId.hashCode;
 }
 
-final readerLocalDataSourceProvider = Provider<ReaderLocalDataSource>((ref) {
-  return ReaderLocalDataSourceImpl();
-});
-
 final readerNotifierProvider =
     StateNotifierProvider.family<ReaderNotifier, ReaderState, ReaderParams>((
       ref,
@@ -297,6 +334,15 @@ final readerNotifierProvider =
       return ReaderNotifier(
         getSignedAccessUrlUseCase: useCase,
         localDataSource: localDataSource,
+        onProgressUpdated: (currentPage, totalPages) {
+          ref
+              .read(libraryProvider.notifier)
+              .updateReadingProgress(
+                ebookId: params.ebookId,
+                currentPage: currentPage,
+                totalPages: totalPages,
+              );
+        },
         ebookId: params.ebookId,
         title: params.title,
         totalPages: params.totalPages,

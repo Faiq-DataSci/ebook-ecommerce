@@ -2,53 +2,23 @@ import 'package:flutter/material.dart';
 import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
 
-/// Kartu Pemilih Metode Pembayaran (Zona C) sesuai `design.md` §4, §5.2 & `10-checkout-screen.png`:
-/// - Header kuning (`nb-yellow`) dengan border bawah 2dp.
-/// - Opsi pembayaran dengan kotak radio/centang siku 24×24 di sebelah kiri (tanpa emoji).
-/// - Catatan Verifikasi Pembayaran Server-Side di bagian bawah kartu.
+/// Kartu Metode Pembayaran yang selaras 1:1 dengan `CheckoutReviewStep.tsx`
+/// pada `pengunjung-web`: menampilkan satu metode resmi backend yaitu
+/// QRIS Dinamis (Xendit Payment Gateway) dengan verifikasi webhook otomatis.
 class PaymentGatewayCard extends StatelessWidget {
   final String selectedMethod;
-  final ValueChanged<String> onSelectMethod;
+  final ValueChanged<String>? onSelectMethod;
 
   const PaymentGatewayCard({
     super.key,
-    required this.selectedMethod,
-    required this.onSelectMethod,
+    this.selectedMethod = 'QRIS Dinamis (Xendit Payment Gateway)',
+    this.onSelectMethod,
   });
 
-  static const List<Map<String, dynamic>> _methods = <Map<String, dynamic>>[
-    {
-      'name': 'QRIS (Gopay / ShopeePay / Dana)',
-      'desc': 'Verifikasi otomatis instan via QRIS Xendit',
-      'icon': Icons.qr_code_2,
-    },
-    {
-      'name': 'BCA Virtual Account',
-      'desc': 'Nomor VA unik berlaku 24 jam via Xendit',
-      'icon': Icons.account_balance_outlined,
-    },
-    {
-      'name': 'Mandiri Virtual Account',
-      'desc': 'Nomor VA unik berlaku 24 jam via Xendit',
-      'icon': Icons.account_balance_outlined,
-    },
-    {
-      'name': 'BNI Virtual Account',
-      'desc': 'Nomor VA unik berlaku 24 jam via Xendit',
-      'icon': Icons.account_balance_outlined,
-    },
-  ];
-
-  String get _resolvedSelection {
-    final exists = _methods.any((m) => m['name'] == selectedMethod);
-    if (exists) return selectedMethod;
-    return 'QRIS (Gopay / ShopeePay / Dana)';
-  }
+  static const String qrisMethodName = 'QRIS Dinamis (Xendit Payment Gateway)';
 
   @override
   Widget build(BuildContext context) {
-    final activeMethod = _resolvedSelection;
-
     return Container(
       key: const Key('payment_gateway_card'),
       decoration: AppTheme.brutalBox(
@@ -60,7 +30,7 @@ class PaymentGatewayCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          // Header Kuning Penuh (seperti 10-checkout-screen.png)
+          // Header Kuning Penuh
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -74,42 +44,140 @@ class PaymentGatewayCard extends StatelessWidget {
               ),
             ),
             child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: <Widget>[
                 Expanded(
-                  child: Text(
-                    'METODE PEMBAYARAN (XENDIT)',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.labelMd(AppColors.nbBlack),
+                  child: Row(
+                    children: <Widget>[
+                      const Icon(
+                        Icons.qr_code_2,
+                        size: 18,
+                        color: AppColors.nbBlack,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'METODE PEMBAYARAN',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.labelMd(AppColors.nbBlack),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(width: 8),
-                const Icon(
-                  Icons.lock_outline,
-                  size: 16,
-                  color: AppColors.nbBlack,
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.nbBlue,
+                    border: Border.all(color: AppColors.nbBlack, width: 1.5),
+                  ),
+                  child: Text(
+                    'WEBHOOK OTOMATIS',
+                    style: AppTheme.dataMono(AppColors.nbBlack, fontSize: 9),
+                  ),
                 ),
               ],
             ),
           ),
 
-          // Daftar Opsi Kanal Pembayaran
           Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                for (int i = 0; i < _methods.length; i++) ...[
-                  _buildMethodTile(
-                    name: _methods[i]['name'] as String,
-                    desc: _methods[i]['desc'] as String,
-                    icon: _methods[i]['icon'] as IconData,
-                    isSelected: activeMethod == _methods[i]['name'],
-                    onTap: () => onSelectMethod(_methods[i]['name'] as String),
+                // Metode Tunggal Resmi: QRIS Dinamis (Xendit Payment Gateway)
+                InkWell(
+                  key: const Key('payment_method_qris_xendit'),
+                  onTap: () => onSelectMethod?.call(qrisMethodName),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: AppTheme.brutalBox(
+                      color: AppColors.nbYellow,
+                      borderColor: AppColors.nbBlack,
+                      borderWidth: AppTheme.borderDefault,
+                      shadowOffset: 3,
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Container(
+                          width: 40,
+                          height: 40,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: AppColors.nbWhite,
+                            border: Border.all(
+                              color: AppColors.nbBlack,
+                              width: AppTheme.borderDefault,
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.qr_code_2,
+                            size: 22,
+                            color: AppColors.nbBlack,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: <Widget>[
+                                  Text(
+                                    qrisMethodName,
+                                    style: AppTheme.labelSm(
+                                      AppColors.nbBlack,
+                                      fontSize: 13.5,
+                                    ),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 1.5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.nbWhite,
+                                      border: Border.all(
+                                        color: AppColors.nbBlack,
+                                        width: 1.5,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      'DIPILIH',
+                                      style: AppTheme.dataMono(
+                                        AppColors.nbBlack,
+                                        fontSize: 9.5,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                'Kode QRIS dibuat otomatis sesuai total tagihan resmi dari server dan berlaku selama 24 jam. Mendukung e-wallet dan mobile banking berlogo QRIS.',
+                                style: AppTheme.bodySm(
+                                  AppColors.nbBlack,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 10),
-                ],
-                const SizedBox(height: 4),
+                ),
+                const SizedBox(height: 12),
 
                 // Catatan Verifikasi Pembayaran Server-Side
                 Container(
@@ -147,7 +215,7 @@ class PaymentGatewayCard extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'Hak akses e-book hanya terbuka setelah webhook payment gateway mengonfirmasi status Lunas.',
+                              'Total harga dihitung ulang di server dari database katalog. Hak baca PDF privat diterbitkan hanya setelah webhook mengonfirmasi pembayaran lunas.',
                               style: AppTheme.bodySm(
                                 AppColors.nbTextMuted,
                                 fontSize: 12,
@@ -163,80 +231,6 @@ class PaymentGatewayCard extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildMethodTile({
-    required String name,
-    required String desc,
-    required IconData icon,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
-    return Semantics(
-      button: true,
-      selected: isSelected,
-      label: '$name. $desc',
-      child: InkWell(
-        key: Key('payment_method_$name'),
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 58),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          decoration: AppTheme.brutalBox(
-            color: isSelected ? AppColors.nbPaper : AppColors.nbWhite,
-            borderColor: AppColors.nbBlack,
-            borderWidth: AppTheme.borderDefault,
-            shadowOffset: isSelected ? 3 : 0,
-          ),
-          child: Row(
-            children: <Widget>[
-              // Kotak pilihan siku 24×24 di sebelah kiri (design.md §5.2 & 10-checkout-screen.png)
-              Container(
-                width: 24,
-                height: 24,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: isSelected ? AppColors.nbGreen : AppColors.nbWhite,
-                  border: Border.all(
-                    color: AppColors.nbBlack,
-                    width: AppTheme.borderDefault,
-                  ),
-                ),
-                child: isSelected
-                    ? const Icon(
-                        Icons.check,
-                        size: 16,
-                        color: AppColors.nbBlack,
-                      )
-                    : null,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      name,
-                      style: AppTheme.labelSm(AppColors.nbBlack, fontSize: 13),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      desc,
-                      style: AppTheme.bodySm(
-                        AppColors.nbTextMuted,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Icon(icon, size: 20, color: AppColors.nbBlack),
-            ],
-          ),
-        ),
       ),
     );
   }

@@ -34,6 +34,12 @@ class FakeAuthRepositoryForSplash implements AuthRepository {
   }) async {
     throw UnimplementedError();
   }
+
+  @override
+  Future<void> updateCachedUser(UserEntity user) async {}
+
+  @override
+  Future<void> resendSignupVerification({required String email}) async {}
 }
 
 void main() {

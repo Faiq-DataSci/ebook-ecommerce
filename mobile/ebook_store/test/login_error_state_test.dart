@@ -91,10 +91,10 @@ void main() {
         findsOneWidget,
       );
 
-      // 3. Zona C: Form Section with Preserved Email & Error Highlights
+      // 3. Form Section with Preserved Email & Error Highlights (tanpa label zona)
       expect(find.byType(LoginFormZoneC), findsOneWidget);
       expect(find.text('AUTENTIKASI PENGGUNA'), findsOneWidget);
-      expect(find.text('ZONA-C'), findsOneWidget);
+      expect(find.text('ZONA-C'), findsNothing);
 
       // Preserved Email Field has FORMAT VALID badge
       expect(find.text('FORMAT VALID'), findsOneWidget);

@@ -14,6 +14,7 @@ import 'helpers/test_fakes.dart';
 
 class FakeReaderLocalDataSource implements ReaderLocalDataSource {
   final Map<String, int> store = {};
+  final Map<String, int> totalPagesStore = {};
 
   @override
   Future<int?> getLastPage(String ebookId) async => store[ebookId];
@@ -24,8 +25,17 @@ class FakeReaderLocalDataSource implements ReaderLocalDataSource {
   }
 
   @override
+  Future<int?> getTotalPages(String ebookId) async => totalPagesStore[ebookId];
+
+  @override
+  Future<void> saveTotalPages(String ebookId, int totalPages) async {
+    totalPagesStore[ebookId] = totalPages;
+  }
+
+  @override
   Future<void> clearProgress(String ebookId) async {
     store.remove(ebookId);
+    totalPagesStore.remove(ebookId);
   }
 }
 

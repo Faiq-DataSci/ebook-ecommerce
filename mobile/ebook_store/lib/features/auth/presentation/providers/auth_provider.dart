@@ -4,6 +4,7 @@ import '../../data/datasources/auth_local_datasource.dart';
 import '../../data/datasources/auth_remote_datasource.dart';
 import '../../data/repositories/auth_repository_impl.dart';
 import '../../domain/entities/auth_failure.dart';
+import '../../domain/entities/user_entity.dart';
 import '../../domain/repositories/auth_repository.dart';
 import 'auth_state.dart';
 
@@ -176,6 +177,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
       );
       state = AuthState.authenticated(user);
       return true;
+    } on EmailVerificationRequiredException catch (e) {
+      state = AuthState.pendingEmailVerification(
+        email: e.email,
+        message: e.message,
+      );
+      return false;
     } on AuthFailure catch (f) {
       state = AuthState.error(f);
       return false;
@@ -193,6 +200,27 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
+  void clearPendingVerification() {
+    if (state.isPendingEmailVerification) {
+      state = const AuthState.unauthenticated();
+    }
+  }
+
+  /// Mengirim ulang email verifikasi akun baru via Supabase Auth.
+  /// Mengembalikan `null` jika berhasil, atau pesan kendala bila gagal.
+  Future<String?> resendVerificationEmail(String email) async {
+    final cleanEmail = email.trim().toLowerCase();
+    if (cleanEmail.isEmpty) return 'Alamat email tidak ditemukan.';
+    try {
+      await _repository.resendSignupVerification(email: cleanEmail);
+      return null;
+    } on AuthFailure catch (f) {
+      return f.message;
+    } catch (_) {
+      return 'Gagal mengirim ulang email verifikasi. Coba beberapa saat lagi.';
+    }
+  }
+
   Future<void> logout() async {
     state = const AuthState.loading();
     await _repository.logout();
@@ -205,6 +233,44 @@ class AuthNotifier extends StateNotifier<AuthState> {
       state = AuthState.authenticated(cached);
     } else {
       state = const AuthState.unauthenticated();
+    }
+  }
+
+  /// Menyinkronkan perubahan profil (nama / telepon) dari halaman Akun ke state
+  /// autentikasi dan cache lokal agar sapaan Beranda langsung diperbarui.
+  Future<void> syncUserProfile({
+    required String fullName,
+    String? phone,
+  }) async {
+    final current = state.user;
+    if (current == null || !state.isAuthenticated) return;
+
+    final cleanName = fullName.trim();
+    final nextName = cleanName.isNotEmpty ? cleanName : current.fullName;
+    final cleanPhone = phone?.trim();
+    final nextPhone = (cleanPhone != null && cleanPhone.isNotEmpty)
+        ? cleanPhone
+        : null;
+
+    if (current.fullName == nextName && current.phone == nextPhone) {
+      return;
+    }
+
+    final updated = UserEntity(
+      id: current.id,
+      email: current.email,
+      fullName: nextName,
+      role: current.role,
+      isActive: current.isActive,
+      token: current.token,
+      refreshToken: current.refreshToken,
+      phone: nextPhone,
+    );
+    state = AuthState.authenticated(updated);
+    try {
+      await _repository.updateCachedUser(updated);
+    } catch (_) {
+      // Abaikan error penyimpanan lokal agar state UI tetap sinkron
     }
   }
 }

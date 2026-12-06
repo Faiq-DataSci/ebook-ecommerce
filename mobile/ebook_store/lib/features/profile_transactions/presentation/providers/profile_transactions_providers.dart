@@ -98,9 +98,14 @@ class ProfileState {
 class ProfileNotifier extends StateNotifier<ProfileState> {
   final GetProfileUseCase _getProfile;
   final UpdateProfileUseCase _updateProfile;
+  final void Function(UserProfileEntity profile)? onProfileSynced;
 
-  ProfileNotifier(this._getProfile, this._updateProfile, {bool autoLoad = true})
-    : super(const ProfileState()) {
+  ProfileNotifier(
+    this._getProfile,
+    this._updateProfile, {
+    bool autoLoad = true,
+    this.onProfileSynced,
+  }) : super(const ProfileState()) {
     if (autoLoad) load();
   }
 
@@ -114,6 +119,7 @@ class ProfileNotifier extends StateNotifier<ProfileState> {
       final profile = await _getProfile();
       if (!mounted) return;
       state = state.copyWith(status: ProfileStatus.loaded, profile: profile);
+      onProfileSynced?.call(profile);
     } catch (e) {
       if (!mounted) return;
       final info = describeFailure(e);
@@ -139,6 +145,7 @@ class ProfileNotifier extends StateNotifier<ProfileState> {
         isSaving: false,
         clearError: true,
       );
+      onProfileSynced?.call(updated);
       return null;
     } on ProfileFailure catch (f) {
       if (mounted) {
@@ -165,6 +172,11 @@ final profileProvider = StateNotifierProvider<ProfileNotifier, ProfileState>((
     ref.watch(getProfileUseCaseProvider),
     ref.watch(updateProfileUseCaseProvider),
     autoLoad: authUserId != null,
+    onProfileSynced: (profile) {
+      ref
+          .read(authNotifierProvider.notifier)
+          .syncUserProfile(fullName: profile.fullName, phone: profile.phone);
+    },
   );
 });
 
