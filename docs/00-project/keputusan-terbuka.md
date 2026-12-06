@@ -37,13 +37,15 @@ Dokumen ini berfungsi sebagai *Decision Register* untuk melacak keputusan arsite
 - **Dampak:** Skema tabel konfigurasi bobot SAW & parameter endpoint `/recommendations/saw`.
 - **Target Kunci:** Milestone M1 (Minggu 2).
 
-### 6. Ulasan & Rating
-- **Pertanyaan:** Bagaimana cakupan fitur ulasan/rating e-book (siapa yang boleh memberi rating, moderasi, dan pengaruhnya ke SAW)?
+### 6. Ulasan & Rating — `[ADA]` sebagian
+- **Terimplementasi:** model `EbookReview` (migrasi `20261203000000_add_ebook_reviews`), `GET/POST /api/v1/ebooks/:id/reviews`, `DELETE /api/v1/ebooks/:id/reviews/me`, penanda `isVerifiedPurchase` dari `EbookAccess` aktif, dan penghitungan ulang `ratingAvg`.
+- **Masih `[RENCANA]`:** pembatasan hanya pembeli sah (saat ini `CUSTOMER`/`ADMIN` yang login boleh mengulas) dan moderasi admin.
+- **Pertanyaan awal (arsip):** Bagaimana cakupan fitur ulasan/rating e-book (siapa yang boleh memberi rating, moderasi, dan pengaruhnya ke SAW)?
 - **Opsi:**
   1. **Hanya Pembeli Sah (`EbookAccess` aktif):** Hanya pelanggan yang sudah membeli e-book yang boleh memberi rating `1–5`, otomatis memperbarui `ratingAvg` pada tabel `ebooks`.
   2. **Rating Dikelola Admin / Awal Statis:** `ratingAvg` diinput/dikelola admin pada fase awal, fitur ulasan pelanggan ditunda ke fase berikutnya.
 - **Rekomendasi Teknis:** Opsi 1 untuk integritas data bisnis (mencegah rating palsu), dengan validasi kepemilikan `EbookAccess` di backend.
-- **Dampak:** Penambahan model `Review` pada `prisma/schema.prisma` bila Opsi 1 dipilih.
+- **Dampak:** Model `EbookReview` sudah ditambahkan pada `prisma/schema.prisma`.
 - **Target Kunci:** Milestone M1 (Minggu 2).
 
 ### 7. Kebijakan E-Book Tanpa Rating

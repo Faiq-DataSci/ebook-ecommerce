@@ -71,7 +71,7 @@ flowchart TB
 | **`web/admin-web`** | React + TypeScript + Vite (Neo-Brutalism) | `[ADA]` template; migrasi TS & fitur `[RENCANA]` | Antarmuka operasional Admin untuk CRUD kategori/e-book, unggah PDF via backend, pantau pelanggan/pesanan/pembayaran/transaksi, laporan, dan bobot SAW. |
 | **`backend/`** | Node.js + Express + TypeScript + Zod + Prisma 7 (ESM) | `[ADA]` fondasi (`/health`, env, validate, `schema.prisma`); bisnis `[RENCANA]` | Pusat otorisasi JWT & `RBAC`, validasi Zod, orkestrasi transaksi DB atomik, verifikasi webhook payment gateway, kalkulasi SAW, dan penerbitan `signed URL`. |
 | **Supabase Auth** | Layanan Autentikasi Terkelola | `[ADA]` keputusan #2; integrasi `[RENCANA]` | Mengelola registrasi, login, dan penerbitan `JWT`; diverifikasi oleh `backend/` sebelum akses resource. |
-| **PostgreSQL Supabase** | PostgreSQL + Prisma 7 (`prisma.config.ts`) | `[ADA]` `schema.prisma` (8 model); migrasi `[RENCANA]` | Penyimpanan persisten data relasional (`users`, `categories`, `ebooks`, `orders`, `order_items`, `payments`, `transactions`, `ebook_accesses`). |
+| **PostgreSQL Supabase** | PostgreSQL + Prisma 7 (`prisma.config.ts`) | `[ADA]` `schema.prisma` (12 model) & 4 migrasi | Penyimpanan persisten data relasional (`users`, `categories`, `ebooks`, `orders`, `order_items`, `payments`, `transactions`, `ebook_accesses`). |
 | **Supabase Storage (`bucket privat`)** | Object Storage Privat | `[ADA]` helper dasar & keputusan #4; integrasi `[RENCANA]` | Menyimpan file PDF e-book secara privat tanpa akses publik bebas. |
 | **Payment Gateway** | Xendit QRIS | `[ADA]` keputusan #3; integrasi `[RENCANA]` | Memproses pembayaran daring nyata dan mengirim notifikasi status ke *webhook* `backend/`. |
 

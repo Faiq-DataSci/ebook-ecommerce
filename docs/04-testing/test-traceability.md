@@ -20,7 +20,7 @@
 | **FR-C09** | `BP-C09` (Status Pesanan & Pembayaran) | Order/Payment | `TC-ORD-09`, `TC-PAY-08`–`10` | Integration | `GET /api/v1/payments/:id`, `GET /api/v1/orders/:id` | [`test-cases.md`](./test-cases.md) | `[RENCANA]` |
 | **FR-C10** | `BP-C10` (Riwayat Pembelian) | Order | `TC-ORD-07`, `TC-ORD-08` | Integration | `GET /api/v1/orders`, `GET /api/v1/orders/:id` | [`test-cases.md`](./test-cases.md) | `[RENCANA]` |
 | **FR-C11** | `BP-C11`, `BP-C12` (Akses & Baca PDF) | Ebook Access | `TC-ACC-01`–`05` | Integration | `GET /api/v1/library`, `POST /api/v1/ebooks/:id/access-url` | [`test-cases.md`](./test-cases.md) | `[RENCANA]` |
-| **FR-C12** | Ulasan & Rating *(Terbuka)* | Review | — *(menunggu Keputusan #6, #7)* | — | Belum ada | [`keputusan-terbuka.md`](../00-project/keputusan-terbuka.md) | `[RENCANA]` |
+| **FR-C12** | Ulasan & Rating *(Terbuka)* | EbookReview | `review-routes.test.ts` (mock service; belum dijalankan ulang) | — | Backend `[ADA]` | [`keputusan-terbuka.md`](../00-project/keputusan-terbuka.md) | `[RENCANA]` |
 | **FR-A01** | `BP-A01`, `BP-A02` (Login & RBAC Admin) | Admin Auth | `TC-FOUND-02`, `TC-AUTH-05`, `06`, `TC-ADM-10` | Integration | `GET /api/v1/admin/ping`, `/admin/*` | [`security-testing.md`](./security-testing.md) | `[ADA]` (`401` ping) / `[RENCANA]` |
 | **FR-A02** | Dashboard Admin | Admin | `TC-ADM-01` | Integration | `GET /api/v1/admin/dashboard` | [`test-cases.md`](./test-cases.md) | `[RENCANA]` |
 | **FR-A03** | `BP-A03` (Manajemen Kategori) | Admin Category | `TC-CAT-07`–`09`, `TC-ADM-02` | Integration | `/api/v1/admin/categories*` | [`test-cases.md`](./test-cases.md) | `[RENCANA]` |

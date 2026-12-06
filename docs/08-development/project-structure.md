@@ -44,13 +44,13 @@ ebook-ecommerce/
   - `storage/supabase-storage.ts`: Helper bucket privat (`ebooks-private`) dan *signed URL* PDF.
 - `src/middlewares/`: `auth.middleware.ts`, `error.middleware.ts`, `not-found.middleware.ts`, `rate-limit.middleware.ts`, `security.middleware.ts`, `upload.middleware.ts`, `validate.middleware.ts`.
 - `src/modules/`: Arsitektur modular per domain (`controller`, `routes`, `schema`, `service`, `repository`):
-  - `admin/` (beserta `repositories/` untuk category, customer, dashboard, ebook, saw, transaction)
-  - `auth/`, `catalog/`, `ebook-access/`, `orders/`, `payments/`, `recommendations/`, `transactions/`, `users/`
+  - `admin/` (beserta `repositories/` untuk author, category, customer, dashboard, ebook, saw, transaction)
+  - `auth/`, `catalog/`, `ebook-access/`, `orders/`, `payments/`, `recommendations/`, `reviews/`, `transactions/`, `users/`
 - `src/services/saw.service.ts`: Engine perhitungan SPK SAW (*backend-only*).
 - `src/utils/`: `app-error.ts`, `audit-logger.ts`, `response.ts`, `ttl-cache.ts`.
-- `prisma/`: `schema.prisma` (10 model), `migrations/` (`20261116000000_init/`, `20261126000000_add_saw_criteria/`), `seed.ts`, `seed-data.ts`.
+- `prisma/`: `schema.prisma` (12 model), `migrations/` (`20261116000000_init/`, `20261126000000_add_saw_criteria/`, `20261203000000_add_ebook_reviews/`, `20261203120000_add_authors/`), `seed.ts`, `seed-data.ts`.
 - `scripts/verify-cloud-live.ts`: Skrip verifikasi konektivitas live Supabase & Xendit (`npm run test:cloud`).
-- `tests/`: **19 file test Vitest** (`health.test.ts`, 12 unit tests di `tests/unit/`, 6 integration tests di `tests/integration/`).
+- `tests/`: **21 file test Vitest** (`health.test.ts`, 13 file di `tests/unit/`, 7 file di `tests/integration/`).
 
 ---
 
@@ -59,9 +59,9 @@ ebook-ecommerce/
 - **`web/admin-web/`:**
   - `src/app/` (`layouts/`, `navigation/`, `hooks/`, `providers/`, `router/`), `src/features/` (`authentication`, `dashboard`, `ebooks`, `categories`, `authors-publishers`, `transactions`, `finance`, `analytics`, `spk-recommendations`, `system-management`), `src/services/` (`api/`, `supabase/`), `src/shared/`, `src/styles/`, dan `scripts/` (`test-auth.mjs`, `test-catalog-service.mjs`).
 - **`web/pengunjung-web/`:**
-  - `src/app/` (`App.tsx`, `router.tsx`, `providers/`), `src/components/`, `src/features/` (`home`, `catalog`, `recommendations`, `book-detail`, `auth`, `library`, `orders`), `src/services/` (`api/`, `auth/book/order/payment.service.ts`), `src/data/`, `src/hooks/`, `src/types/`, `src/utils/`, `src/constants/`, `src/styles/`.
+  - `src/app/` (`App.tsx`, `router.tsx` — 13 rute, `providers/`), `src/components/` (termasuk `MobileBottomNav.tsx`), `src/features/` (`home`, `catalog`, `recommendations`, `book-detail`, `cart`, `checkout`, `auth`, `library` + `PdfPageCanvas.tsx`, `orders`), `src/services/` (`api/`, `auth/book/order/payment/review/demoQris.service.ts`), `src/data/`, `src/hooks/`, `src/types/`, `src/utils/` (termasuk `decodeQrFromImage.ts`), `src/constants/`, `src/styles/`.
 - **`mobile/ebook_store/`:**
-  - `lib/app/`, `lib/core/`, `lib/theme/`, dan `lib/features/` (`splash`, `auth`, `home`, `catalog`, `recommendations`, `cart`, `checkout`, `library`, `profile_transactions`), serta `test/` (**20 file `*_test.dart`**).
+  - `lib/app/`, `lib/core/` (`config/api_config.dart`, `network/dio_client.dart`, `widgets/storefront_*.dart`), `lib/theme/`, dan `lib/features/` (**10 modul**: `splash`, `auth`, `home`, `catalog`, `recommendations`, `reviews`, `cart`, `checkout`, `library`, `profile_transactions`), serta `test/` (**24 file `*_test.dart`, 136 tes**).
 
 ---
 

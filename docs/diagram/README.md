@@ -139,7 +139,7 @@ Sesuai arsitektur dokumentasi final (maksimal 5 file `.drawio`), seluruh diagram
 | **DFD Level 2** | Tidak dibuat | Dekomposisi hingga DFD Level 1 (`4.1` hingga `6.2`) dan `SAW Data Flow` (`3.1` hingga `3.4`) sudah mencapai tingkat atomik fungsi service/controller aktual. |
 | **Deployment Architecture (di `04-system-architecture`)** | Tidak diduplikasi | Ditempatkan eksklusif pada `02-uml/uml-diagrams.drawio` halaman `Deployment Diagram`. |
 | **Activity dan Sequence SAW (di `02-uml`)** | Tidak diduplikasi | Ditempatkan eksklusif pada `05-spk/spk-saw.drawio` halaman `SAW Activity Diagram` dan `SAW Sequence Diagram`. |
-| **ERD / Flow Modul Ulasan (`Review`)** | `PLANNED` (Belum dibuat) | Belum ada tabel `reviews` maupun endpoint ulasan di `backend/prisma/schema.prisma` (Keputusan Terbuka #6). |
+| **ERD / Flow Modul Ulasan (`Review`)** | `PLANNED` (Belum dibuat) | Tabel `ebook_reviews` & endpoint ulasan kini `[ADA]` di backend, namun diagram belum dibuat (Keputusan Terbuka #6). |
 | **ERD / Flow Snapshot Riwayat SAW** | `PLANNED` (Belum dibuat) | Belum ada tabel penyimpanan historis skor SAW di `schema.prisma` (Keputusan Terbuka #11). |
 | **ERD Entitas Terpisah `Authors` dan `Publishers`** | `PLANNED` (Belum dibuat) | Di database aktual `ebooks.author` masih berupa kolom string `VARCHAR(150)` (gap terhadap `AuthorPublisherPage` di `admin-web`). |
 | **`00-index.drawio`** | Tidak dibuat | Indeks dokumentasi menggunakan `README.md` ini, bukan file `.drawio` indeks terpisah. |

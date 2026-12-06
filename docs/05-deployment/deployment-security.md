@@ -12,7 +12,7 @@
 | **HTTP Security Headers (`helmet`)** | `[ADA]` di `backend/src/app.ts` | Dipasang global sebelum route API |
 | **Kebijakan CORS (`cors`)** | `[ADA]` di `backend/src/app.ts` | Memeriksa `env.CORS_ORIGINS`; produksi wajib membatasi ke domain HTTPS resmi (`[RENCANA]`) |
 | **Batas Payload JSON** | `[ADA]` di `backend/src/app.ts` | `express.json({ limit: '1mb' })` |
-| **Rate Limiting (`express-rate-limit`)** | `[ADA]` file `rate-limit.middleware.ts` / `[RENCANA]` mount | File middleware tersedia, namun belum dipasang di `app.ts` (`[RENCANA]`) |
+| **Rate Limiting (`express-rate-limit`)** | `[ADA]` | `apiRateLimiter` (`/api/v1`) & `sensitiveEndpointLimiter` (`/admin`, `/auth`, `/payments`) terpasang di `app.ts` & teruji di `security-hardening.test.ts` |
 | **HTTPS / TLS End-to-End** | `[RENCANA]` | Wajib aktif untuk backend API, static web, dan webhook gateway |
 | **Bucket Privat & Signed URL** | `[RENCANA]` | `ebooks-private` (`SUPABASE_EBOOK_BUCKET`); PDF tidak pernah diekspos publik |
 | **Verifikasi Signature Webhook** | `[RENCANA]` | Validasi menggunakan `PAYMENT_GATEWAY_WEBHOOK_SECRET` + idempotensi |
@@ -30,7 +30,7 @@
    - Pisahkan kredensial proyek Supabase & Payment Gateway antara lingkungan **Development/Staging** dan **Production**.
    - Siapkan prosedur rotasi segera apabila terjadi indikasi kebocoran secret.
 3. **Perlindungan Endpoint Publik & Webhook:**
-   - Pasang `rate-limit.middleware.ts` pada `app.ts` sebelum rilis produksi, khususnya untuk endpoint autentikasi, checkout, dan SAW (`[RENCANA]`).
+   - `rate-limit.middleware.ts` sudah terpasang pada `app.ts` (`[ADA]`); lakukan tuning batas permintaan sesuai trafik produksi sebelum go-live (`[RENCANA]`).
    - Pastikan endpoint webhook payment gateway memverifikasi signature kriptografis dan mengabaikan pemrosesan ganda (idempoten).
 4. **Perlindungan Konten Digital (PDF):**
    - Pastikan bucket `ebooks-private` di Supabase Storage berstatus **Private** dan tidak memiliki policy baca publik (`SELECT` untuk `anon`).

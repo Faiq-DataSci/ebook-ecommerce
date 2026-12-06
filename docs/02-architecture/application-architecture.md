@@ -14,7 +14,7 @@
   - `error.middleware.ts` (`[ADA]` aktif di `app.ts`; catatan: terdapat `middleware/error-handler.ts` duplikat yang belum disatukan).
   - `rate-limit.middleware.ts` (`[ADA]` berkas, `[RENCANA]` pemasangan pada rute sensitif di `app.ts`).
 - **Controller & Service (`[RENCANA]`):** Mengorkestrasi logika bisnis katalog, pesanan, pembayaran, akses PDF, laporan, dan **SAW Service** (fungsi murni *backend-only*).
-- **Repository / Prisma Client (`config/prisma.ts` `[ADA]`):** Akses *type-safe* ke PostgreSQL Supabase melalui Prisma 7 (`schema.prisma` 8 model `[ADA]`; migrasi `[RENCANA]`).
+- **Repository / Prisma Client (`config/prisma.ts` `[ADA]`):** Akses *type-safe* ke PostgreSQL Supabase melalui Prisma 7 (`schema.prisma` 12 model `[ADA]`; migrasi `[RENCANA]`).
 - **Integrasi Eksternal:** Supabase Auth (`config/supabase.ts` `[ADA]`), Storage helper (`integrations/storage/supabase-storage.ts` `[ADA]` dengan `createPrivatePdfSignedUrl`), Payment Gateway (`[RENCANA]`).
 - **Logging, Observabilitas, & Testing:** `console.error` dasar pada error handler (`[ADA]`); logging terstruktur produksi (`[RENCANA]`). **Unit test** Vitest: 2 berkas, 5 tes lulus (`[ADA]`); integration test fitur bisnis (`[RENCANA]`).
 

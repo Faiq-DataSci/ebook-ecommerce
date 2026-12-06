@@ -46,7 +46,7 @@ Basis data ini dirancang untuk mengelola seluruh data transaksional, katalog, au
 Model berikut **belum tersedia** pada `schema.prisma` dan baru akan ditambahkan apabila keputusan terbuka terkait disahkan:
 - **Konfigurasi Bobot SAW (`SawCriterionConfig` — `[RENCANA]`):** Menyimpan kriteria aktif, tipe (`BENEFIT`/`COST`), bobot (`Σ = 1.0`), dan versi konfigurasi (menunggu Keputusan #5 & #9).
 - **Snapshot & Audit Hasil SAW (`SawCalculationSnapshot` — `[RENCANA]`):** Menyimpan rekam jejak matriks keputusan, skor, dan ranking historis (menunggu Keputusan #11).
-- **Ulasan & Rating (`Review` — `[RENCANA]`):** Menyimpan ulasan pembeli sebagai sumber pembaruan `Ebook.ratingAvg` (menunggu Keputusan #6 & #7).
+- **Ulasan & Rating (`EbookReview` — `[ADA]`):** Menyimpan ulasan sebagai sumber pembaruan `Ebook.ratingAvg`; pembatasan hanya pembeli sah & moderasi masih `[RENCANA]` (Keputusan #6).
 
 ---
 

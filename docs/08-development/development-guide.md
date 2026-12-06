@@ -83,7 +83,7 @@ backend/
 │   └── unit/
 │       └── validate.test.ts  # Unit test Zod & response [ADA]
 ├── prisma/
-│   ├── schema.prisma    # 8 model & 3 enum [ADA]
+│   ├── schema.prisma    # 12 model & 4 enum [ADA]
 │   └── migrations/      # [RENCANA] belum ada
 ├── prisma.config.ts     # Konfigurasi Prisma 7 [ADA]
 ├── vitest.config.ts     # Konfigurasi Vitest [ADA]

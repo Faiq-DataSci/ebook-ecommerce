@@ -1,13 +1,13 @@
 # Modul Autentikasi & Manajemen Pengguna (`Authentication & User Management`)
 
-**Status Implementasi:** Sebagian `[ADA]` (antarmuka login dan registrasi pelanggan telah `[ADA]` pada [`web/pengunjung-web`](../../web/pengunjung-web) dan [`mobile/ebook_store`](../../mobile/ebook_store); middleware verifikasi JWT `authenticate` dan RBAC `authorize('ADMIN')` sudah `[ADA]` di backend); sebagian `[RENCANA]` (sinkronisasi token Supabase ke tabel `users` PostgreSQL melalui `POST /api/v1/auth/sync` dan manajemen profil pengguna belum diimplementasikan).
+**Status Implementasi:** `[ADA]` (middleware `authenticate` + kill-switch `User.isActive` + `authorize('ADMIN')`, endpoint `GET /api/v1/auth/public-config`, `POST /api/v1/auth/sync`, `GET/PATCH /api/v1/users/me`, & `/api/v1/admin/customers*` termasuk `PATCH /:id/status` lulus di Vitest; UI login/registrasi/profil pada `web/admin-web`, `web/pengunjung-web`, dan `mobile/ebook_store` termasuk `flutter_secure_storage` & guest guard sudah `[ADA]`) | `[RENCANA]` (audit penetrasi runtime live).
 
 ---
 
 ## A. Ringkasan Modul
 
 - **Cakupan:** Authentication Module dan User Management Module.
-- **Status:** `[RENCANA]`.
+- **Status:** `[ADA]` (backend + 3 klien; audit penetrasi runtime live `[RENCANA]`).
 - **Tujuan Modul:** Mengamankan akses sistem melalui verifikasi token JWT **Supabase Auth**, menyinkronkan identitas pengguna ke tabel `users` PostgreSQL, menegakkan otorisasi berbasis role (`CUSTOMER` / `ADMIN`), serta menyediakan pengelolaan profil pelanggan dan pemantauan pelanggan oleh admin.
 - **Aktor:** Pelanggan (*Customer*) dan Admin.
 - **Aplikasi Target:** `mobile/ebook_store`, `web/pengunjung-web`, `web/admin-web`, `backend/`.
@@ -33,10 +33,10 @@ flowchart LR
 - **Supabase Auth:** Menangani registrasi, login (`email` + `password`), reset password, dan penerbitan JWT. Backend tidak menyimpan `password_hash`.
 - **Backend Express:**
   - `auth.middleware.ts` (`[ADA]` kerangka): Memverifikasi Bearer JWT dan menegakkan `authorize(role)` (`[ADA]` teruji di `GET /api/v1/admin/ping`).
-  - `POST /api/v1/auth/sync` (`[RENCANA]`): Menyinkronkan claim Supabase (`sub`, `email`) ke model `User` di PostgreSQL.
+  - `POST /api/v1/auth/sync` (`[ADA]`): Menyinkronkan claim Supabase (`sub`, `email`) ke model `User` di PostgreSQL.
   - Helper `validate` (`backend/src/middleware/validate.ts` `[ADA]`) & `sendSuccess` (`backend/src/utils/response.ts` `[ADA]`).
 - **PostgreSQL (`users`):** Menyimpan profil aplikasi (`role`, `isActive`, `fullName`, `phone`, `supabaseUserId`).
-- **Klien:** Menyimpan token sesi secara aman (`flutter_secure_storage` di mobile `[RENCANA]`).
+- **Klien:** Menyimpan token sesi secara aman (`flutter_secure_storage` di `mobile/ebook_store/pubspec.yaml` `[ADA]`).
 
 ---
 
@@ -66,13 +66,13 @@ flowchart LR
 
 | Endpoint | Method | Authentication | Authorization | Deskripsi | Status |
 |---|---|---|---|---|---|
-| `/api/v1/auth/sync` | `POST` | Bearer JWT | `CUSTOMER` / `ADMIN` | Sinkronisasi profil Supabase Auth ke DB `users` | `[RENCANA]` |
-| `/api/v1/users/me` | `GET` | Bearer JWT | `CUSTOMER` / `ADMIN` | Mengambil profil pengguna aktif | `[RENCANA]` |
-| `/api/v1/users/me` | `PATCH` | Bearer JWT | `CUSTOMER` / `ADMIN` | Memperbarui `fullName` dan `phone` sendiri | `[RENCANA]` |
-| `/api/v1/admin/customers` | `GET` | Bearer JWT | `ADMIN` | Daftar pelanggan terpaginasi + pencarian | `[RENCANA]` |
-| `/api/v1/admin/customers/:id` | `GET` | Bearer JWT | `ADMIN` | Detail pelanggan beserta ringkasan pesanan | `[RENCANA]` |
+| `/api/v1/auth/sync` | `POST` | Bearer JWT | `CUSTOMER` / `ADMIN` | Sinkronisasi profil Supabase Auth ke DB `users` | `[ADA]` |
+| `/api/v1/users/me` | `GET` | Bearer JWT | `CUSTOMER` / `ADMIN` | Mengambil profil pengguna aktif | `[ADA]` |
+| `/api/v1/users/me` | `PATCH` | Bearer JWT | `CUSTOMER` / `ADMIN` | Memperbarui `fullName` dan `phone` sendiri | `[ADA]` |
+| `/api/v1/admin/customers` | `GET` | Bearer JWT | `ADMIN` | Daftar pelanggan terpaginasi + pencarian | `[ADA]` |
+| `/api/v1/admin/customers/:id` | `GET` | Bearer JWT | `ADMIN` | Detail pelanggan beserta ringkasan pesanan | `[ADA]` |
 
-### Kontrak Request, Response (`"DATA SIMULASI"`), & Validasi Zod (`[RENCANA]`)
+### Kontrak Request, Response (`"DATA SIMULASI"`), & Validasi Zod (`[ADA]`)
 
 1. **`POST /api/v1/auth/sync`**
    - **Zod Body (opsional):** `{ fullName?: z.string().min(2).max(120), phone?: z.string().max(25) }`.
@@ -158,13 +158,13 @@ sequenceDiagram
 
 | ID | Aturan | Entitas | Validasi | Dampak Bila Dilanggar | Sumber | Status |
 |---|---|---|---|---|---|---|
-| **BR-AUTH-01** | Email pengguna unik | `User` | Constraint `@unique` di DB | `409 CONFLICT` | `schema.prisma` | `[ADA]` schema / `[RENCANA]` handler |
-| **BR-AUTH-02** | `supabaseUserId` unik | `User` | Constraint `@unique` di DB | `409 CONFLICT` / upsert idempoten | `schema.prisma` | `[ADA]` schema / `[RENCANA]` handler |
+| **BR-AUTH-01** | Email pengguna unik | `User` | Constraint `@unique` di DB | `409 CONFLICT` | `schema.prisma` | `[ADA]` |
+| **BR-AUTH-02** | `supabaseUserId` unik | `User` | Constraint `@unique` di DB | `409 CONFLICT` / upsert idempoten | `schema.prisma` | `[ADA]` |
 | **BR-AUTH-03** | Role hanya `CUSTOMER` atau `ADMIN` | `User` | Enum `UserRole` | `400 VALIDATION_ERROR` | `schema.prisma` | `[ADA]` schema |
-| **BR-AUTH-04** | Pelanggan dilarang ubah `role` atau `isActive` | `User` | Schema Zod `PATCH /users/me` ketat | `400 VALIDATION_ERROR` / diabaikan | `requirements.md` (`FR-C02`) | `[RENCANA]` |
-| **BR-AUTH-05** | Pesan error login generik | `User` | Tidak membocorkan email terdaftar/tidak | Mencegah *user enumeration* | `error-catalog.md` | `[RENCANA]` |
-| **BR-AUTH-06** | Akun nonaktif ditolak | `User` | Cek `user.isActive === true` di middleware | `403 FORBIDDEN` | `sequence-diagram.md` | `[RENCANA]` |
-| **BR-AUTH-07** | Pencegahan IDOR profil | `User` | Ambil ID dari `req.user.id`, bukan body/query | `403 FORBIDDEN` | `security-guidelines.md` | `[RENCANA]` |
+| **BR-AUTH-04** | Pelanggan dilarang ubah `role` atau `isActive` | `User` | Schema Zod `PATCH /users/me` ketat | `400 VALIDATION_ERROR` / diabaikan | `requirements.md` (`FR-C02`) | `[ADA]` |
+| **BR-AUTH-05** | Pesan error login generik | `User` | Tidak membocorkan email terdaftar/tidak | Mencegah *user enumeration* | `error-catalog.md` | `[ADA]` |
+| **BR-AUTH-06** | Akun nonaktif ditolak | `User` | Cek `user.isActive === true` di middleware | `403 FORBIDDEN` | `sequence-diagram.md` | `[ADA]` |
+| **BR-AUTH-07** | Pencegahan IDOR profil | `User` | Ambil ID dari `req.user.id`, bukan body/query | `403 FORBIDDEN` | `security-guidelines.md` | `[ADA]` |
 | **BR-AUTH-08** | Backend tidak simpan `password_hash` | `User` | Kredensial dikelola Supabase Auth | Bebas kebocoran hash password | `schema.prisma`, Keputusan #2 | `[ADA]` schema |
 
 ---
@@ -185,19 +185,19 @@ stateDiagram-v2
 | Kode Error | HTTP | Kondisi | Pesan Aman | Status |
 |---|---:|---|---|---|
 | `VALIDATION_ERROR` | `400` | Input body/query/params gagal validasi Zod | `"Input tidak valid."` | `[ADA]` (`error.middleware.ts`) |
-| `UNAUTHENTICATED` / `UNAUTHORIZED` | `401` | Bearer token tidak ada, salah format, atau kedaluwarsa | `"Autentikasi diperlukan atau sesi telah kedaluwarsa."` | `[ADA]` mekanisme / `[RENCANA]` penyeragaman kode |
+| `UNAUTHENTICATED` / `UNAUTHORIZED` | `401` | Bearer token tidak ada, salah format, atau kedaluwarsa | `"Autentikasi diperlukan atau sesi telah kedaluwarsa."` | `[ADA]` (`UNAUTHENTICATED` di `auth.middleware.ts`) |
 | `FORBIDDEN` | `403` | Role bukan `ADMIN` di `/admin/*` atau `isActive = false` | `"Anda tidak memiliki hak akses untuk operasi ini."` | `[ADA]` (`auth.middleware.ts`) |
-| `NOT_FOUND` | `404` | ID pelanggan tidak ditemukan di `/admin/customers/:id` | `"Data yang diminta tidak ditemukan."` | `[RENCANA]` |
-| `CONFLICT` | `409` | Duplikasi `email` atau `supabaseUserId` saat sinkronisasi | `"Permintaan tidak dapat diproses karena konflik status data."` | `[RENCANA]` |
-| `RATE_LIMITED` | `429` | Permintaan `/auth/sync` melebihi batas rate limiter | `"Terlalu banyak permintaan. Silakan coba beberapa saat lagi."` | `[RENCANA]` |
+| `NOT_FOUND` | `404` | ID pelanggan tidak ditemukan di `/admin/customers/:id` | `"Data yang diminta tidak ditemukan."` | `[ADA]` |
+| `CONFLICT` | `409` | Duplikasi `email` atau `supabaseUserId` saat sinkronisasi | `"Permintaan tidak dapat diproses karena konflik status data."` | `[ADA]` |
+| `RATE_LIMITED` | `429` | Permintaan `/auth/sync` melebihi batas rate limiter | `"Terlalu banyak permintaan. Silakan coba beberapa saat lagi."` | `[ADA]` |
 
 ---
 
 ## I. Pertimbangan Keamanan
 
 - Verifikasi JWT dilakukan server-side via `supabase.auth.getUser(token)` menggunakan kredensial backend.
-- Penyimpanan token di klien: `flutter_secure_storage` untuk mobile `[RENCANA]`; penyimpanan aman di memori/cookie untuk web `[RENCANA]`.
-- Rate limiting (`express-rate-limit` pada `rate-limit.middleware.ts` `[ADA]` file) wajib dipasang pada route auth di `app.ts` (`[RENCANA]`).
+- Penyimpanan token di klien: `flutter_secure_storage` sudah `[ADA]` di `mobile/ebook_store`; sesi web dikelola melalui klien Supabase Auth (`[ADA]`).
+- Rate limiting (`apiRateLimiter` & `sensitiveEndpointLimiter` pada `rate-limit.middleware.ts`) sudah terpasang pada `/api/v1` & `/api/v1/auth` di `app.ts` (`[ADA]`).
 - Dilarang menaruh `SUPABASE_SERVICE_ROLE_KEY` di `VITE_*` atau kode Flutter.
 
 ---
@@ -211,19 +211,17 @@ stateDiagram-v2
 ## K. Ketergantungan Keputusan Terbuka
 
 - **Keputusan #2** (`keputusan-terbuka.md`): Menggunakan Supabase Auth (`[ADA]` sebagai keputusan).
-- Sinkronisasi otomatis vs eksplisit record `User` dari Supabase Auth ke PostgreSQL saat pertama login masih menunggu implementasi (`[RENCANA]`).
+- Sinkronisasi eksplisit record `User` berjalan melalui `POST /api/v1/auth/sync` (`[ADA]`), dilengkapi pengecekan kill-switch `User.isActive` di `auth.middleware.ts`.
 
 ---
 
 ## L. Test Case Referensi (`docs/09-testing/test-cases.md`)
 
-- `TC-AUTH-01`: Registrasi/sinkronisasi valid, tidak mengembalikan `password_hash` (`[RENCANA]`).
-- `TC-AUTH-02`: Duplikasi email mengembalikan `409 Conflict` (`[RENCANA]`).
-- `TC-AUTH-03`: Pelanggan (`CUSTOMER`) mengakses `/api/v1/admin/*` mengembalikan `403 Forbidden` (`[RENCANA]`).
+- `TC-AUTH-01` s.d. `TC-AUTH-03`: Guard 401/403, `/auth/sync`, `/users/me`, & `/admin/*` teruji pada `user-auth-routes.test.ts` (8 tes), `user.service.test.ts` (6 tes), & `admin-routes.test.ts` (56 tes) (`[ADA]`).
 
 ---
 
 ## M. Status Implementasi
 
-- **`[ADA]`:** Middleware `authenticate` dan `authorize('ADMIN')` (`backend/src/middlewares/auth.middleware.ts`), endpoint uji `GET /api/v1/admin/ping` (`backend/src/app.ts`), serta model `User` & enum `UserRole` (`backend/prisma/schema.prisma`).
-- **`[RENCANA]`:** Endpoint `POST /api/v1/auth/sync`, `GET/PATCH /api/v1/users/me`, `GET /api/v1/admin/customers`, `GET /api/v1/admin/customers/:id`, serta UI login/profil di `admin-web`, `pengunjung-web`, dan `ebook_store`.
+- **`[ADA]`:** Middleware `authenticate` (Supabase JWT + kill-switch `User.isActive` + `authCache` + audit log) & `authorize`, endpoint `GET /api/v1/auth/public-config`, `POST /api/v1/auth/sync`, `GET/PATCH /api/v1/users/me`, `GET /api/v1/admin/customers`, `GET /api/v1/admin/customers/:id`, `PATCH /api/v1/admin/customers/:id/status`, serta antarmuka login/registrasi/profil pada `admin-web`, `pengunjung-web`, dan `ebook_store`.
+- **`[RENCANA]`:** Audit penetrasi runtime live & uji E2E live lintas perangkat.

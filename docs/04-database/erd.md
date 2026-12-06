@@ -1,7 +1,7 @@
 # Entity Relationship Diagram (ERD)
 
 > **Status Dokumen:** `[ADA]` (Diselaraskan penuh dengan [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma))
-> **Catatan:** Diagram di bawah hanya menampilkan **8 model aktif** yang benar-benar ada di `schema.prisma`. Entitas rencana (`Review`, konfigurasi bobot SAW, snapshot SAW) dipisahkan sebagai `[RENCANA]`.
+> **Catatan:** Diagram di bawah hanya menampilkan **8 model inti (lihat [`01-design/erd.md`](../01-design/erd.md) untuk 12 model terkini, termasuk `Author`, `EbookReview`, `SawCriterion`, `AuditLog`)** yang benar-benar ada di `schema.prisma`. Entitas rencana (`Review`, konfigurasi bobot SAW, snapshot SAW) dipisahkan sebagai `[RENCANA]`.
 
 ---
 
@@ -124,4 +124,4 @@ erDiagram
 
 Entitas berikut belum ada di `schema.prisma` dan tidak dimasukkan ke diagram aktif di atas:
 - `SawCriterionConfig` & `SawCalculationSnapshot` (`[RENCANA]` — Keputusan #5, #9, #11).
-- `Review` (`[RENCANA]` — Keputusan #6 & #7).
+- `EbookReview` sudah `[ADA]` (lihat `01-design/erd.md`); pembatasan pembeli sah `[RENCANA]`.

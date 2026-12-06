@@ -19,7 +19,7 @@ Dokumen ini melengkapi [`debugging-guide.md`](../08-development/debugging-guide.
 | **TS-06** | Variabel `.env` tidak terbaca saat boot | Entry point tidak memuat `dotenv/config` sebelum membaca `process.env` | Pastikan `import 'dotenv/config'` aktif di [`backend/src/config/env.ts`](../../backend/src/config/env.ts) | Impor `env` dari `config/env.ts` secara terpusat | `[ADA]` |
 | **TS-07** | Validasi environment gagal saat startup (`process.exit(1)`) | Nilai variabel `.env` tidak memenuhi skema Zod di `env.ts` (mis. `SUPABASE_URL` bukan URL valid) | Periksa log `Invalid environment configuration` dan sesuaikan `.env` dengan `.env.example` | Validasi `.env` sebelum restart server | `[ADA]` |
 | **TS-08** | Error CORS di browser (`Origin tidak diizinkan oleh kebijakan CORS`) | Origin frontend belum tercantum pada variabel `CORS_ORIGINS` | Perbarui `CORS_ORIGINS` di `.env` (dipisah koma) sesuai domain resmi | Selaraskan `CORS_ORIGINS` per lingkungan (lokal/prod) | `[ADA]` |
-| **TS-09** | Rate limiter tidak membatasi request | `sensitiveEndpointLimiter` pada `rate-limit.middleware.ts` belum dipasang di `app.ts` | Pasang `sensitiveEndpointLimiter` pada route sensitif di [`backend/src/app.ts`](../../backend/src/app.ts) | Verifikasi middleware rate limiter pada checklist pra-rilis | `[RENCANA]` |
+| **TS-09** | Rate limiter tidak membatasi request | `apiRateLimiter` / `sensitiveEndpointLimiter` terlewati karena proxy atau konfigurasi `NODE_ENV=test` | Periksa mounting di [`backend/src/app.ts`](../../backend/src/app.ts) & konfigurasi `trust proxy` di balik reverse proxy | Verifikasi `security-hardening.test.ts` & konfigurasi proxy | `[ADA]` |
 
 ---
 

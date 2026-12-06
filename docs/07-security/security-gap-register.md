@@ -29,7 +29,7 @@
 | **GAP-SEC-18** | `web/pengunjung-web` masih memakai `.jsx` | Tidak ada type-checking statis pada klien pengunjung | `web/pengunjung-web/package.json` | `[RENCANA]` | Migrasi ke TypeScript atau perketat validasi |
 | **GAP-SEC-19** | Mobile masih berupa template counter app | Penyimpanan token aman (`flutter_secure_storage`) belum aktif | `mobile/ebook_store/lib/main.dart` | `[RENCANA]` | Implementasi auth & secure storage pada fase mobile |
 | **GAP-SEC-20** | **Keputusan #5:** Hak pengubahan bobot SAW | Menentukan kontrol otorisasi endpoint bobot SAW | `keputusan-terbuka.md` | `[RENCANA]` | Kunci keputusan sebelum implementasi SAW |
-| **GAP-SEC-21** | **Keputusan #6:** Fitur review & rating | Potensi model `Review` baru perlu proteksi spam/IDOR | `keputusan-terbuka.md` | `[RENCANA]` | Tetapkan ruang lingkup model `Review` |
+| **GAP-SEC-21** | **Keputusan #6:** Fitur review & rating | Model `EbookReview` sudah `[ADA]`; proteksi spam/rate-limit khusus ulasan belum diverifikasi | `keputusan-terbuka.md` | `[RENCANA]` | Tetapkan ruang lingkup model `Review` |
 | **GAP-SEC-22** | **Keputusan #7:** E-book tanpa rating (`ratingAvg = 0`) | Edge case normalisasi SAW yang harus aman dari `NaN` | `keputusan-terbuka.md` | `[RENCANA]` | Verifikasi lewat unit test SAW |
 | **GAP-SEC-23** | **Keputusan #9:** Jumlah kriteria SAW (4 vs 5) | Memengaruhi skema validasi bobot `Σ = 1.0` | `keputusan-terbuka.md` | `[RENCANA]` | Finalisasi kriteria sebelum implementasi |
 | **GAP-SEC-24** | **Keputusan #10:** Platform hosting backend | Memengaruhi TLS, firewall, env manager, & rate limit | `keputusan-terbuka.md` | `[RENCANA]` | Kunci hosting produksi sebelum deployment |

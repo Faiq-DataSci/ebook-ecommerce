@@ -1,6 +1,6 @@
 # Arsitektur Data (`Data Architecture`)
 
-**Status:** `[ADA]` (definisi 8 model transaksional & 3 enum pada [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma)) | `[RENCANA]` (migrasi SQL, data `SPK SAW`, snapshot rekomendasi, dan `Review`)
+**Status:** `[ADA]` (definisi 12 model & 4 enum pada [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma)) | `[RENCANA]` (migrasi SQL, data `SPK SAW`, snapshot rekomendasi, dan `Review`)
 
 ---
 
@@ -24,7 +24,7 @@
 | **Hak Akses E-Book** | `EbookAccess` (`ebook_accesses`) | Backend & Admin (kontrol `isRevoked`) | Aktivasi atomik saat `PAID`, cek baca, cabut akses | `@@unique([userId, ebookId])`; pembeli lama tetap akses meski e-book diarsip | `[ADA]` model / `[RENCANA]` migrasi |
 | **File PDF E-Book** | Objek di `Bucket Privat` | Admin (unggah) & Backend (issuer) | Unggah privat, terbit `signed URL` TTL singkat | Tidak pernah dibuka publik; baca hanya via `signed URL` | `[RENCANA]` |
 | **Konfigurasi & Snapshot SAW** | `SawCriterionConfig`, `SawCalculationSnapshot` | Admin / Backend SAW | Simpan bobot (`Σ = 1.0`) & snapshot audit | Menunggu Keputusan #5, #9, dan #11 | `[RENCANA]` |
-| **Ulasan & Rating** | `Review` | Pelanggan (pembeli sah) | Beri rating `1–5` & hitung `ratingAvg` | Menunggu Keputusan #6 dan #7 | `[RENCANA]` |
+| **Ulasan & Rating** | `EbookReview` | Pelanggan/Admin yang login (pembeli sah diberi penanda `isVerifiedPurchase`) | Beri rating `1–5` & hitung ulang `ratingAvg` | Pembatasan hanya pembeli sah & moderasi masih Keputusan #6 | `[ADA]` sebagian |
 
 ---
 

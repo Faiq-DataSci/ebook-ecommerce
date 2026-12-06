@@ -1,13 +1,13 @@
 # Modul Manajemen Pesanan (`Order Management`)
 
-**Status Implementasi:** `[RENCANA]` — Seluruh endpoint dan service manajemen pesanan belum diimplementasikan. Model `Order`, `OrderItem`, dan enum `OrderStatus` sudah `[ADA]` pada [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma).
+**Status Implementasi:** `[ADA]` — Endpoint `POST /api/v1/orders` (termasuk e-book gratis Rp 0 & inisiasi Xendit Dynamic QRIS), `GET /api/v1/orders/me`, `GET /api/v1/orders/:id`, `POST /api/v1/orders/:id/cancel`, serta endpoint admin `/api/v1/admin/orders*` (termasuk `PATCH /:id/access` & `POST /:id/simulate-payment`) telah diimplementasikan dan lulus pada `order.service.test.ts` (13 tes), `order-payment-routes.test.ts` (13 tes), dan `admin-routes.test.ts` (56 tes).
 
 ---
 
 ## A. Ringkasan Modul
 
 - **Cakupan:** Order Management Module.
-- **Status:** `[RENCANA]`.
+- **Status:** `[ADA]` (backend + `admin-web` + `pengunjung-web` + `mobile/ebook_store`; *scheduled job* expiry otomatis terpisah `[RENCANA]`).
 - **Tujuan Modul:** Mengelola pembuatan pesanan e-book oleh pelanggan dengan perhitungan total harga di server, menyimpan *snapshot* harga item (`unitPrice`), menetapkan batas waktu pembayaran (`expiresAt`), serta menyediakan pemantauan pesanan oleh pelanggan dan admin.
 - **Aktor:** Pelanggan (*Customer*) dan Admin.
 - **Aplikasi Target:** `mobile/ebook_store`, `web/pengunjung-web`, `web/admin-web`, `backend/`.
@@ -67,13 +67,13 @@ flowchart LR
 
 | Endpoint | Method | Authentication | Authorization | Deskripsi | Status |
 |---|---|---|---|---|---|
-| `/api/v1/orders` | `POST` | Bearer JWT | `CUSTOMER` | Buat pesanan baru (harga dihitung dari DB) | `[RENCANA]` |
-| `/api/v1/orders/me` | `GET` | Bearer JWT | `CUSTOMER` | Daftar pesanan milik pelanggan aktif | `[RENCANA]` |
-| `/api/v1/orders/:id` | `GET` | Bearer JWT | `CUSTOMER` | Detail pesanan milik pelanggan aktif | `[RENCANA]` |
-| `/api/v1/admin/orders` | `GET` | Bearer JWT | `ADMIN` | Daftar semua pesanan (filter status/tanggal) | `[RENCANA]` |
-| `/api/v1/admin/orders/:id` | `GET` | Bearer JWT | `ADMIN` | Detail pesanan apa pun untuk audit admin | `[RENCANA]` |
+| `/api/v1/orders` | `POST` | Bearer JWT | `CUSTOMER` | Buat pesanan baru (harga dihitung dari DB) | `[ADA]` |
+| `/api/v1/orders/me` | `GET` | Bearer JWT | `CUSTOMER` | Daftar pesanan milik pelanggan aktif | `[ADA]` |
+| `/api/v1/orders/:id` | `GET` | Bearer JWT | `CUSTOMER` | Detail pesanan milik pelanggan aktif | `[ADA]` |
+| `/api/v1/admin/orders` | `GET` | Bearer JWT | `ADMIN` | Daftar semua pesanan (filter status/tanggal) | `[ADA]` |
+| `/api/v1/admin/orders/:id` | `GET` | Bearer JWT | `ADMIN` | Detail pesanan apa pun untuk audit admin | `[ADA]` |
 
-### Contoh Kontrak (`POST /api/v1/orders` — `[RENCANA]`)
+### Contoh Kontrak (`POST /api/v1/orders` — `[ADA]`)
 - **Zod Body:** `{ ebookIds: z.array(z.string().uuid()).min(1) }`.
 - **Response `201 Created` (`"DATA SIMULASI"`):**
   ```json
@@ -123,15 +123,15 @@ sequenceDiagram
 
 | ID | Aturan | Entitas | Validasi | Dampak Bila Dilanggar | Sumber | Status |
 |---|---|---|---|---|---|---|
-| **BR-ORD-01** | Harga dihitung dari `Ebook.price` di DB | `Order` | Abaikan nominal dari klien | Mencegah manipulasi harga | `business-rules.md` | `[RENCANA]` |
+| **BR-ORD-01** | Harga dihitung dari `Ebook.price` di DB | `Order` | Abaikan nominal dari klien | Mencegah manipulasi harga | `business-rules.md` | `[ADA]` |
 | **BR-ORD-02** | Snapshot `unitPrice` saat checkout | `OrderItem` | Salin `Ebook.price` ke `OrderItem.unitPrice` | Harga pesanan tetap konsisten | `schema.prisma` | `[ADA]` schema |
 | **BR-ORD-03** | Satu e-book maksimal 1x per order | `OrderItem` | `@@unique([orderId, ebookId])` & dedup input | Mencegah duplikasi item | `schema.prisma` | `[ADA]` schema |
-| **BR-ORD-04** | Tolak checkout jika e-book sudah dimiliki | `EbookAccess` | Cek `(userId, ebookId)` `isRevoked = false` | `409 CONFLICT` | `transaction-workflow.md` | `[RENCANA]` |
-| **BR-ORD-05** | Daftar `ebookIds` tidak boleh kosong | `Order` | Zod `.min(1)` | `400 VALIDATION_ERROR` | `api-spec.yaml` | `[RENCANA]` |
-| **BR-ORD-06** | E-book nonaktif tidak dapat dibeli | `Ebook` | Cek `isActive === true` | `404 NOT_FOUND` | `transaction-workflow.md` | `[RENCANA]` |
+| **BR-ORD-04** | Tolak checkout jika e-book sudah dimiliki | `EbookAccess` | Cek `(userId, ebookId)` `isRevoked = false` | `409 CONFLICT` | `transaction-workflow.md` | `[ADA]` |
+| **BR-ORD-05** | Daftar `ebookIds` tidak boleh kosong | `Order` | Zod `.min(1)` | `400 VALIDATION_ERROR` | `api-spec.yaml` | `[ADA]` |
+| **BR-ORD-06** | E-book nonaktif tidak dapat dibeli | `Ebook` | Cek `isActive === true` | `404 NOT_FOUND` | `transaction-workflow.md` | `[ADA]` |
 | **BR-ORD-07** | `expiresAt` wajib diisi | `Order` | Set waktu server (mis. +24 jam) | Menjaga batas waktu bayar | `schema.prisma` | `[ADA]` schema |
-| **BR-ORD-08** | Pencegahan IDOR pesanan | `Order` | Filter `userId = req.user.id` untuk pelanggan | `403 FORBIDDEN` / `404` | `security-guidelines.md` | `[RENCANA]` |
-| **BR-ORD-09** | Pesanan lewat `expiresAt` menjadi `EXPIRED` | `Order` | Cek waktu server / webhook `EXPIRE` | Tidak dapat dibayar lagi | `transaction-workflow.md` | `[RENCANA]` |
+| **BR-ORD-08** | Pencegahan IDOR pesanan | `Order` | Filter `userId = req.user.id` untuk pelanggan | `403 FORBIDDEN` / `404` | `security-guidelines.md` | `[ADA]` |
+| **BR-ORD-09** | Pesanan lewat `expiresAt` menjadi `EXPIRED` | `Order` | Cek waktu server / webhook `EXPIRE` | Tidak dapat dibayar lagi | `transaction-workflow.md` | `[ADA]` |
 
 ---
 
@@ -153,9 +153,9 @@ stateDiagram-v2
 | Kode Error | HTTP | Kondisi | Pesan Aman | Status |
 |---|---:|---|---|---|
 | `VALIDATION_ERROR` | `400` | `ebookIds` kosong, bukan UUID, atau query filter invalid | `"Input tidak valid."` | `[ADA]` (`error.middleware.ts`) |
-| `FORBIDDEN` | `403` | Pelanggan mengakses pesanan milik pengguna lain | `"Anda tidak memiliki hak akses untuk operasi ini."` | `[RENCANA]` |
-| `NOT_FOUND` | `404` | `Order` atau `Ebook` aktif tidak ditemukan | `"Data yang diminta tidak ditemukan."` | `[RENCANA]` |
-| `CONFLICT` | `409` | E-book sudah dimiliki di `EbookAccess` atau status bukan `PENDING` | `"Permintaan tidak dapat diproses karena konflik status data."` | `[RENCANA]` |
+| `FORBIDDEN` | `403` | Pelanggan mengakses pesanan milik pengguna lain | `"Anda tidak memiliki hak akses untuk operasi ini."` | `[ADA]` |
+| `NOT_FOUND` | `404` | `Order` atau `Ebook` aktif tidak ditemukan | `"Data yang diminta tidak ditemukan."` | `[ADA]` |
+| `CONFLICT` | `409` | E-book sudah dimiliki di `EbookAccess` atau status bukan `PENDING` | `"Permintaan tidak dapat diproses karena konflik status data."` | `[ADA]` |
 
 ---
 
@@ -183,11 +183,11 @@ stateDiagram-v2
 
 ## L. Test Case Referensi
 
-- `TC-ORD-01` (`docs/09-testing/test-cases.md`): Pembuatan pesanan menghitung `totalAmount` dari harga database (`201 Created`) (`[RENCANA]`).
+- `TC-ORD-01`: Teruji pada `order.service.test.ts` (13 tes) & `order-payment-routes.test.ts` (13 tes) (`[ADA]`).
 
 ---
 
 ## M. Status Implementasi
 
-- **`[ADA]`:** Model `Order`, `OrderItem`, dan enum `OrderStatus` di `backend/prisma/schema.prisma`.
-- **`[RENCANA]`:** Seluruh endpoint `/api/v1/orders*` dan `/api/v1/admin/orders*`.
+- **`[ADA]`:** Model `Order`, `OrderItem`, enum `OrderStatus`, serta seluruh endpoint `/api/v1/orders` (`POST`), `/orders/me`, `/orders/:id`, `/orders/:id/cancel`, `/admin/orders`, `/admin/orders/:id`, `/admin/orders/:id/access`, dan `/admin/orders/:id/simulate-payment` beserta UI di `admin-web`, `pengunjung-web`, dan `mobile/ebook_store`.
+- **`[RENCANA]`:** *Scheduled job* terpisah untuk menandai order `PENDING` kedaluwarsa secara proaktif (saat ini pengecekan expiry dilakukan via webhook & saat aksi bayar/demo).

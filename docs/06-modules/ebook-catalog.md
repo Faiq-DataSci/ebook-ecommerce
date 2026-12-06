@@ -7,7 +7,7 @@
 ## A. Ringkasan Modul
 
 - **Cakupan:** E-Book Catalog Module, Category Management Module, dan SPK SAW Recommendation Module (`ADR-0002`).
-- **Status:** `[RENCANA]`.
+- **Status:** `[ADA]` (katalog publik, ulasan `/ebooks/:id/reviews`, SAW backend, Admin CRUD kategori/e-book/penulis + upload cover & PDF privat; keputusan terbuka #5/#6 sebagian/#7/#9/#11 tetap tercatat `[RENCANA]`).
 - **Tujuan Modul:** Menyediakan pengelolaan kategori dan katalog e-book oleh admin (termasuk upload PDF ke bucket privat), penjelajahan/pencarian katalog publik oleh pelanggan & pengunjung, serta pemeringkatan rekomendasi e-book berbasis metode **Simple Additive Weighting (SAW)** secara eksklusif di backend.
 - **Aktor:** Pengunjung Publik, Pelanggan (*Customer*), dan Admin.
 - **Aplikasi Target:** `mobile/ebook_store`, `web/pengunjung-web`, `web/admin-web`, `backend/`.
@@ -90,7 +90,7 @@ flowchart LR
 | `/api/v1/admin/saw/weights` | `GET` | Bearer JWT | `ADMIN` | Lihat konfigurasi bobot SAW aktif | `[ADA]` |
 | `/api/v1/admin/saw/weights` | `PUT` | Bearer JWT | `ADMIN` | Ubah bobot SAW (validasi total bobot `= 1.0`) | `[ADA]` |
 
-### Contoh Respons Publik & Validasi Zod (`[RENCANA]`)
+### Contoh Respons Publik & Validasi Zod (`[ADA]`)
 
 - **`GET /api/v1/ebooks`:** Query Zod `{ page, limit, search, categoryId? (uuid) }`.
 - **Contoh Item `"DATA SIMULASI"` (`GET /api/v1/ebooks/:id` — tanpa `storagePath`):**
@@ -142,15 +142,15 @@ sequenceDiagram
 
 | ID | Aturan | Entitas | Validasi | Dampak Bila Dilanggar | Sumber | Status |
 |---|---|---|---|---|---|---|
-| **BR-CAT-01** | E-book nonaktif tersembunyi di publik & SAW | `Ebook` | Filter `isActive = true` | Tidak tampil di katalog / kandidat SAW | `business-rules.md` | `[RENCANA]` |
-| **BR-CAT-02** | `storagePath` tidak pernah terekspos publik | `Ebook` | DTO response publik mengecualikan `storagePath` | Cegah kebocoran path bucket privat | `security-guidelines.md` | `[RENCANA]` |
+| **BR-CAT-01** | E-book nonaktif tersembunyi di publik & SAW | `Ebook` | Filter `isActive = true` | Tidak tampil di katalog / kandidat SAW | `business-rules.md` | `[ADA]` |
+| **BR-CAT-02** | `storagePath` tidak pernah terekspos publik | `Ebook` | DTO response publik mengecualikan `storagePath` | Cegah kebocoran path bucket privat | `security-guidelines.md` | `[ADA]` |
 | **BR-CAT-03** | Nama & slug kategori unik | `Category` | Constraint `@unique` | `409 CONFLICT` | `schema.prisma` | `[ADA]` schema |
 | **BR-CAT-04** | Kategori berelasi tidak boleh dihapus | `Category` | `onDelete: Restrict` | `409 CONFLICT` | `schema.prisma` | `[ADA]` schema |
-| **BR-CAT-05** | Harga e-book `>= 0` & soft delete | `Ebook` | Zod `price >= 0`; `DELETE` set `isActive = false` | Jaga riwayat pesanan & akses lama | `business-rules.md` | `[RENCANA]` |
-| **BR-SAW-01** | SAW hanya di backend; bobot klien ditolak | SAW | Abaikan/tolak bobot dari klien publik | Cegah manipulasi peringkat | `ADR-0002` | `[RENCANA]` |
-| **BR-SAW-02** | Validasi bobot SAW (`w_j > 0`, `sum = 1.0`) | SAW | Toleransi floating-point ketat | `400/500 SAW_CONFIGURATION_INVALID` | `criteria-and-weights.md` | `[RENCANA]` |
-| **BR-SAW-03** | Normalisasi + guard nol + tie-breaker A–Z | SAW | Pembagi `0` -> nilai aman (tanpa `NaN`), tie-break judul A–Z | Hasil deterministik | `normalization-rules.md` | `[RENCANA]` |
-| **BR-CAT-06** | Upload PDF hanya ke bucket privat | `Ebook` | Validasi MIME PDF & role `ADMIN` | File aman di `ebooks-private` | `AGENTS.md` | `[RENCANA]` |
+| **BR-CAT-05** | Harga e-book `>= 0` & soft delete | `Ebook` | Zod `price >= 0`; `DELETE` set `isActive = false` | Jaga riwayat pesanan & akses lama | `business-rules.md` | `[ADA]` |
+| **BR-SAW-01** | SAW hanya di backend; bobot klien ditolak | SAW | Abaikan/tolak bobot dari klien publik | Cegah manipulasi peringkat | `ADR-0002` | `[ADA]` |
+| **BR-SAW-02** | Validasi bobot SAW (`w_j > 0`, `sum = 1.0`) | SAW | Toleransi floating-point ketat | `400/500 SAW_CONFIGURATION_INVALID` | `criteria-and-weights.md` | `[ADA]` |
+| **BR-SAW-03** | Normalisasi + guard nol + tie-breaker A–Z | SAW | Pembagi `0` -> nilai aman (tanpa `NaN`), tie-break judul A–Z | Hasil deterministik | `normalization-rules.md` | `[ADA]` |
+| **BR-CAT-06** | Upload PDF hanya ke bucket privat | `Ebook` | Validasi MIME PDF & role `ADMIN` | File aman di `ebooks-private` | `AGENTS.md` | `[ADA]` |
 
 ---
 
@@ -172,9 +172,9 @@ Untuk `Category`: `Aktif (isActive = true) <-> Nonaktif (isActive = false)`.
 | Kode Error | HTTP | Kondisi | Pesan Aman | Status |
 |---|---:|---|---|---|
 | `VALIDATION_ERROR` | `400` | Input metadata, pagination, atau file upload tidak valid | `"Input tidak valid."` | `[ADA]` (`error.middleware.ts`) |
-| `NOT_FOUND` | `404` | E-book/kategori tidak ada atau `isActive = false` pada endpoint publik | `"Data yang diminta tidak ditemukan."` | `[RENCANA]` |
-| `CONFLICT` | `409` | Duplikasi `name`/`slug` kategori atau hapus kategori berelasi | `"Permintaan tidak dapat diproses karena konflik status data."` | `[RENCANA]` |
-| `SAW_CONFIGURATION_INVALID` | `400`/`500` | Bobot SAW `<= 0` atau total bobot `!= 1.0` | `"Konfigurasi bobot kriteria SAW tidak valid."` | `[RENCANA]` |
+| `NOT_FOUND` | `404` | E-book/kategori tidak ada atau `isActive = false` pada endpoint publik | `"Data yang diminta tidak ditemukan."` | `[ADA]` |
+| `CONFLICT` | `409` | Duplikasi `name`/`slug` kategori atau hapus kategori berelasi | `"Permintaan tidak dapat diproses karena konflik status data."` | `[ADA]` |
+| `SAW_CONFIGURATION_INVALID` | `400`/`500` | Bobot SAW `<= 0` atau total bobot `!= 1.0` | `"Konfigurasi bobot kriteria SAW tidak valid."` | `[ADA]` |
 
 ---
 
@@ -197,7 +197,7 @@ Untuk `Category`: `Aktif (isActive = true) <-> Nonaktif (isActive = false)`.
 ## K. Ketergantungan Keputusan Terbuka (`keputusan-terbuka.md`)
 
 - **#5:** Hak ubah bobot SAW (Admin vs tetap) `[RENCANA]`.
-- **#6 & #7:** Fitur ulasan (`Review` `[RENCANA]`) dan perlakuan e-book tanpa rating (`ratingAvg = 0` default di schema) `[RENCANA]`.
+- **#6 & #7:** Fitur ulasan (`EbookReview` `[ADA]` di backend; pembatasan pembeli sah `[RENCANA]`) dan perlakuan e-book tanpa rating (`ratingAvg = 0` default di schema) `[RENCANA]`.
 - **#9:** Jumlah kriteria SAW (4 vs 5 kriteria) `[RENCANA]`.
 - **#11:** Penyimpanan snapshot historis SAW `[RENCANA]`.
 
@@ -205,12 +205,12 @@ Untuk `Category`: `Aktif (isActive = true) <-> Nonaktif (isActive = false)`.
 
 ## L. Test Case Referensi
 
-- `TC-CAT-01`: Daftar & detail e-book aktif mengembalikan `200 OK` tanpa `storagePath` (`[RENCANA]`).
-- `TC-SAW-01` s.d. `TC-SAW-16` pada [`docs/03-saw/saw-test-specification.md`](../03-saw/saw-test-specification.md) & [`docs/09-testing/test-cases.md`](../09-testing/test-cases.md) (`[RENCANA]`).
+- `TC-CAT-01`: Teruji pada `catalog.service.test.ts` (4 tes) & `catalog-routes.test.ts` (5 tes) (`[ADA]`).
+- `TC-SAW-01` s.d. `TC-SAW-16`: Engine SAW & rute teruji pada `saw.service.test.ts` (14 tes) & `saw-routes.test.ts` (6 tes) (`[ADA]`; snapshot historis #11 tetap `[RENCANA]`).
 
 ---
 
 ## M. Status Implementasi
 
-- **`[ADA]`:** Helper `createPrivatePdfSignedUrl` (`backend/src/integrations/storage/supabase-storage.ts`), model `Category` & `Ebook` (`backend/prisma/schema.prisma`).
-- **`[RENCANA]`:** Seluruh endpoint katalog, kategori, upload PDF, dan mesin rekomendasi SAW.
+- **`[ADA]`:** Model `Category`, `Author`, `Ebook`, `SawCriterion`, `EbookReview`; seluruh endpoint katalog publik, ulasan (`/ebooks/:id/reviews*`), rekomendasi SAW, serta Admin CRUD (`/admin/categories*`, `/admin/authors*`, `/admin/ebooks*`, `upload-cover`, `upload-pdf`, `/admin/saw/weights`) beserta UI `admin-web`, `pengunjung-web`, dan `mobile/ebook_store`.
+- **`[RENCANA]`:** Penguncian final Keputusan #5 (preset pelanggan), #6 (pembatasan ulasan hanya pembeli sah & moderasi), #7 (kebijakan formal `ratingAvg = 0`), #9 (kriteria produksi final), dan #11 (snapshot historis SAW).

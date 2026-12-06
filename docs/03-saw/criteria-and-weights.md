@@ -1,11 +1,11 @@
 # Kriteria dan Bobot SPK SAW
 
-> **Status Dokumen:** `[ADA]` (Dokumentasi inventarisasi kriteria & konflik) | **Penetapan Final & Implementasi Konfigurasi:** `[RENCANA]`
+> **Status Dokumen:** `[ADA]` (Dokumentasi kriteria & implementasi `SawCriterion` / `saw_criteria`, `SIMULATION_SAW_CRITERIA`, & `GET/PUT /api/v1/admin/saw/weights`) | **Penetapan Konfigurasi Produksi Final (#5/#7/#9/#11):** `[RENCANA]`
 > **Referensi Keputusan Terbuka:** [`keputusan-terbuka.md`](../00-project/keputusan-terbuka.md) (#5, #6, #7, #9, #11)
 
 ---
 
-## 1. Kriteria yang Sudah Dapat Dibuktikan Sumber Datanya di Skema (`[ADA]` pada `schema.prisma`, `[RENCANA]` pada Logika SAW)
+## 1. Kriteria pada Skema & Engine SAW (`[ADA]` di `schema.prisma` & `backend/src/`, penetapan produksi final `[RENCANA]`)
 
 Berikut daftar atribut pada model `Ebook` di [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma) yang berpotensi menjadi kriteria SAW:
 
@@ -17,7 +17,7 @@ Berikut daftar atribut pada model `Ebook` di [`backend/prisma/schema.prisma`](..
 | **C4** | Jumlah Halaman *(Kandidat)* | `Ebook.pageCount` (`Int?`) | Numerik (*nullable*) | **Benefit** / **Cost** *(belum final)* | Halaman | `pageCount > 0` jika terisi | `[RENCANA]` | `[ADA]` kolom opsional / `[RENCANA]` inklusi kriteria (#9) |
 | **C5** | Tahun Terbit *(Kandidat)* | `Ebook.publishedYear` (`Int?`) | Numerik (*nullable*) | **Benefit** *(kebaruan)* | Tahun (`YYYY`) | `publishedYear > 0` jika terisi | `[RENCANA]` | `[ADA]` kolom opsional / `[RENCANA]` inklusi kriteria (#9) |
 
-> **Catatan Penting:** Belum ada satu pun kriteria di atas yang diimplementasikan di `backend/src/` sebagai engine SAW aktif. Status `[ADA]` di atas hanya merujuk pada keberadaan kolom di `schema.prisma`.
+> **Catatan Implementasi Aktual (`[ADA]`):** `backend/src/services/saw.service.ts` dan `admin-saw.repository.ts` memakai default 3 kriteria (`C1: price` Cost 0.40, `C2: ratingAvg` Benefit 0.35, `C3: salesCount` Benefit 0.25) dan persistensi pada tabel `saw_criteria`; `SAW_ALLOWED_FIELDS` pada `admin.schema.ts` mendukung penambahan dinamis hingga 5 field (`price`, `ratingAvg`, `salesCount`, `pageCount`, `publishedYear`) oleh Admin. Penetapan konfigurasi produksi final tetap tercatat di Keputusan #9 (`[RENCANA]`).
 
 ---
 
@@ -26,7 +26,7 @@ Berikut daftar atribut pada model `Ebook` di [`backend/prisma/schema.prisma`](..
 Seluruh hal berikut berstatus `[RENCANA]` hingga keputusan proyek dikunci:
 1. **Penetapan Jumlah Kriteria Aktif (Keputusan #9):** Apakah menggunakan **4 kriteria** (`price`, `ratingAvg`, `salesCount`, plus 1 atribut `pageCount`/`publishedYear`) atau **5 kriteria**.
 2. **Arah Kriteria `pageCount` (Keputusan #9):** Apakah jumlah halaman lebih banyak dianggap **Benefit** (materi lebih lengkap) atau **Cost** (lebih ringkas).
-3. **Sumber Pembaruan `ratingAvg` (Keputusan #6 & #7):** Belum ada model `Review` pada `schema.prisma`, sehingga mekanisme pengisian `ratingAvg` dan perlakuan e-book yang memiliki `ratingAvg = 0` masih terbuka.
+3. **Sumber Pembaruan `ratingAvg` (Keputusan #6 & #7):** Model `EbookReview` sudah `[ADA]` dan `ratingAvg` dihitung ulang dari ulasan; yang masih terbuka: pembatasan ulasan hanya pembeli sah serta perlakuan `ratingAvg` dan perlakuan e-book yang memiliki `ratingAvg = 0` masih terbuka.
 
 ---
 
@@ -50,13 +50,13 @@ Sesuai aturan proyek, dokumen ini **tidak** memaksakan salah satu variasi sebaga
 
 ---
 
-## 5. Konfigurasi Bobot Aktif & Validasi Bobot (`[RENCANA]`)
+## 5. Konfigurasi Bobot Aktif & Validasi Bobot (`[ADA]` di Backend & `saw_criteria` / Penetapan Final `[RENCANA]`)
 
 1. **Total Bobot (`Σ w_j = 1.0`):** Jumlah seluruh bobot kriteria aktif harus sama dengan `1.0` dengan toleransi *floating-point* yang direkomendasikan sebesar `1e-6` (`|Σ w_j - 1.0| <= 0.000001`).
 2. **Larangan Bobot Negatif:** Setiap bobot wajib memenuhi $w_j \ge 0$. Nilai negatif ditolak oleh validator Zod backend (`400 Bad Request` / `SAW_CONFIGURATION_INVALID`).
 3. **Kebijakan Bobot Nol (`w_j = 0`):** `[RENCANA]` — Belum ada keputusan final apakah kriteria aktif boleh diberi bobot `0` atau harus ketat $w_j > 0$. Hingga diputuskan, rancangan merekomendasikan bobot aktif $w_j > 0$ agar setiap kriteria aktif benar-benar berkontribusi.
 4. **Siapa yang Boleh Mengubah Bobot:**
-   - **Admin (`ADMIN`):** Diusulkan dapat mengelola bobot melalui `PUT /api/v1/admin/saw/weights` (`[RENCANA]`).
+   - **Admin (`ADMIN`):** Mengelola kriteria & bobot melalui `GET/PUT /api/v1/admin/saw/weights` (`[ADA]` di `admin.routes.ts` & `saw_criteria`).
    - **Pelanggan / Klien Publik:** **Tidak boleh** mengirim bobot mentah yang langsung dipercaya backend. Dukungan preset/preferensi bobot pelanggan masih berstatus `[RENCANA]` (Keputusan #5).
 
 ---

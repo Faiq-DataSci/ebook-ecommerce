@@ -1,6 +1,6 @@
 # Tata Kelola Data SPK SAW (`Data Governance`)
 
-> **Status Dokumen:** `[ADA]` (Dokumentasi tata kelola data) | **Implementasi Mekanisme:** `[RENCANA]`
+> **Status Dokumen:** `[ADA]` (Tata kelola & implementasi query PostgreSQL, `saw_criteria`, & `ttl-cache` sudah `[ADA]`; snapshot historis #11 tetap `[RENCANA]`)
 > **Referensi:** [`schema.prisma`](../../backend/prisma/schema.prisma), [`data-dictionary.md`](../04-database/data-dictionary.md), [`business-rules.md`](../03-business-process/business-rules.md)
 
 ---
@@ -9,12 +9,12 @@
 
 | Data | Sumber | Validasi | Siapa yang Mengubah | Siapa yang Membaca | Retensi atau Audit | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Harga E-Book (`price`)** | PostgreSQL (`Ebook.price`, `Decimal(12,2)`) | `price >= 0`, `NOT NULL` | Admin (`ADMIN`) via API Admin | Backend (`SawService`), Pelanggan/Publik (tampilan) | Perubahan tercatat di `updatedAt`; pesanan lama memakai snapshot `OrderItem.unitPrice` | `[ADA]` skema / `[RENCANA]` endpoint |
-| **Rating Rata-Rata (`ratingAvg`)** | PostgreSQL (`Ebook.ratingAvg`, `Decimal(3,2)`) | `0.00 <= ratingAvg <= 5.00` | Sistem/Admin *(sumber ulasan menunggu Keputusan #6)* | Backend (`SawService`), Pelanggan/Publik | Audit pembaruan `ratingAvg` menunggu Keputusan #6 & #7 | `[ADA]` skema / `[RENCANA]` sumber |
-| **Jumlah Terjual (`salesCount`)** | PostgreSQL (`Ebook.salesCount`, `Int`) | `salesCount >= 0`, integer | Sistem backend atomik saat pelunasan webhook (`OrderStatus = PAID`) | Backend (`SawService`), Admin, Pelanggan/Publik | Konsisten dengan jumlah `OrderItem` dari `Order` berstatus `PAID` | `[ADA]` skema / `[RENCANA]` increment atomik |
-| **Jumlah Halaman (`pageCount`) & Tahun Terbit (`publishedYear`)** | PostgreSQL (`Ebook`, `Int?`) | `> 0` bila diisi; opsional/nullable | Admin (`ADMIN`) | Backend (`SawService` bila masuk kriteria #9), Publik | Perubahan tercatat di `updatedAt` | `[ADA]` skema / `[RENCANA]` inklusi SAW |
-| **Status Aktif E-Book (`isActive`)** | PostgreSQL (`Ebook.isActive`, `Boolean`) | Boolean (`true`/`false`) | Admin (`ADMIN`) | Backend (`where: { isActive: true }`) | E-book nonaktif (`false`) dikecualikan dari kandidat rekomendasi SAW | `[ADA]` skema / `[RENCANA]` filter SAW |
-| **Konfigurasi Bobot SAW** | Tabel/konfigurasi backend (`SawCriterionConfig` `[RENCANA]`) | `Σ w_j = 1.0`, `w_j >= 0` | Admin (`ADMIN`) *(Keputusan #5)* | Backend (`SawService`), Admin | Disarankan berversi (`version`) agar konfigurasi lama tetap terlacak | `[RENCANA]` |
+| **Harga E-Book (`price`)** | PostgreSQL (`Ebook.price`, `Decimal(12,2)`) | `price >= 0`, `NOT NULL` | Admin (`ADMIN`) via API Admin | Backend (`SawService`), Pelanggan/Publik (tampilan) | Perubahan tercatat di `updatedAt`; pesanan lama memakai snapshot `OrderItem.unitPrice` | `[ADA]` |
+| **Rating Rata-Rata (`ratingAvg`)** | PostgreSQL (`Ebook.ratingAvg`, `Decimal(3,2)`) | `0.00 <= ratingAvg <= 5.00` | Sistem/Admin *(sumber ulasan menunggu Keputusan #6)* | Backend (`SawService`), Pelanggan/Publik | Audit pembaruan `ratingAvg` menunggu Keputusan #6 & #7 | `[ADA]` |
+| **Jumlah Terjual (`salesCount`)** | PostgreSQL (`Ebook.salesCount`, `Int`) | `salesCount >= 0`, integer | Sistem backend atomik saat pelunasan webhook (`OrderStatus = PAID`) | Backend (`SawService`), Admin, Pelanggan/Publik | Konsisten dengan jumlah `OrderItem` dari `Order` berstatus `PAID` | `[ADA]` |
+| **Jumlah Halaman (`pageCount`) & Tahun Terbit (`publishedYear`)** | PostgreSQL (`Ebook`, `Int?`) | `> 0` bila diisi; opsional/nullable | Admin (`ADMIN`) | Backend (`SawService` bila masuk kriteria #9), Publik | Perubahan tercatat di `updatedAt` | `[ADA]` |
+| **Status Aktif E-Book (`isActive`)** | PostgreSQL (`Ebook.isActive`, `Boolean`) | Boolean (`true`/`false`) | Admin (`ADMIN`) | Backend (`where: { isActive: true }`) | E-book nonaktif (`false`) dikecualikan dari kandidat rekomendasi SAW | `[ADA]` |
+| **Konfigurasi Bobot SAW** | Tabel/konfigurasi backend (`SawCriterion` / `saw_criteria` `[ADA]`) | `Σ w_j = 1.0`, `w_j >= 0` | Admin (`ADMIN`) *(Keputusan #5)* | Backend (`SawService`), Admin | Disarankan berversi (`version`) agar konfigurasi lama tetap terlacak | `[ADA]` |
 | **Snapshot Hasil Rekomendasi** | Tabel snapshot (`SawCalculationSnapshot` `[RENCANA]`) | Timestamp & integritas hasil | Sistem backend | Admin (audit), Pelanggan *(jika diaktifkan)* | Menunggu Keputusan #11 apakah disimpan persisten | `[RENCANA]` |
 
 ---

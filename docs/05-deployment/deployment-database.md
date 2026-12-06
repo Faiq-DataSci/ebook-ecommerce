@@ -25,7 +25,7 @@ Berdasarkan verifikasi langsung pada file konfigurasi backend:
 
 ## 2. Status Skema & Migrasi (`[ADA]` vs `[RENCANA]`)
 
-- **Skema (`backend/prisma/schema.prisma` — `[ADA]`):** Berisi 8 model (`User`, `Category`, `Ebook`, `Order`, `OrderItem`, `Payment`, `Transaction`, `EbookAccess`) dan 3 enum (`UserRole`, `OrderStatus`, `PaymentStatus`).
+- **Skema (`backend/prisma/schema.prisma` — `[ADA]`):** Berisi 12 model (`User`, `Category`, `Author`, `Ebook`, `Order`, `OrderItem`, `Payment`, `Transaction`, `EbookAccess`, `AuditLog`, `SawCriterion`, `EbookReview`) dan 3 enum (`UserRole`, `OrderStatus`, `PaymentStatus`).
 - **Direktori `backend/prisma/migrations/`:** **Belum ada (`[RENCANA]`)**. Belum ada migrasi yang dijalankan ke database Supabase.
 - **Aturan Instalasi Prisma 7 (`AGENTS.md`):** Sebelum memperbarui atau menginstal ulang Prisma, wajib memeriksa `npm view prisma dist-tags` agar tidak memasang versi RC yang bertag `latest`.
 

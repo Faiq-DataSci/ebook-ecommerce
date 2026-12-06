@@ -120,7 +120,8 @@
 Entitas/kolom berikut belum ada di `schema.prisma` dan berstatus `[RENCANA]`:
 - `SawCriterionConfig` (`code`, `name`, `type`, `weight`, `isActive`, `version`) — menunggu Keputusan #5 & #9.
 - `SawCalculationSnapshot` (`criteriaVersion`, `executedAt`, `resultsJson`) — menunggu Keputusan #11.
-- `Review` (`userId`, `ebookId`, `rating`, `comment`) — menunggu Keputusan #6 & #7.
+- `EbookReview` `[ADA]` (`ebook_reviews`: `userId`, `ebookId`, `rating`, `title`, `comment`, `isVerifiedPurchase`; unik per `userId`+`ebookId`).
+- `Author` `[ADA]` (`authors`: `name`, `email`, `affiliation`, `bio`, `isActive`; relasi opsional `Ebook.authorId`).
 
 ---
 

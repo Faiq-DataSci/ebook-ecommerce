@@ -7,7 +7,7 @@
 ## A. Ringkasan Modul
 
 - **Cakupan:** Purchase History Module dan E-Book Access Module.
-- **Status:** `[ADA]` untuk penerbitan signed URL backend dan test; `[RENCANA]` untuk integrasi live serta fitur lanjutan yang tercantum di bagian status implementasi.
+- **Status:** `[ADA]` (backend signed URL, kontrol akses admin `/admin/accesses/:id` & `/admin/orders/:id/access`, bucket privat live terverifikasi, *in-app PDF reader* `pdfjs-dist` di `pengunjung-web` & `pdfrx` di `mobile/ebook_store`; uji E2E live perangkat mobile `[RENCANA]`).
 - **Tujuan Modul:** Memberikan akses baca PDF secara aman melalui *signed URL* sementara dari bucket privat Supabase Storage hanya kepada pelanggan yang pembayarannya terverifikasi (`EbookAccess` aktif), menampilkan riwayat pembelian/pesanan pribadi, serta memungkinkan admin mencabut atau memulihkan akses bila diperlukan.
 - **Aktor:** Pelanggan (*Customer*), Sistem (penerbitan otomatis saat webhook `VERIFIED`), dan Admin.
 - **Aplikasi Target:** `mobile/ebook_store`, `web/pengunjung-web`, `web/admin-web`, `backend/`.
@@ -32,7 +32,7 @@ flowchart LR
 ```
 
 - **Backend sebagai Mediator Tunggal:** Klien tidak pernah memegang `SUPABASE_SERVICE_ROLE_KEY` maupun mengetahui `storagePath` mentah.
-- **TTL Singkat:** Signed URL hanya berlaku sementara (default `300` detik / 5 menit `[RENCANA]`).
+- **TTL Singkat:** Signed URL hanya berlaku sementara (default `300` detik / 5 menit `[ADA]` di `ebook-access.service.ts`).
 
 ---
 
@@ -58,12 +58,12 @@ flowchart LR
 
 | Endpoint | Method | Authentication | Authorization | Deskripsi | Status |
 |---|---|---|---|---|---|
-| `/api/v1/ebooks/:id/access-url` | `GET` | Bearer JWT | `CUSTOMER` | Minta signed URL sementara untuk baca PDF | `[RENCANA]` |
+| `/api/v1/ebooks/:id/access-url` | `GET` | Bearer JWT | `CUSTOMER` | Minta signed URL sementara untuk baca PDF | `[ADA]` |
 | `/api/v1/transactions/my` | `GET` | Bearer JWT | `CUSTOMER` | Riwayat transaksi pembelian milik sendiri | `[ADA]` endpoint & test / `[RENCANA]` verifikasi database live |
-| `/api/v1/orders/me` | `GET` | Bearer JWT | `CUSTOMER` | Riwayat pesanan milik sendiri | `[RENCANA]` |
-| `/api/v1/admin/accesses/:id` | `PATCH` | Bearer JWT | `ADMIN` | Cabut atau pulihkan akses (`{ isRevoked }`) | `[RENCANA]` |
+| `/api/v1/orders/me` | `GET` | Bearer JWT | `CUSTOMER` | Riwayat pesanan milik sendiri | `[ADA]` |
+| `/api/v1/admin/accesses/:id` | `PATCH` | Bearer JWT | `ADMIN` | Cabut atau pulihkan akses (`{ isRevoked }`) | `[ADA]` |
 
-### Contoh Kontrak (`GET /api/v1/ebooks/:id/access-url` — `[RENCANA]`)
+### Contoh Kontrak (`GET /api/v1/ebooks/:id/access-url` — `[ADA]`)
 - **Zod Params:** `{ id: z.string().uuid() }`.
 - **Response `200 OK` (`"DATA SIMULASI"`):**
   ```json
@@ -113,14 +113,14 @@ sequenceDiagram
 
 | ID | Aturan | Entitas | Validasi | Dampak Bila Dilanggar | Sumber | Status |
 |---|---|---|---|---|---|---|
-| **BR-ACC-01** | `EbookAccess` terbit hanya setelah `Payment.VERIFIED` | `EbookAccess` | Dibuat di transaksi atomik webhook | Mencegah akses gratis/palsu | `transaction-workflow.md` | `[RENCANA]` |
+| **BR-ACC-01** | `EbookAccess` terbit hanya setelah `Payment.VERIFIED` | `EbookAccess` | Dibuat di transaksi atomik webhook | Mencegah akses gratis/palsu | `transaction-workflow.md` | `[ADA]` |
 | **BR-ACC-02** | Tidak ada akses duplikat per user & e-book | `EbookAccess` | `@@unique([userId, ebookId])` | Integritas kepemilikan | `schema.prisma` | `[ADA]` schema |
-| **BR-ACC-03** | Akses dicabut atau belum beli ditolak | `EbookAccess` | Cek record ada & `isRevoked === false` | `403 EBOOK_ACCESS_DENIED` | `error-catalog.md` | `[RENCANA]` |
+| **BR-ACC-03** | Akses dicabut atau belum beli ditolak | `EbookAccess` | Cek record ada & `isRevoked === false` | `403 EBOOK_ACCESS_DENIED` | `error-catalog.md` | `[ADA]` |
 | **BR-ACC-04** | Signed URL TTL singkat (<= 5–15 menit) | Storage | `expiresIn` default `300` detik | Batasi penyebaran URL | `NFR-02` | `[ADA]` helper / `[RENCANA]` endpoint |
-| **BR-ACC-05** | `storagePath` tidak terekspos & bucket privat | `Ebook` | Jangan kembalikan `storagePath` di JSON | File asli terlindungi | `security-guidelines.md` | `[RENCANA]` |
-| **BR-ACC-06** | Pembeli lama tetap akses e-book yang diarsipkan | `Ebook`, `EbookAccess` | Jangan tolak akses hanya karena `Ebook.isActive == false` | Hak pembeli sah terjaga | `business-rules.md` | `[RENCANA]` |
-| **BR-ACC-07** | Pencegahan IDOR | `EbookAccess` | Gunakan `req.user.id` dari token JWT | Tidak bisa baca milik orang lain | `security-guidelines.md` | `[RENCANA]` |
-| **BR-ACC-08** | Admin dapat cabut / pulihkan akses | `EbookAccess` | `PATCH /admin/accesses/:id` (`isRevoked`) | Kontrol penyalahgunaan | `FR-A11` | `[RENCANA]` |
+| **BR-ACC-05** | `storagePath` tidak terekspos & bucket privat | `Ebook` | Jangan kembalikan `storagePath` di JSON | File asli terlindungi | `security-guidelines.md` | `[ADA]` |
+| **BR-ACC-06** | Pembeli lama tetap akses e-book yang diarsipkan | `Ebook`, `EbookAccess` | Jangan tolak akses hanya karena `Ebook.isActive == false` | Hak pembeli sah terjaga | `business-rules.md` | `[ADA]` |
+| **BR-ACC-07** | Pencegahan IDOR | `EbookAccess` | Gunakan `req.user.id` dari token JWT | Tidak bisa baca milik orang lain | `security-guidelines.md` | `[ADA]` |
+| **BR-ACC-08** | Admin dapat cabut / pulihkan akses | `EbookAccess` | `PATCH /admin/accesses/:id` (`isRevoked`) | Kontrol penyalahgunaan | `FR-A11` | `[ADA]` |
 
 ---
 
@@ -140,9 +140,9 @@ stateDiagram-v2
 | Kode Error | HTTP | Kondisi | Pesan Aman | Status |
 |---|---:|---|---|---|
 | `VALIDATION_ERROR` | `400` | `:id` bukan UUID atau payload `{ isRevoked }` invalid | `"Input tidak valid."` | `[ADA]` (`error.middleware.ts`) |
-| `EBOOK_ACCESS_DENIED` | `403` | Belum membeli e-book atau `isRevoked === true` | `"Anda tidak memiliki akses aktif untuk e-book ini."` | `[RENCANA]` |
-| `NOT_FOUND` | `404` | Record `EbookAccess` tidak ditemukan saat admin `PATCH` | `"Data yang diminta tidak ditemukan."` | `[RENCANA]` |
-| `SIGNED_URL_GENERATION_FAILED` | `500` | Supabase Storage gagal membuat signed URL | `"Gagal menyiapkan akses baca e-book sementara."` | `[RENCANA]` |
+| `EBOOK_ACCESS_DENIED` | `403` | Belum membeli e-book atau `isRevoked === true` | `"Anda tidak memiliki akses aktif untuk e-book ini."` | `[ADA]` |
+| `NOT_FOUND` | `404` | Record `EbookAccess` tidak ditemukan saat admin `PATCH` | `"Data yang diminta tidak ditemukan."` | `[ADA]` |
+| `SIGNED_URL_GENERATION_FAILED` | `500` | Supabase Storage gagal membuat signed URL | `"Gagal menyiapkan akses baca e-book sementara."` | `[ADA]` |
 
 ---
 
@@ -164,18 +164,17 @@ stateDiagram-v2
 
 ## K. Ketergantungan Keputusan Terbuka
 
-- Pemilihan package PDF viewer pada `mobile/ebook_store` (`pubspec.yaml` saat ini belum memiliki package PDF viewer) `[RENCANA]`.
+- Package PDF viewer pada `mobile/ebook_store` sudah ditetapkan dan terpasang: `pdfrx` (`^2.4.8`) `[ADA]`, sementara di `web/pengunjung-web` memakai `pdfjs-dist` canvas (`PdfPageCanvas.tsx`) `[ADA]`.
 
 ---
 
 ## L. Test Case Referensi
 
-- `TC-ACC-01`: Pelanggan meminta akses e-book yang belum dibeli -> `403 Forbidden`, tanpa signed URL (`[RENCANA]`).
-- `TC-ACC-02`: Pelanggan meminta akses e-book yang sudah dibeli & `PAID` -> `200 OK` dengan signed URL sementara (`[RENCANA]`).
+- `TC-ACC-01` & `TC-ACC-02`: Teruji pada `ebook-access.service.test.ts` (7 tes), `order-payment-routes.test.ts` (13 tes), `in_app_pdf_reader_test.dart`, serta E2E live `pengunjung-web` (`[ADA]`).
 
 ---
 
 ## M. Status Implementasi
 
-- **`[ADA]`:** Helper `createPrivatePdfSignedUrl` (`backend/src/integrations/storage/supabase-storage.ts`) dan model `EbookAccess` (`backend/prisma/schema.prisma`).
-- **`[RENCANA]`:** Endpoint `PATCH /api/v1/admin/accesses/:id`, *in-app PDF reader* klien yang telah diverifikasi, dan verifikasi Supabase Storage live.
+- **`[ADA]`:** Helper `createPrivatePdfSignedUrl`, model `EbookAccess`, endpoint `GET /api/v1/ebooks/:id/access-url`, `GET /api/v1/transactions/my`, `GET /api/v1/orders/me`, `PATCH /api/v1/admin/accesses/:id`, `PATCH /api/v1/admin/orders/:id/access`, bucket privat `ebooks-private` live terverifikasi (`test:cloud` & E2E `pengunjung-web`), *in-app PDF reader* `pdfjs-dist` (`pengunjung-web`) & `pdfrx` (`mobile/ebook_store`).
+- **`[RENCANA]`:** Uji E2E live perangkat Android untuk alur signed URL end-to-end.

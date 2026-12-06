@@ -20,7 +20,7 @@
 | **FR-C09** | Order/Payment | `/api/v1/orders/me`, `/api/v1/orders/:id`, `/api/v1/payments/:id` | `GET` | `CUSTOMER` | `TC-ORD-07`–`09`, `TC-PAY-08`–`10` | [`api-endpoints.md`](./api-endpoints.md) | `[RENCANA]` |
 | **FR-C10** | Transaction | `/api/v1/transactions/my` | `GET` | `CUSTOMER` | `TC-ORD-07`, `TC-ORD-08` | [`api-gap-register.md`](./api-gap-register.md) | `[RENCANA]` |
 | **FR-C11** | Ebook Access | `/api/v1/ebooks/:id/access-url` | `GET` | `CUSTOMER` | `TC-ACC-01`–`05` | [`api-endpoints.md`](./api-endpoints.md) | `[RENCANA]` |
-| **FR-C12** | Review *(Terbuka)* | — *(belum ada di `api-spec.yaml`)* | — | — | — | [`keputusan-terbuka.md`](../00-project/keputusan-terbuka.md) (#6, #7) | `[RENCANA]` |
+| **FR-C12** | EbookReview | `/ebooks/:id/reviews` `[ADA]` di backend dan di `api-spec.yaml` | — | — | — | [`keputusan-terbuka.md`](../00-project/keputusan-terbuka.md) (#6, #7) | `[ADA]` backend / `[RENCANA]` klien & #7 |
 | **FR-A01** | Admin Auth | `/api/v1/auth/sync`, `/api/v1/admin/ping` | `POST`, `GET` | `ADMIN` | `TC-FOUND-02`, `TC-AUTH-05`, `06` | [`api-authentication.md`](./api-authentication.md) | `[ADA]` (`/admin/ping`) / `[RENCANA]` |
 | **FR-A02** | Admin Dashboard | `/api/v1/admin/dashboard` | `GET` | `ADMIN` | `TC-ADM-01` | [`api-endpoints.md`](./api-endpoints.md) | `[RENCANA]` |
 | **FR-A03** | Admin Category | `/api/v1/admin/categories`, `/api/v1/admin/categories/:id` | `POST`, `PATCH`, `DELETE` | `ADMIN` | `TC-CAT-07`–`09`, `TC-ADM-02` | [`api-endpoints.md`](./api-endpoints.md) | `[RENCANA]` |

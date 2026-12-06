@@ -1,6 +1,6 @@
 # Rencana Proyek (`Project Plan`)
 
-**Status:** `[RENCANA]` (rencana eksekusi proyek) | `[ADA]` (fondasi monorepo, kerangka aplikasi, dan skema awal backend)
+**Status:** `[ADA]` (Fase 0, Fase 1 Backend, Fase 2 Admin Web, & Fase 3 Pengunjung Web + Mobile remote default telah diimplementasikan dan lulus pengujian otomatis 5–6 Des 2026) | `[RENCANA]` (Fase 4: uji E2E live penuh `admin-web` & perangkat `mobile`, audit penetrasi runtime live, penguncian Keputusan #5–#11, dan deployment cloud)
 
 Dokumen ini menjadi panduan eksekusi resmi pengembangan **Sistem Informasi E-Commerce E-Book dan SPK (Metode SAW)** dengan merujuk pada sumber kebenaran utama [`docs-proyek-ebook-ecommerce.md`](../docs-proyek-ebook-ecommerce.md) serta aturan terkunci di [`AGENTS.md`](../../AGENTS.md).
 
@@ -12,11 +12,11 @@ Dokumen ini menjadi panduan eksekusi resmi pengembangan **Sistem Informasi E-Com
 
 | Atribut | Keterangan | Status |
 |---|---|---|
-| **Nama Proyek** | Sistem Informasi E-Commerce E-Book dan SPK Berbasis Mobile (Metode SAW) | `[RENCANA]` |
+| **Nama Proyek** | Sistem Informasi E-Commerce E-Book dan SPK Berbasis Mobile (Metode SAW) | `[ADA]` |
 | **Nama Aplikasi** | E-Book Store *(nama final masih menunggu keputusan #8)* | `[RENCANA]` |
-| **Konteks Akademik** | Proyek Sains Data — Sistem Informasi / SPK (Universitas Putra Bangsa, kelas 2DSRA) | `[RENCANA]` |
-| **Model Bisnis** | Single-Seller B2C (lihat [ADR-0001](../adr/0001-single-seller-b2c.md)) | `[ADA]` (keputusan) / `[RENCANA]` (implementasi) |
-| **Aktor Sistem** | Pelanggan (*Customer*) dan Admin | `[RENCANA]` |
+| **Konteks Akademik** | Proyek Sains Data — Sistem Informasi / SPK (Universitas Putra Bangsa, kelas 2DSRA) | `[ADA]` |
+| **Model Bisnis** | Single-Seller B2C (lihat [ADR-0001](../adr/0001-single-seller-b2c.md)) | `[ADA]` |
+| **Aktor Sistem** | Pelanggan (*Customer*) dan Admin | `[ADA]` |
 | **Struktur Monorepo** | `backend/`, `web/admin-web/`, `web/pengunjung-web/`, `mobile/ebook_store/`, `docs/` | `[ADA]` |
 
 ### 1.2 Pembagian Peran Tim (3 Orang)
@@ -56,11 +56,11 @@ Rincian lengkap ruang lingkup tersedia pada [`system-scope.md`](../01-project-ov
 
 ```mermaid
 flowchart LR
-    F0["Fase 0: Fondasi Monorepo (ADA)"] --> F1["Fase 1: Backend API, DB & SAW (RENCANA)"]
+    F0["Fase 0: Fondasi Monorepo (ADA)"] --> F1["Fase 1: Backend API, DB & SAW (ADA)"]
     F1 --> G1{"Gate 1: Uji Konektivitas & Unit Test Backend"}
-    G1 --> F2["Fase 2: Admin Web (RENCANA)"]
+    G1 --> F2["Fase 2: Admin Web (ADA)"]
     F2 --> G2{"Gate 2: CRUD Data Nyata & Build PASS"}
-    G2 --> F3["Fase 3: Mobile & Pengunjung Web (RENCANA)"]
+    G2 --> F3["Fase 3: Mobile & Pengunjung Web (ADA)"]
     F3 --> F4["Fase 4: Pengujian Terpadu, Audit Keamanan & Rilis (RENCANA)"]
 ```
 
@@ -69,16 +69,16 @@ Kondisi aktual yang telah diverifikasi pada repository (lihat [`test-results.md`
 - **Backend:** Express 5, TypeScript ESM, validasi env Zod, middleware error/rate-limit/auth dasar, helper Supabase Storage, endpoint `/api/v1/health`, `prisma/schema.prisma` (model `User`, `Category`, `Ebook`, `Order`, `OrderItem`, `Payment`, `Transaction`, `EbookAccess`), serta 5 unit test Vitest lulus.
 - **Web & Mobile:** Kerangka awal Vite + React di `web/admin-web/` dan `web/pengunjung-web/`, serta kerangka Flutter di `mobile/ebook_store/` sudah tersedia.
 
-### Fase 1 — Backend API, Migrasi DB, Transaksi & SPK SAW (`Sebagian [ADA]` / `Sebagian [RENCANA]`)
+### Fase 1 — Backend API, Migrasi DB, Transaksi & SPK SAW (`[ADA]`)
 1. **Migrasi & Seed Database (`[ADA]`):** Migrasi awal Prisma (`prisma/migrations/20261116000000_init/`), skrip seeding berlabel `"DATA SIMULASI"` untuk kategori, e-book, dan pengguna.
 2. **Autentikasi & Otorisasi (`[ADA]`):** Middleware verifikasi JWT Supabase Auth di backend, endpoint sinkronisasi profil `/api/v1/auth/sync` dan manajemen profil `/api/v1/users/me`, serta otorisasi berdasarkan `UserRole` (`CUSTOMER` / `ADMIN`).
 3. **Katalog & Kategori Publik (`[ADA]`):** Endpoint publik `/api/v1/categories`, `/api/v1/ebooks`, `/api/v1/ebooks/:id` (dengan sanitasi agar `storagePath` privat tidak pernah bocor). Endpoint CRUD admin e-book/kategori `[RENCANA]`.
 4. **Pesanan, Pembayaran Webhook & Akses E-Book (`[ADA]`):** Endpoint `/api/v1/orders`, `/api/v1/orders/me`, `/api/v1/orders/:id`, webhook payment gateway terverifikasi HMAC SHA512 & idempoten `/api/v1/payments/webhook`, serta penerbitan *signed URL* privat dengan batas waktu `/api/v1/ebooks/:id/access-url`.
-5. **Modul SPK SAW (`[RENCANA]`):** Implementasi fungsi murni SAW di backend (validasi bobot `Σ w_j = 1`, normalisasi Benefit/Cost, perhitungan preferensi `V_i`, tie-breaker alfabetis judul, snapshot hasil) beserta unit test yang cocok dengan perhitungan manual.
-6. **Dashboard & Laporan Admin (`[RENCANA]`):** Endpoint agregasi ringkasan penjualan, status pesanan, dan laporan periode.
+5. **Modul SPK SAW (`[ADA]`):** Implementasi fungsi murni SAW di backend (validasi bobot `Σ w_j = 1`, normalisasi Benefit/Cost, perhitungan preferensi `V_i`, tie-breaker alfabetis judul, snapshot hasil) beserta unit test yang cocok dengan perhitungan manual.
+6. **Dashboard & Laporan Admin (`[ADA]`):** Endpoint agregasi ringkasan penjualan, status pesanan, dan laporan periode.
 - **Gate Keluar Fase 1:** Seluruh endpoint lulus `typecheck`, unit & integration test (Vitest + Supertest), dan uji konektivitas ke Supabase berhasil sebelum Fase 2 dimulai.
 
-### Fase 2 — Admin Web (`web/admin-web/`) (`[RENCANA]`)
+### Fase 2 — Admin Web (`web/admin-web/`) (`[ADA]` / E2E live `[RENCANA]`)
 1. **Migrasi ke TypeScript & Desain Neo-Brutalism:** Mengonversi template `.jsx` ke `.tsx` + `tsconfig.json` dan menerapkan sistem desain neo-brutalism (3 zona intensitas).
 2. **Autentikasi Admin:** Halaman login Supabase Auth dengan pengecekan role `ADMIN` oleh backend.
 3. **Manajemen Katalog & Kategori:** Form CRUD kategori & e-book, unggah sampul & PDF privat, serta pengarsipan (`isActive`).
@@ -86,7 +86,7 @@ Kondisi aktual yang telah diverifikasi pada repository (lihat [`test-results.md`
 5. **Dashboard, Laporan & Kontrol SAW:** Visualisasi ringkasan penjualan, laporan periodik, dan konfigurasi/audit bobot SAW.
 - **Gate Keluar Fase 2:** Admin Web dapat menginput katalog nyata ke database dan seluruh alur admin teruji terhadap backend aktif (`npm run lint` dan `npm run build` PASS).
 
-### Fase 3 — Klien Pelanggan: Mobile (`ebook_store`) & Pengunjung Web (`pengunjung-web`) (`[RENCANA]`)
+### Fase 3 — Klien Pelanggan: Mobile (`ebook_store`) & Pengunjung Web (`pengunjung-web`) (`[ADA]` / E2E live perangkat mobile `[RENCANA]`)
 1. **Mobile Flutter (`mobile/ebook_store/`):**
    - Menambahkan dan mengonfigurasi dependensi `flutter_riverpod`, `dio`, penyimpanan token aman, serta pembaca PDF *in-app*.
    - Mengimplementasikan alur registrasi/login, beranda & katalog, pencarian & filter kategori, halaman rekomendasi SPK SAW, keranjang & checkout payment gateway, riwayat pesanan/pembelian, dan *in-app PDF reader* via *signed URL*.

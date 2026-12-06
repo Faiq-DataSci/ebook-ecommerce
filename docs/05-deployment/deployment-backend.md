@@ -46,7 +46,7 @@ Sesuai [`keputusan-terbuka.md`](../00-project/keputusan-terbuka.md), pemilihan h
 1. **Graceful Shutdown (`backend/src/server.ts`):**
    - `backend/src/config/prisma.ts` sudah menyediakan fungsi `disconnectDatabase()` (`[ADA]`), namun `server.ts` belum menangkap sinyal `SIGTERM` dan `SIGINT` untuk menutup HTTP server dan memanggil `disconnectDatabase()` sebelum proses berhenti (`[RENCANA]`).
 2. **Mounting Rate Limiter (`backend/src/app.ts`):**
-   - File `backend/src/middlewares/rate-limit.middleware.ts` (`[ADA]`) dan paket `express-rate-limit` sudah tersedia, tetapi belum dipasang ke `app.ts` (`[RENCANA]`).
+   - File `backend/src/middlewares/rate-limit.middleware.ts` (`[ADA]`) dan paket `express-rate-limit` sudah terpasang di `app.ts` (`apiRateLimiter` pada `/api/v1` & `sensitiveEndpointLimiter` pada `/admin`, `/auth`, `/payments`).
 3. **Readiness Check Database pada Health Endpoint:**
    - `backend/src/config/prisma.ts` menyediakan `checkDatabaseConnection()` (`[ADA]`), namun `GET /api/v1/health` saat ini baru mengembalikan status proses Express statis (belum mengecek konektivitas DB/readiness) (`[RENCANA]`).
 4. **Konfigurasi `CORS_ORIGINS` Produksi:**

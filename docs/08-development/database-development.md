@@ -26,7 +26,7 @@
 
 ## 3. Ringkasan Skema (`backend/prisma/schema.prisma` — `[ADA]`)
 
-- **8 Model:** `User`, `Category`, `Ebook`, `Order`, `OrderItem`, `Payment`, `Transaction`, `EbookAccess`.
+- **12 Model:** `User`, `Category`, `Author`, `Ebook`, `Order`, `OrderItem`, `Payment`, `Transaction`, `EbookAccess`, `AuditLog`, `SawCriterion`, `EbookReview`.
 - **3 Enum:** `UserRole` (`CUSTOMER`, `ADMIN`), `OrderStatus` (`PENDING`, `PAID`, `FAILED`, `EXPIRED`, `CANCELLED`), `PaymentStatus` (`PENDING`, `VERIFIED`, `FAILED`, `EXPIRED`).
 - **Output Prisma Client:** `backend/src/generated/prisma/client.js` (wajib import dengan ekstensi `.js` pada ESM).
 

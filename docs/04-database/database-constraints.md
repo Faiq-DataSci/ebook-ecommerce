@@ -10,7 +10,7 @@
 
 | Entitas | Constraint | Jenis | Implementasi Saat Ini | Alasan | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Semua 8 Model** | `id` (`@id @default(uuid()) @db.Uuid`) | Primary Key | Ada di `schema.prisma` | Pengenal unik UUID yang tidak mudah ditebak pada API publik | `[ADA]` di schema |
+| **Semua 12 Model** | `id` (`@id @default(uuid()) @db.Uuid`) | Primary Key | Ada di `schema.prisma` | Pengenal unik UUID yang tidak mudah ditebak pada API publik | `[ADA]` di schema |
 | **`User`** | `supabaseUserId` (`@unique`), `email` (`@unique`) | Unique Constraint | Ada di `schema.prisma` | Mencegah duplikasi akun dan subjek Supabase Auth | `[ADA]` di schema |
 | **`User`** | `role` (`UserRole`, default `CUSTOMER`), `isActive` (default `true`) | Enum & Default Value | Ada di `schema.prisma` | Membatasi nilai peran hanya `CUSTOMER` atau `ADMIN` | `[ADA]` di schema |
 | **`Category`** | `name` (`@unique`), `slug` (`@unique`), `isActive` (default `true`) | Unique & Default Value | Ada di `schema.prisma` | Mencegah kategori/slug ganda dan mendukung status aktif | `[ADA]` di schema |

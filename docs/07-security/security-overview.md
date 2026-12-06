@@ -1,9 +1,9 @@
 # Gambaran Umum Keamanan (`Security Overview`)
 
-**Status:** `[RENCANA]` (kontrol runtime bisnis, integrasi penuh, dan audit operasional belum diimplementasikan) | `[ADA]` (kebijakan `AGENTS.md`, `.gitignore`, `.env.example`, middleware kerangka, dan helper storage)  
+**Status:** `[ADA]` (kebijakan `AGENTS.md`, `.gitignore`, `.env.example`, `scripts/security-check.mjs` lulus 1028 file / 0 kebocoran, seluruh kontrol keamanan runtime backend — JWT Supabase + kill-switch `isActive` + RBAC + Zod + `helmet` + CORS + `rate-limit` + `sanitize` + Xendit webhook signature + bucket privat `ebooks-private` + `AuditLog` — terimplementasi dan teruji di Vitest) | `[RENCANA]` (audit penetrasi runtime live, konfigurasi domain HTTPS produksi, dan uji backup/restore operasional)  
 **Referensi Utama:** [`AGENTS.md`](../../AGENTS.md), [`security-architecture.md`](../02-architecture/security-architecture.md), [`requirements.md`](../00-project/requirements.md).
 
-> **Catatan Kejujuran Audit:** Karena fitur bisnis backend, migrasi database, integrasi payment gateway, dan antarmuka aplikasi klien belum diimplementasikan, **sistem ini belum dapat diklaim aman secara operasional**. Dokumen ini memetakan fondasi teknis yang sudah `[ADA]` beserta kontrol keamanan `[RENCANA]` yang wajib dibangun dan diuji sebelum rilis produksi.
+> **Catatan Kejujuran Audit:** Seluruh kontrol keamanan tingkat aplikasi dan pemeriksaan statis (`security-check.mjs`, `security-hardening.test.ts`, guard RBAC & webhook) telah `[ADA]` dan teruji otomatis; namun **pengujian penetrasi runtime produksi, hardening domain HTTPS live, dan uji pemulihan backup/restore** masih berstatus `[RENCANA]` sebelum rilis produksi.
 
 ---
 
@@ -15,7 +15,7 @@ Dokumen ini menjadi titik masuk (*entry point*) seluruh spesifikasi keamanan unt
 3. **Aplikasi Mobile (`mobile/ebook_store`):** Flutter + Riverpod + Dio (Android).
 4. **Database (`PostgreSQL Supabase`):** Skema Prisma + adapter `PrismaPg`.
 5. **Storage (`Supabase Storage`):** Bucket privat `ebooks-private` untuk file PDF.
-6. **Payment Gateway:** Integrasi eksternal & callback webhook `[RENCANA]`.
+6. **Payment Gateway:** Integrasi eksternal Xendit Dynamic QRIS & callback webhook (`[ADA]` di Test Mode / `[RENCANA]` produksi).
 7. **Modul SPK SAW:** Perhitungan rekomendasi eksklusif di backend (`ADR-0002`).
 
 ---
@@ -24,25 +24,25 @@ Dokumen ini menjadi titik masuk (*entry point*) seluruh spesifikasi keamanan unt
 
 | # | Domain Keamanan | Mekanisme & Aturan | Status Aktual | Bukti File | Target |
 |---|---|---|---|---|---|
-| 1 | **Autentikasi** | Supabase Auth + verifikasi Bearer JWT (`getUser`) | `[ADA]` kerangka / `[RENCANA]` DB sync | `backend/src/middlewares/auth.middleware.ts` | Penuh + cek `isActive` |
-| 2 | **Otorisasi (RBAC)** | Penegakan `UserRole` (`CUSTOMER` / `ADMIN`) di backend | `[ADA]` kerangka / `[RENCANA]` bisnis | `auth.middleware.ts`, `app.ts` (`/admin/ping`) | Seluruh endpoint |
-| 3 | **Validasi Input** | Validasi `body`, `query`, `params` dengan **Zod** | `[ADA]` middleware / `[RENCANA]` skema modul | `backend/src/middleware/validate.ts` | Seluruh endpoint |
-| 4 | **Rate Limiting** | Pembatasan laju permintaan endpoint sensitif (`express-rate-limit`) | `[ADA]` berkas / `[RENCANA]` mount | `backend/src/middlewares/rate-limit.middleware.ts` | Terpasang di `app.ts` |
-| 5 | **HTTP Headers (`Helmet`)** | Header keamanan HTTP (`helmet()`) | `[ADA]` aktif di `app.ts` | `backend/src/app.ts` | Produksi + CSP/HSTS |
-| 6 | **CORS** | Whitelist origin dari `CORS_ORIGINS` (`credentials: true`) | `[ADA]` di `app.ts` | `backend/src/app.ts`, `env.ts` | Domain HTTPS resmi |
-| 7 | **Perlindungan Secret** | `.env` & keystore diabaikan Git; validasi env Zod | `[ADA]` aturan & `.gitignore` | `.gitignore`, `.env.example`, `env.ts` | Audit pra-rilis bersih |
-| 8 | **Pemisahan Klien vs Server** | Larangan secret pada `VITE_*` dan kode Flutter | `[ADA]` aturan | `AGENTS.md`, `web/*/.env.example` | Audit build & repo |
-| 9 | **Perlindungan Data (PII & IDOR)** | Tanpa `password_hash` di DB; filter kepemilikan `req.user.id` | `[ADA]` skema `User` / `[RENCANA]` handler | `backend/prisma/schema.prisma` | Anti-IDOR di semua route |
-| 10 | **Keamanan File PDF** | Bucket privat + signed URL sementara (default TTL 300s) | `[ADA]` helper / `[RENCANA]` endpoint | `supabase-storage.ts` | Tanpa bocor `storagePath` |
-| 11 | **Validasi Pembayaran** | Verifikasi signature webhook, nominal, idempotensi, atomik | `[RENCANA]` | — (desain di `webhook-contract.md`) | `prisma.$transaction` |
-| 12 | **Pencegahan Akses Tanpa Hak** | Cek `EbookAccess` aktif (`isRevoked = false`) sebelum signed URL | `[ADA]` model / `[RENCANA]` runtime | `backend/prisma/schema.prisma` | `403 EBOOK_ACCESS_DENIED` |
-| 13 | **Sanitasi Error** | Sembunyikan stack trace & query DB; pesan generik `500` | `[ADA]` di `app.ts` | `backend/src/middlewares/error.middleware.ts` | Konsisten semua modul |
-| 14 | **Audit Log** | Pencatatan aktivitas kritis (gagal login, webhook, akses) | `[RENCANA]` | — | Log terstruktur |
+| 1 | **Autentikasi** | Supabase Auth + verifikasi Bearer JWT (`getUser`) + kill-switch `isActive` + `/auth/sync` | `[ADA]` | `backend/src/middlewares/auth.middleware.ts`, `modules/auth/` | Audit penetrasi live |
+| 2 | **Otorisasi (RBAC)** | Penegakan `UserRole` (`CUSTOMER` / `ADMIN`) di backend pada seluruh rute | `[ADA]` | `auth.middleware.ts`, `admin.routes.ts`, `transaction.routes.ts` | Audit penetrasi live |
+| 3 | **Validasi Input** | Validasi `body`, `query`, `params` dengan **Zod** + sanitasi body | `[ADA]` | `validate.middleware.ts`, `security.middleware.ts`, `*.schema.ts` | Konsisten semua endpoint |
+| 4 | **Rate Limiting** | Pembatasan laju permintaan (`apiRateLimiter` & `sensitiveEndpointLimiter`) | `[ADA]` | `rate-limit.middleware.ts`, `app.ts` | Tuning trafik produksi |
+| 5 | **HTTP Headers (`Helmet`)** | Header keamanan HTTP (`helmet`, `frameguard: deny`, `no-referrer`, `hsts` prod) | `[ADA]` | `backend/src/app.ts`, `security-hardening.test.ts` | Produksi + CSP/HSTS |
+| 6 | **CORS** | Whitelist origin dari `CORS_ORIGINS` (`credentials: true`) | `[ADA]` | `backend/src/app.ts`, `env.ts` | Domain HTTPS resmi |
+| 7 | **Perlindungan Secret** | `.env` & keystore diabaikan Git; `security-check.mjs` (1028 file, 0 kebocoran) | `[ADA]` | `.gitignore`, `.env.example`, `scripts/security-check.mjs` | Audit pra-rilis bersih |
+| 8 | **Pemisahan Klien vs Server** | Larangan secret pada `VITE_*` dan kode Flutter (`flutter_secure_storage` untuk sesi) | `[ADA]` | `AGENTS.md`, `api_config.dart`, `scripts/security-check.mjs` | Audit build & repo |
+| 9 | **Perlindungan Data (PII & IDOR)** | Tanpa `password_hash` di DB; filter kepemilikan `req.user.id` pada order/akses/ulasan | `[ADA]` | `schema.prisma`, `order.service.ts`, `ebook-access.service.ts` | Audit penetrasi IDOR live |
+| 10 | **Keamanan File PDF** | Bucket privat `ebooks-private` + signed URL sementara (default TTL 300s) | `[ADA]` | `supabase-storage.ts`, `ebook-access.service.ts` | Tanpa bocor `storagePath` |
+| 11 | **Validasi Pembayaran** | Verifikasi `x-callback-token` Xendit + HMAC-SHA512, nominal, idempotensi, atomik | `[ADA]` | `payment.controller.ts`, `payment.service.ts` | Kunci produksi Xendit |
+| 12 | **Pencegahan Akses Tanpa Hak** | Cek `EbookAccess` aktif (`isRevoked = false`) sebelum signed URL (`403 FORBIDDEN`) | `[ADA]` | `ebook-access.service.ts`, `admin.routes.ts` | E2E live lintas platform |
+| 13 | **Sanitasi Error** | Sembunyikan stack trace & query DB; pesan generik `500` | `[ADA]` | `backend/src/middlewares/error.middleware.ts` | Konsisten semua modul |
+| 14 | **Audit Log** | Model `AuditLog` + `recordSecurityEvent` untuk auth/role/pembayaran | `[ADA]` | `schema.prisma`, `utils/audit-logger.ts` | Retensi & pemantauan prod |
 | 15 | **Backup & Recovery** | Backup otomatis PostgreSQL Supabase & uji restore | `[RENCANA]` | — | PITR & uji berkala |
 
 ---
 
-## 3. Alur Keamanan Lintas Komponen (`[ADA]` Kerangka / `[RENCANA]` Bisnis)
+## 3. Alur Keamanan Lintas Komponen (`[ADA]`)
 
 ```mermaid
 sequenceDiagram

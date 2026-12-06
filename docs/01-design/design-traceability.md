@@ -23,7 +23,7 @@ Dokumen ini memetakan seluruh ID kebutuhan dari [`docs/00-project/requirements.m
 | **FR-C09** | `UC-C09` | AD #5 & AD #6 (Status Payment/Order) | SD #2 & SD #3 | `Order`, `Payment` | `mobile`, `pengunjung-web`, `backend` | `[RENCANA]` |
 | **FR-C10** | `UC-C10` | AD #7 (Penerbitan Akses & Transaksi) | SD #3 (Webhook Atomik) | `Transaction`, `Order`, `OrderItem` | `mobile`, `pengunjung-web`, `backend`, `PostgreSQL` | `[RENCANA]` |
 | **FR-C11** | `UC-C11` | AD #8 (Signed URL & In-App Reader) | SD #4 (Signed URL PDF) | `EbookAccess`, `Ebook` | `mobile`, `pengunjung-web`, `backend`, `Supabase Storage` | `[RENCANA]` |
-| **FR-C12** | `UC-C12` | *(Gap — Keputusan #6 & #7)* | *(Gap — Keputusan #6)* | `Review` `[RENCANA]`, `Ebook` | `mobile`, `pengunjung-web`, `backend` | `[RENCANA]` |
+| **FR-C12** | `UC-C12` | *(Backend `[ADA]`, Keputusan #6 sebagian; #7 `[RENCANA]`)* | `GET/POST /ebooks/:id/reviews` `[ADA]` | `EbookReview` `[ADA]`, `Ebook` | `mobile`, `pengunjung-web`, `backend` | `[RENCANA]` |
 
 ---
 

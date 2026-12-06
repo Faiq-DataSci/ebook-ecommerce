@@ -1,10 +1,10 @@
 # Alur Proses Bisnis Pelanggan (`Customer Workflow`)
 
-**Status:** `[RENCANA]` — Seluruh perjalanan **Pelanggan** di bawah ini merupakan rancangan proses bisnis target; implementasi dan pengujian fitur bisnis pada `backend/`, `web/pengunjung-web`, serta `mobile/ebook_store` belum tersedia.
+**Status:** `[ADA]` — Seluruh perjalanan **Pelanggan** (BP-C01 s.d. BP-C12 + ulasan/rating) telah diimplementasikan pada `backend/`, `web/pengunjung-web` (13 rute, E2E simulasi 18/18 & live 15/15 PASS), serta `mobile/ebook_store` (10 modul, default remote REST API/Supabase, `flutter analyze` 0 isu, 136/136 tes PASS). Uji E2E live perangkat Android & pembatasan ulasan hanya pembeli sah (#6) tetap `[RENCANA]`.
 
 ---
 
-## 1. Diagram Aktivitas Perjalanan Pelanggan (`[RENCANA]`)
+## 1. Diagram Aktivitas Perjalanan Pelanggan (`[ADA]`)
 
 ```mermaid
 flowchart TD
@@ -47,7 +47,7 @@ flowchart TD
 | **Pascakondisi** | Token sesi tersimpan aman di klien dan record `User` aktif tersedia di PostgreSQL. |
 | **Data Utama** | Masukan: email, password (ke Supabase Auth), Bearer `JWT`; Keluaran: profil `User` (`id`, `role`). |
 | **Kebutuhan Terkait** | `FR-C01`, `NFR-01` |
-| **Status** | `[RENCANA]` |
+| **Status** | `[ADA]` |
 
 ### `BP-C02` — Melihat Katalog E-Book
 | Elemen | Isi |
@@ -64,7 +64,7 @@ flowchart TD
 | **Pascakondisi** | Daftar `e-book` tampil di layar Pelanggan. |
 | **Data Utama** | Masukan: `page`, `limit`; Keluaran: daftar `EbookSummary` + `PaginationMeta`. |
 | **Kebutuhan Terkait** | `FR-C03` |
-| **Status** | `[RENCANA]` |
+| **Status** | `[ADA]` |
 
 ### `BP-C03` — Pencarian E-Book
 | Elemen | Isi |
@@ -81,7 +81,7 @@ flowchart TD
 | **Pascakondisi** | Hasil pencarian tampil sesuai kata kunci. |
 | **Data Utama** | Masukan: `search`, `page`, `limit`; Keluaran: daftar `EbookSummary`. |
 | **Kebutuhan Terkait** | `FR-C04` |
-| **Status** | `[RENCANA]` |
+| **Status** | `[ADA]` |
 
 ### `BP-C04` — Filter Kategori
 | Elemen | Isi |
@@ -98,7 +98,7 @@ flowchart TD
 | **Pascakondisi** | Katalog tersaring sesuai kategori pilihan. |
 | **Data Utama** | Masukan: `categoryId`; Keluaran: daftar `EbookSummary`. |
 | **Kebutuhan Terkait** | `FR-C03` |
-| **Status** | `[RENCANA]` |
+| **Status** | `[ADA]` |
 
 ### `BP-C05` — Melihat Detail E-Book
 | Elemen | Isi |
@@ -115,7 +115,7 @@ flowchart TD
 | **Pascakondisi** | Detail `e-book` tampil untuk keputusan pembelian. |
 | **Data Utama** | Masukan: `id` (UUID); Keluaran: metadata detail `Ebook`. |
 | **Kebutuhan Terkait** | `FR-C05` |
-| **Status** | `[RENCANA]` |
+| **Status** | `[ADA]` |
 
 ### `BP-C06` — Mendapatkan Rekomendasi SAW
 | Elemen | Isi |
@@ -132,7 +132,7 @@ flowchart TD
 | **Pascakondisi** | Pelanggan melihat daftar peringkat rekomendasi tanpa kalkulasi di klien. |
 | **Data Utama** | Masukan: `categoryId?`, `limit?`; Keluaran: daftar `{ ebookId, title, sawScore, rank }`. |
 | **Kebutuhan Terkait** | `FR-C06`, `FR-S01`–`FR-S04` |
-| **Status** | `[RENCANA]` |
+| **Status** | `[ADA]` |
 
 ### `BP-C07` — Membuat Pesanan (*Checkout*)
 | Elemen | Isi |
@@ -149,7 +149,7 @@ flowchart TD
 | **Pascakondisi** | `Order` berstatus `PENDING` dengan `expiresAt` tercatat di PostgreSQL. |
 | **Data Utama** | Masukan: `ebookIds[]`; Keluaran: `Order` (`id`, `orderNumber`, `totalAmount`, `status`). |
 | **Kebutuhan Terkait** | `FR-C07`, `NFR-07` |
-| **Status** | `[RENCANA]` |
+| **Status** | `[ADA]` |
 
 ### `BP-C08` — Melanjutkan Pembayaran
 | Elemen | Isi |
@@ -166,7 +166,7 @@ flowchart TD
 | **Pascakondisi** | Instruksi pembayaran tampil dan `Payment` menunggu konfirmasi *webhook*. |
 | **Data Utama** | Masukan: `orderId`, `paymentMethod`; Keluaran: `paymentId`, `status`, instruksi gateway. |
 | **Kebutuhan Terkait** | `FR-C08` |
-| **Status** | `[RENCANA]` |
+| **Status** | `[ADA]` |
 
 ### `BP-C09` — Melihat Status Pembayaran
 | Elemen | Isi |
@@ -183,7 +183,7 @@ flowchart TD
 | **Pascakondisi** | Pelanggan mengetahui status pembayaran yang akurat. |
 | **Data Utama** | Masukan: `paymentId`; Keluaran: `status`, `amount`, `paidAt?`. |
 | **Kebutuhan Terkait** | `FR-C09` |
-| **Status** | `[RENCANA]` |
+| **Status** | `[ADA]` |
 
 ### `BP-C10` — Melihat Riwayat Pesanan
 | Elemen | Isi |
@@ -200,7 +200,7 @@ flowchart TD
 | **Pascakondisi** | Daftar riwayat pesanan milik sendiri tampil. |
 | **Data Utama** | Masukan: `page`, `limit`, `status?`; Keluaran: daftar `Order` + `OrderItem`. |
 | **Kebutuhan Terkait** | `FR-C09`, `FR-C10` |
-| **Status** | `[RENCANA]` |
+| **Status** | `[ADA]` |
 
 ### `BP-C11` — Mengakses E-Book yang Telah Dibeli
 | Elemen | Isi |
@@ -217,7 +217,7 @@ flowchart TD
 | **Pascakondisi** | Klien menerima `signedUrl` sementara dan `expiresInSeconds`. |
 | **Data Utama** | Masukan: `ebookId`, Bearer `JWT`; Keluaran: `signedUrl`, `expiresInSeconds`. |
 | **Kebutuhan Terkait** | `FR-C11`, `NFR-02` |
-| **Status** | `[RENCANA]` |
+| **Status** | `[ADA]` |
 
 ### `BP-C12` — Membaca PDF Melalui Pembaca Internal dengan `Signed URL`
 | Elemen | Isi |
@@ -234,4 +234,4 @@ flowchart TD
 | **Pascakondisi** | Pelanggan dapat membaca `e-book` dengan aman di dalam aplikasi. |
 | **Data Utama** | Masukan: `signedUrl` sementara; Keluaran: stream halaman PDF pada *reader* internal. |
 | **Kebutuhan Terkait** | `FR-C11`, `NFR-02` |
-| **Status** | `[RENCANA]` |
+| **Status** | `[ADA]` |

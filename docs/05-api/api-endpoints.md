@@ -1,6 +1,6 @@
 # Katalog Endpoint REST API (`/api/v1`)
 
-> **Status Dokumen:** `[ADA]` (Health, Auth/Profil, Katalog Publik, Rekomendasi SAW, Pesanan, Pembayaran/Webhook, Akses Signed URL, Transaksi, Admin Dashboard/SAW/Kategori/E-Book CRUD + Upload PDF `multipart/form-data` ke bucket privat pada `backend/src/`) | `[RENCANA]` (Admin Customers/Orders/Payments/Reports/Accesses CRUD)
+> **Status Dokumen:** `[ADA]` (Ulasan & Rating, Admin Penulis, Health, Auth/Profil, Katalog Publik, Rekomendasi SAW, Pesanan, Pembayaran/Webhook, Akses Signed URL, Transaksi, Admin Dashboard/SAW/Kategori/E-Book CRUD + Upload PDF `multipart/form-data` ke bucket privat pada `backend/src/`) | `[RENCANA]` (verifikasi E2E live lintas platform; beberapa contoh payload di bawah masih rancangan awal, acuan akurat: `api-spec.yaml`)
 > **Sumber Acuan Utama:** [`docs/02-api/api-spec.yaml`](../02-api/api-spec.yaml) (OpenAPI 3.1)
 > **Catatan Data:** Seluruh contoh request dan response memakai label **`"DATA SIMULASI"`**.
 
@@ -23,7 +23,14 @@
 
 ---
 
-## 1. Autentikasi & Profil (`[RENCANA]`)
+## 1. Autentikasi & Profil (`[ADA]`)
+
+### 1.0 Konfigurasi Publik Supabase Auth
+- **HTTP Method:** `GET`
+- **Endpoint:** `/api/v1/auth/public-config`
+- **Deskripsi:** Mengembalikan konfigurasi publik non-rahasia (seperti `supabaseUrl`/`supabaseAnonKey` jika diaktifkan) untuk inisialisasi klien.
+- **Authentication:** Tidak diperlukan — **Authorization:** Publik
+- **Status:** `[ADA]` (`backend/src/modules/auth/auth.routes.ts`)
 
 ### 1.1 Sinkronisasi Profil Supabase Auth
 - **HTTP Method:** `POST`
@@ -36,7 +43,7 @@
 - **Response Sukses:** `{ "success": true, "data": { "id": "uuid", "fullName": "DATA SIMULASI - Pelanggan", "email": "simulasi@example.test", "role": "CUSTOMER", "isActive": true } }`
 - **HTTP Status Code:** `200 OK`, `201 Created`, `400 Bad Request`, `401 Unauthorized`
 - **Error Handling:** `VALIDATION_ERROR`, `UNAUTHORIZED`. Tidak pernah menerima `role` dari klien.
-- **Status:** `[RENCANA]`
+- **Status:** `[ADA]` (implementasi di `backend/src/modules/`; verifikasi E2E live lintas platform `[RENCANA]`)
 
 ### 1.2 Lihat Profil Pengguna Aktif
 - **HTTP Method:** `GET`
@@ -49,7 +56,7 @@
 - **Response Sukses:** `{ "success": true, "data": { "id": "uuid", "fullName": "DATA SIMULASI", "email": "simulasi@example.test", "role": "CUSTOMER", "isActive": true } }`
 - **HTTP Status Code:** `200 OK`, `401 Unauthorized`, `403 Forbidden`
 - **Error Handling:** `UNAUTHORIZED`, `FORBIDDEN` (bila akun nonaktif). Tidak mengekspos `supabaseUserId`.
-- **Status:** `[RENCANA]`
+- **Status:** `[ADA]` (implementasi di `backend/src/modules/`; verifikasi E2E live lintas platform `[RENCANA]`)
 
 ### 1.3 Perbarui Profil Pengguna Aktif
 - **HTTP Method:** `PATCH`
@@ -62,7 +69,7 @@
 - **Response Sukses:** `{ "success": true, "data": { "id": "uuid", "fullName": "DATA SIMULASI Baru", "email": "simulasi@example.test", "role": "CUSTOMER", "isActive": true } }`
 - **HTTP Status Code:** `200 OK`, `400 Bad Request`, `401 Unauthorized`
 - **Error Handling:** `VALIDATION_ERROR`; menolak perubahan `role` atau `isActive`.
-- **Status:** `[RENCANA]`
+- **Status:** `[ADA]` (implementasi di `backend/src/modules/`; verifikasi E2E live lintas platform `[RENCANA]`)
 
 ---
 
@@ -113,7 +120,7 @@
 
 ---
 
-## 4. Rekomendasi SPK SAW (`[RENCANA]`)
+## 4. Rekomendasi SPK SAW (`[ADA]`)
 
 ### 4.1 Rekomendasi E-Book Berbasis SAW
 - **HTTP Method:** `GET`
@@ -126,16 +133,16 @@
 - **Response Sukses:** `{ "success": true, "data": { "isSimulation": true, "criteriaVersion": "DATA SIMULASI", "recommendations": [{ "rank": 1, "ebookId": "uuid", "title": "DATA SIMULASI - Panduan Praktis Flutter", "sawScore": 1.0 }] } }`
 - **HTTP Status Code:** `200 OK`, `400 Bad Request`, `500 Internal Server Error`
 - **Error Handling:** `SAW_CONFIGURATION_INVALID` bila bobot server rusak.
-- **Status:** `[RENCANA]`
+- **Status:** `[ADA]` (implementasi di `backend/src/modules/`; verifikasi E2E live lintas platform `[RENCANA]`)
 
 ---
 
-## 5. Pesanan (`[RENCANA]`)
+## 5. Pesanan (`[ADA]`)
 
 ### 5.1 Buat Pesanan (Checkout)
 - **HTTP Method:** `POST`
 - **Endpoint:** `/api/v1/orders`
-- **Deskripsi:** Membuat pesanan baru dari `ebookIds`; harga satuan & `totalAmount` dihitung backend dari `Ebook.price`.
+- **Deskripsi:** Membuat pesanan baru dari `ebookIds`; harga satuan & `totalAmount` dihitung backend dari `Ebook.price`. Untuk total `> 0` pada mode Xendit aktif, sekaligus menginisiasi Dynamic QRIS Xendit dan menyimpan `qrPayload` pada `Payment`; untuk total `0` (e-book gratis), transaksi dan `EbookAccess` diaktifkan langsung secara atomik.
 - **Authentication:** Wajib (Bearer Token)
 - **Authorization:** `CUSTOMER`
 - **Request Parameters:** Tidak ada
@@ -143,7 +150,7 @@
 - **Response Sukses:** `{ "success": true, "data": { "id": "uuid", "orderNumber": "ORD-DATA-SIMULASI-001", "totalAmount": "75000.00", "status": "PENDING" } }`
 - **HTTP Status Code:** `201 Created`, `400 Bad Request`, `401 Unauthorized`, `404 Not Found`, `409 Conflict`
 - **Error Handling:** `VALIDATION_ERROR`, `NOT_FOUND` (e-book nonaktif/tidak ada), `CONFLICT` (sudah punya `EbookAccess` aktif atau duplikasi item).
-- **Status:** `[RENCANA]`
+- **Status:** `[ADA]` (implementasi di `backend/src/modules/`; verifikasi E2E live lintas platform `[RENCANA]`)
 
 ### 5.2 Daftar Pesanan Saya
 - **HTTP Method:** `GET`
@@ -156,7 +163,7 @@
 - **Response Sukses:** `{ "success": true, "data": [], "meta": { "page": 1, "limit": 20, "total": 0, "totalPages": 0 } }`
 - **HTTP Status Code:** `200 OK`, `401 Unauthorized`
 - **Error Handling:** Selalu memfilter `userId = req.user.id`.
-- **Status:** `[RENCANA]`
+- **Status:** `[ADA]` (implementasi di `backend/src/modules/`; verifikasi E2E live lintas platform `[RENCANA]`)
 
 ### 5.3 Detail Pesanan Saya
 - **HTTP Method:** `GET`
@@ -169,54 +176,54 @@
 - **Response Sukses:** `{ "success": true, "data": { "id": "uuid", "orderNumber": "ORD-DATA-SIMULASI-001", "totalAmount": "75000.00", "status": "PENDING", "items": [] } }`
 - **HTTP Status Code:** `200 OK`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`
 - **Error Handling:** `FORBIDDEN` bila `order.userId !== req.user.id` (anti-IDOR).
-- **Status:** `[RENCANA]`
+- **Status:** `[ADA]` (implementasi di `backend/src/modules/`; verifikasi E2E live lintas platform `[RENCANA]`)
+
+### 5.4 Batalkan Pesanan Saya
+- **HTTP Method:** `POST`
+- **Endpoint:** `/api/v1/orders/:id/cancel`
+- **Deskripsi:** Membatalkan pesanan milik Pelanggan aktif yang masih berstatus `PENDING`.
+- **Authentication:** Wajib (Bearer Token) — **Authorization:** `CUSTOMER` (pemilik pesanan)
+- **Status:** `[ADA]` (`backend/src/modules/orders/order.routes.ts`)
 
 ---
 
-## 6. Pembayaran & Webhook (`[RENCANA]`)
+## 6. Pembayaran, Webhook, & Demo QRIS (`[ADA]`)
 
-### 6.1 Inisiasi Pembayaran
+> **Catatan Implementasi Aktual:** Pada codebase saat ini, inisiasi pembayaran Dynamic QRIS Xendit digabung langsung di `POST /api/v1/orders` dan pemantauan status menggunakan `GET /api/v1/orders/:id`. Rute terpisah `POST /api/v1/payments` dan `GET /api/v1/payments/:id` pada rancangan awal **tidak dibuat terpisah** (tetap `[RENCANA]` jika nanti dibutuhkan multi-gateway terpisah).
+
+### 6.1 Inisiasi Pembayaran *(Rancangan Awal — Tergabung di `POST /api/v1/orders`)*
 - **HTTP Method:** `POST`
-- **Endpoint:** `/api/v1/payments`
-- **Deskripsi:** Membuat rekaman pembayaran dan sesi payment gateway untuk pesanan `PENDING`.
-- **Authentication:** Wajib (Bearer Token)
-- **Authorization:** `CUSTOMER` (pemilik pesanan)
-- **Request Parameters:** Tidak ada
-- **Request Body:** `{ "orderId": "uuid", "paymentMethod": "QRIS" }`
-- **Response Sukses:** `{ "success": true, "data": { "id": "uuid", "paymentMethod": "QRIS", "amount": "75000.00", "status": "PENDING" } }`
-- **HTTP Status Code:** `201 Created`, `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`, `409 Conflict`
-- **Error Handling:** `FORBIDDEN` (bukan pemilik), `ORDER_EXPIRED` / `CONFLICT` (status order bukan `PENDING`).
-- **Status:** `[RENCANA]`
+- **Endpoint:** `/api/v1/payments` *(rancangan awal; implementasi aktif tergabung di `POST /api/v1/orders`)*
+- **Deskripsi:** Rancangan endpoint terpisah untuk membuat sesi payment gateway; pada implementasi aktual, pembuatan QRIS Xendit dijalankan langsung oleh `OrderService.createOrder`.
+- **Status:** `[RENCANA]` *(tidak dibuat terpisah; tergabung di `POST /api/v1/orders` `[ADA]`)*
 
-### 6.2 Cek Status Pembayaran
+### 6.2 Cek Status Pembayaran *(Rancangan Awal — Via `GET /api/v1/orders/:id`)*
 - **HTTP Method:** `GET`
-- **Endpoint:** `/api/v1/payments/:id`
-- **Deskripsi:** Mengambil status pembayaran terbaru milik Pelanggan.
-- **Authentication:** Wajib (Bearer Token)
-- **Authorization:** `CUSTOMER` (pemilik pembayaran)
-- **Request Parameters:** Path `:id` (UUID)
-- **Request Body:** Tidak ada
-- **Response Sukses:** `{ "success": true, "data": { "id": "uuid", "paymentMethod": "QRIS", "amount": "75000.00", "status": "VERIFIED" } }`
-- **HTTP Status Code:** `200 OK`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`
-- **Error Handling:** `FORBIDDEN` bila bukan milik `req.user.id`.
-- **Status:** `[RENCANA]`
+- **Endpoint:** `/api/v1/payments/:id` *(rancangan awal; implementasi aktif memantau status via `GET /api/v1/orders/:id`)*
+- **Deskripsi:** Rancangan endpoint terpisah untuk cek status pembayaran; pada implementasi aktual, klien memantau status pembayaran melalui `GET /api/v1/orders/:id`.
+- **Status:** `[RENCANA]` *(tidak dibuat terpisah; status dipantau lewat `GET /api/v1/orders/:id` `[ADA]`)*
 
 ### 6.3 Webhook Payment Gateway
 - **HTTP Method:** `POST`
 - **Endpoint:** `/api/v1/payments/webhook`
 - **Deskripsi:** Menerima notifikasi resmi payment gateway, memverifikasi signature, mengecek nominal & *idempotency*, serta mengeksekusi transaksi atomik `prisma.$transaction`.
-- **Authentication:** Verifikasi Header Signature (`X-Webhook-Signature`), tanpa JWT
+- **Authentication:** Verifikasi header `x-callback-token` Xendit + HMAC-SHA512 internal, tanpa JWT
 - **Authorization:** `PAYMENT_GATEWAY`
 - **Request Parameters:** Tidak ada
 - **Request Body:** `{ "externalRef": "DATA-SIMULASI-GW-001", "status": "VERIFIED", "amount": "75000.00" }`
 - **Response Sukses:** `{ "success": true, "message": "Webhook berhasil diproses" }`
 - **HTTP Status Code:** `200 OK`, `400 Bad Request`, `401 Unauthorized`, `500 Internal Server Error`
-- **Error Handling:** `WEBHOOK_SIGNATURE_INVALID` (`401`), `PAYMENT_VERIFICATION_FAILED` (`400`), `DUPLICATE_WEBHOOK` (`200`).
-- **Status:** `[RENCANA]`
+- **Error Handling:** `WEBHOOK_SIGNATURE_INVALID` (`401`; sesuai `webhook-contract.md`), `PAYMENT_VERIFICATION_FAILED` (`400`), `DUPLICATE_WEBHOOK` (`200`).
+- **Status:** `[ADA]` (`backend/src/modules/payments/payment.routes.ts`)
+
+### 6.4 Utilitas Demo QRIS (Lingkungan Uji/Demo)
+- **Endpoint:** `GET /api/v1/payments/demo-qris/status`, `POST /api/v1/payments/demo-qris/lookup`, `POST /api/v1/payments/demo-qris/pay`
+- **Deskripsi:** Mendukung halaman pemindai/simulator QRIS demo (`/demo-qris-scanner`) di `web/pengunjung-web` saat mode demo aktif.
+- **Status:** `[ADA]` (`backend/src/modules/payments/payment.routes.ts`)
 
 ---
 
-## 7. Akses E-Book (`[RENCANA]`)
+## 7. Akses E-Book (`[ADA]`)
 
 ### 7.1 Minta Signed URL Baca PDF
 - **HTTP Method:** `GET`
@@ -226,10 +233,10 @@
 - **Authorization:** `CUSTOMER` (pemilik `EbookAccess` aktif)
 - **Request Parameters:** Path `:id` (UUID e-book)
 - **Request Body:** Tidak ada
-- **Response Sukses:** `{ "success": true, "data": { "signedUrl": "https://api.example.com/signed-pdf-simulasi", "expiresInSeconds": 300 } }`
+- **Response Sukses:** `{ "success": true, "data": { "signedUrl": "https://api.example.com/signed-pdf-simulasi", "expiresInSeconds": 300 } }` *(default 300 detik di `ebook-access.service.ts`)*
 - **HTTP Status Code:** `200 OK`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`, `500 Internal Server Error`
 - **Error Handling:** `EBOOK_ACCESS_DENIED` (`403`), `SIGNED_URL_GENERATION_FAILED` (`500`).
-- **Status:** `[RENCANA]`
+- **Status:** `[ADA]` (implementasi di `backend/src/modules/`; verifikasi E2E live lintas platform `[RENCANA]`)
 
 ---
 
@@ -250,7 +257,7 @@
 
 ---
 
-## 9. Admin — Dashboard (`[ADA]` `/ping` & `[RENCANA]` `/dashboard`)
+## 9. Admin — Dashboard (`[ADA]` `/ping` & `/dashboard`)
 
 ### 9.1 Uji Otorisasi Admin (`Ping`)
 - **HTTP Method:** `GET`
@@ -276,7 +283,7 @@
 - **Response Sukses:** `{ "success": true, "data": { "totalRevenue": "0.00", "totalOrders": 0, "activeEbooks": 0, "activeCustomers": 0, "topEbooks": [] } }`
 - **HTTP Status Code:** `200 OK`, `401 Unauthorized`, `403 Forbidden`
 - **Error Handling:** Tolak non-Admin dengan `403 FORBIDDEN`.
-- **Status:** `[RENCANA]`
+- **Status:** `[ADA]` (implementasi di `backend/src/modules/`; verifikasi E2E live lintas platform `[RENCANA]`)
 
 ---
 
@@ -314,7 +321,7 @@
 
 ### 11.1 Daftar, Unggah PDF Privat, & Tambah E-Book
 - **HTTP Method:** `GET` / `POST`
-- **Endpoint:** `/api/v1/admin/ebooks` dan `/api/v1/admin/ebooks/upload-pdf`
+- **Endpoint:** `/api/v1/admin/ebooks`, `/api/v1/admin/ebooks/upload-cover`, dan `/api/v1/admin/ebooks/upload-pdf`
 - **Deskripsi:** Menampilkan seluruh koleksi e-book admin (`GET`), mengunggah berkas biner PDF ke bucket privat Supabase Storage (`POST /api/v1/admin/ebooks/upload-pdf`, `multipart/form-data` field `pdfFile`), dan menambah e-book baru (`POST /api/v1/admin/ebooks` mendukung `application/json` dengan `storagePath` maupun `multipart/form-data` langsung dengan field `pdfFile`).
 - **Authentication:** Wajib (Bearer Token)
 - **Authorization:** `ADMIN`
@@ -340,36 +347,39 @@
 
 ---
 
-## 12. Admin — Pelanggan, Pesanan, Pembayaran, Transaksi & Laporan (`[RENCANA]`)
+## 12. Admin — Pelanggan, Pesanan, Pembayaran, Transaksi & Laporan (`[ADA]`)
 
 | No | Nama Endpoint | Method | Endpoint | Query / Path | Auth & Role | Status |
 | :---: | :--- | :---: | :--- | :--- | :--- | :--- |
-| **12.1** | Daftar Pelanggan | `GET` | `/api/v1/admin/customers` | Query: `page`, `limit`, `search` | Bearer + `ADMIN` | `[RENCANA]` |
-| **12.2** | Detail Pelanggan + Ringkasan | `GET` | `/api/v1/admin/customers/:id` | Path: `:id` (UUID) | Bearer + `ADMIN` | `[RENCANA]` |
-| **13.1** | Daftar Seluruh Pesanan | `GET` | `/api/v1/admin/orders` | Query: `status`, `startDate`, `endDate`, `page`, `limit` | Bearer + `ADMIN` | `[RENCANA]` |
-| **13.2** | Detail Pesanan Lengkap | `GET` | `/api/v1/admin/orders/:id` | Path: `:id` (UUID) | Bearer + `ADMIN` | `[RENCANA]` |
-| **14.1** | Daftar Pembayaran | `GET` | `/api/v1/admin/payments` | Query: `page`, `limit` | Bearer + `ADMIN` | `[RENCANA]` |
-| **15.1** | Daftar Transaksi Resmi | `GET` | `/api/v1/admin/transactions` | Query: `startDate`, `endDate`, `page`, `limit` | Bearer + `ADMIN` | `[RENCANA]` |
-| **16.1** | Laporan Penjualan Periodik | `GET` | `/api/v1/admin/reports/sales` | Query: `startDate`, `endDate`, `groupBy` (`day\|month`) | Bearer + `ADMIN` | `[RENCANA]` |
+| **12.1** | Daftar Pelanggan | `GET` | `/api/v1/admin/customers` | Query: `page`, `limit`, `search` | Bearer + `ADMIN` | `[ADA]` |
+| **12.2** | Detail Pelanggan + Ringkasan | `GET` | `/api/v1/admin/customers/:id` | Path: `:id` (UUID) | Bearer + `ADMIN` | `[ADA]` |
+| **12.3** | Ubah Status Aktif Pelanggan | `PATCH` | `/api/v1/admin/customers/:id/status` | Path: `:id` (UUID), body `{ isActive }` | Bearer + `ADMIN` | `[ADA]` |
+| **13.1** | Daftar Seluruh Pesanan | `GET` | `/api/v1/admin/orders` | Query: `status`, `startDate`, `endDate`, `page`, `limit` | Bearer + `ADMIN` | `[ADA]` |
+| **13.2** | Detail Pesanan Lengkap | `GET` | `/api/v1/admin/orders/:id` | Path: `:id` (UUID) | Bearer + `ADMIN` | `[ADA]` |
+| **13.3** | Cabut/Pulihkan Akses via Order | `PATCH` | `/api/v1/admin/orders/:id/access` | Path: `:id` (UUID) | Bearer + `ADMIN` | `[ADA]` |
+| **13.4** | Simulasi Pembayaran Pesanan | `POST` | `/api/v1/admin/orders/:id/simulate-payment` | Path: `:id` (UUID) | Bearer + `ADMIN` | `[ADA]` |
+| **14.1** | Daftar Pembayaran | `GET` | `/api/v1/admin/payments` | Query: `page`, `limit` | Bearer + `ADMIN` | `[ADA]` |
+| **15.1** | Daftar Transaksi Resmi | `GET` | `/api/v1/admin/transactions` | Query: `startDate`, `endDate`, `page`, `limit` | Bearer + `ADMIN` | `[ADA]` |
+| **16.1** | Laporan Penjualan Periodik | `GET` | `/api/v1/admin/reports/sales` | Query: `startDate`, `endDate`, `groupBy` (`day\|month`) | Bearer + `ADMIN` | `[ADA]` |
 
 *(Seluruh endpoint pada bagian 12–16 memvalidasi UUID/query dengan Zod, mengembalikan format paginasi standar bila berupa daftar, dan menolak non-`ADMIN` dengan `403 FORBIDDEN`.)*
 
 ---
 
-## 13. Admin — Konfigurasi SAW & Kontrol `EbookAccess` (`[RENCANA]`)
+## 13. Admin — Konfigurasi SAW & Kontrol `EbookAccess` (`[ADA]`)
 
 ### 13.1 Lihat & Perbarui Bobot Kriteria SAW
 - **HTTP Method:** `GET` / `PUT`
 - **Endpoint:** `/api/v1/admin/saw/weights`
-- **Deskripsi:** Melihat bobot kriteria SAW aktif (`GET`) atau mengganti seluruh konfigurasi bobot (`PUT`, menunggu Keputusan #5 & #9).
+- **Deskripsi:** Melihat bobot kriteria SAW aktif (`GET`) atau mengganti seluruh konfigurasi bobot (`PUT`; bobot hanya dari Admin).
 - **Authentication:** Wajib (Bearer Token)
 - **Authorization:** `ADMIN`
 - **Request Parameters:** Tidak ada
-- **Request Body (`PUT`):** `{ "weights": [{ "criterion": "price", "weight": 0.40 }, { "criterion": "ratingAvg", "weight": 0.35 }, { "criterion": "salesCount", "weight": 0.25 }] }` *(`DATA SIMULASI`)*
+- **Request Body (`PUT`):** `{ "replaceAll"?: false, "criteria": [{ "id": "C1", "weight": 0.40 }, { "id": "C2", "weight": 0.35 }, { "id": "C3", "weight": 0.25 }] }` *(`DATA SIMULASI`)*
 - **Response Sukses:** `{ "success": true, "data": { "weights": [] } }`
 - **HTTP Status Code:** `200 OK`, `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`
 - **Error Handling:** `SAW_CONFIGURATION_INVALID` bila ada bobot `<= 0` atau `Σ != 1.0`.
-- **Status:** `[RENCANA]`
+- **Status:** `[ADA]` (implementasi di `backend/src/modules/`; verifikasi E2E live lintas platform `[RENCANA]`)
 
 ### 13.2 Cabut / Pulihkan Hak Akses E-Book
 - **HTTP Method:** `PATCH`
@@ -382,4 +392,50 @@
 - **Response Sukses:** `{ "success": true, "data": { "id": "uuid", "isRevoked": true } }`
 - **HTTP Status Code:** `200 OK`, `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`
 - **Error Handling:** `NOT_FOUND` bila ID `EbookAccess` tidak ditemukan.
-- **Status:** `[RENCANA]`
+- **Status:** `[ADA]` (implementasi di `backend/src/modules/`; verifikasi E2E live lintas platform `[RENCANA]`)
+
+---
+
+## 14. Ulasan & Rating E-Book (`[ADA]`)
+
+### 14.1 Daftar Ulasan & Ringkasan Rating
+- **HTTP Method:** `GET`
+- **Endpoint:** `/api/v1/ebooks/:id/reviews`
+- **Deskripsi:** Mengambil ringkasan rating (`averageRating`, `totalReviews`, `distribution` bintang 1–5) dan daftar ulasan e-book aktif.
+- **Authentication:** Tidak diperlukan
+- **Authorization:** Publik
+- **Request Parameters:** Path `:id` (UUID); query Zod: `sort?` (`newest|highest|lowest`), `rating?` (`1–5`), `verifiedOnly?`
+- **Response Sukses:** `{ "success": true, "data": { "summary": { ... }, "items": [{ "reviewerName": "DATA SIMULASI", "rating": 5, "title": "...", "comment": "...", "isVerifiedPurchase": true }] } }`
+- **HTTP Status Code:** `200 OK`, `400 Bad Request`, `404 Not Found`
+- **Status:** `[ADA]` (`backend/src/modules/reviews/`, `tests/integration/review-routes.test.ts`; test belum dijalankan ulang pada pembaruan dokumen ini)
+
+### 14.2 Simpan / Perbarui Ulasan Saya
+- **HTTP Method:** `POST`
+- **Endpoint:** `/api/v1/ebooks/:id/reviews`
+- **Deskripsi:** Upsert satu ulasan per pengguna per e-book; `ratingAvg` e-book dihitung ulang dan cache katalog/SAW diinvalidasi. `isVerifiedPurchase` diisi backend dari `EbookAccess` aktif (bukan dari klien).
+- **Authentication:** Wajib (Bearer Token)
+- **Authorization:** `CUSTOMER` atau `ADMIN`
+- **Request Body:** `{ "rating": 5, "title": "min 3 karakter", "comment": "min 10 karakter" }`
+- **HTTP Status Code:** `201 Created` (baru), `200 OK` (diperbarui), `400 Bad Request`, `401 Unauthorized`, `403 Forbidden` (akun nonaktif), `404 Not Found`
+- **Status:** `[ADA]`; pembatasan hanya pembeli sah `[RENCANA]` (Keputusan #6)
+
+### 14.3 Hapus Ulasan Saya
+- **HTTP Method:** `DELETE`
+- **Endpoint:** `/api/v1/ebooks/:id/reviews/me`
+- **Authentication:** Wajib (Bearer Token) — **Authorization:** `CUSTOMER` atau `ADMIN`
+- **HTTP Status Code:** `200 OK`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`
+- **Status:** `[ADA]`
+
+---
+
+## 15. Admin — Penulis (`[ADA]`)
+
+| No | Nama Endpoint | Method | Endpoint | Auth & Role | Status |
+| :---: | :--- | :---: | :--- | :--- | :--- |
+| **15.1** | Daftar Penulis | `GET` | `/api/v1/admin/authors` | Bearer + `ADMIN` | `[ADA]` |
+| **15.2** | Tambah Penulis | `POST` | `/api/v1/admin/authors` | Bearer + `ADMIN` | `[ADA]` |
+| **15.3** | Perbarui Penulis | `PATCH` / `PUT` | `/api/v1/admin/authors/:id` | Bearer + `ADMIN` | `[ADA]` |
+| **15.4** | Ubah Status Penulis | `PATCH` | `/api/v1/admin/authors/:id/status` | Bearer + `ADMIN` | `[ADA]` |
+| **15.5** | Hapus Penulis | `DELETE` | `/api/v1/admin/authors/:id` | Bearer + `ADMIN` | `[ADA]` |
+
+*(Rute terdaftar di `admin.routes.ts`. Pembuatan e-book menerima `authorId` opsional atau nama `author`; salah satunya wajib.)*

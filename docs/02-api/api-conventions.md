@@ -1,6 +1,6 @@
 # Konvensi API (`API Conventions`)
 
-**Status:** `[ADA]` (prefix `/api/v1`, helper `sendSuccess`, `AppError`, middleware `validate`, dan `errorHandler` di `backend/src/`) | `[RENCANA]` (penerapan seragam pada seluruh endpoint bisnis, paginasi standar, dan idempotency pembayaran)
+**Status:** `[ADA]` (prefix `/api/v1`, helper `sendSuccess`, `AppError`, middleware `validate`, `errorHandler`, paginasi/filtering, perhitungan SAW, dan idempotency webhook pada seluruh endpoint di `backend/src/`) | `[RENCANA]` (penambahan atribut `x-implementation-status` secara menyeluruh pada setiap operasi di `api-spec.yaml` bila diperlukan)
 
 ---
 
@@ -24,11 +24,11 @@
 | **Format ID** | `UUID v4` (sesuai `@id @default(uuid()) @db.Uuid` di `schema.prisma`) | `[ADA]` di `schema.prisma` |
 | **Timestamp** | **ISO 8601 UTC** (`YYYY-MM-DDTHH:mm:ss.sssZ`), disimpan sebagai `TIMESTAMPTZ` | `[ADA]` di `schema.prisma` |
 | **Nilai Uang** | `Decimal(12,2)` (direpresentasikan sebagai string desimal tetap, mis. `"75000.00"` untuk mencegah galat *floating-point*) | `[ADA]` di `schema.prisma` |
-| **Nilai Rating & SAW** | `ratingAvg` memakai `Decimal(3,2)`; perhitungan SAW memakai presisi penuh di server sebelum pembulatan tampilan | `[ADA]` di `schema.prisma` / `[RENCANA]` logika |
+| **Nilai Rating & SAW** | `ratingAvg` memakai `Decimal(3,2)`; perhitungan SAW memakai presisi penuh di server sebelum pembulatan tampilan | `[ADA]` di `schema.prisma` & `saw.service.ts` |
 
 ---
 
-## 3. Konvensi Pagination, Filtering, & Sorting (`[RENCANA]`)
+## 3. Konvensi Pagination, Filtering, & Sorting (`[ADA]`)
 
 - **Query Parameter Standar:**
   - `page` (integer, default `1`, minimal `1`)
@@ -41,7 +41,7 @@
 
 ## 4. Struktur Response Sukses & Error
 
-### 4.1 Response Sukses (`[ADA]` sebagian di `utils/response.ts` & `app.ts`)
+### 4.1 Response Sukses (`[ADA]` di `utils/response.ts` & seluruh controller)
 Helper `sendSuccess` (`backend/src/utils/response.ts`) menghasilkan bentuk:
 ```json
 {
@@ -73,13 +73,13 @@ Helper `sendSuccess` (`backend/src/utils/response.ts`) menghasilkan bentuk:
   }
 }
 ```
-> **Catatan Fakta Kode:** Di `backend/src/` terdapat dua berkas error handler (`middlewares/error.middleware.ts` yang dipakai `app.ts` dan `middleware/error-handler.ts` yang tidak dipakai). Rancangan standar API mengacu pada format `middlewares/error.middleware.ts` di atas, sementara penyatuan dua berkas tersebut dicatat sebagai `[RENCANA]` pembersihan kode.
+> **Catatan Fakta Kode:** `backend/src/middlewares/error.middleware.ts` menjadi satu-satunya berkas error handler aktif di `src/` yang digunakan oleh `app.ts`.
 
 ---
 
 ## 5. Validasi Input (Zod) & Idempotency
 
-- **Validasi Zod (`[ADA]` di `middleware/validate.ts`):** Memvalidasi `body`, `query`, dan `params` sebelum masuk ke *controller*; kegagalan otomatis menghasilkan `400 Bad Request` (`VALIDATION_ERROR`).
-- **Idempotency Pembayaran (`[RENCANA]`):**
+- **Validasi Zod (`[ADA]` di `middlewares/validate.middleware.ts`):** Memvalidasi `body`, `query`, dan `params` sebelum masuk ke *controller*; kegagalan otomatis menghasilkan `400 Bad Request` (`VALIDATION_ERROR`).
+- **Idempotency Pembayaran (`[ADA]` di `modules/payments/payment.service.ts`):**
   - *Webhook* pembayaran menggunakan `externalRef` / `orderId` serta pengecekan status final (`VERIFIED`/`FAILED`/`EXPIRED`) dalam transaksi database agar pengiriman ulang tidak menimbulkan mutasi ganda.
 - **Konvensi Status Endpoint:** Setiap endpoint pada `api-spec.yaml` wajib mencantumkan `x-implementation-status: "[ADA]"` atau `"[RENCANA]"`.

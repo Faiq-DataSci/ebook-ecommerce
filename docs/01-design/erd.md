@@ -1,6 +1,6 @@
 # Entity Relationship Diagram (`ERD`)
 
-**Status:** `[ADA]` (definisi 8 model inti & 3 enum pada [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma), tervalidasi `prisma validate`) | `[RENCANA]` (migrasi SQL ke PostgreSQL Supabase serta entitas lanjutan `Review`, konfigurasi bobot SAW, dan snapshot SAW).
+**Status:** `[ADA]` (definisi 12 model & 4 enum pada [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma), 4 migrasi tersedia; model `Author`, `EbookReview`, `AuditLog`, dan `SawCriterion` sudah ada) | `[RENCANA]` (snapshot SAW dan verifikasi ulang migrasi terbaru di Supabase). Diagram di bawah menampilkan inti transaksi + `Author` & `EbookReview`; `AuditLog` dan `SawCriterion` berdiri sendiri.
 
 ---
 
@@ -40,6 +40,30 @@ erDiagram
     ORDER ||--o{ EBOOK_ACCESS : "mengaktifkan (1..0..N)"
     EBOOK ||--o{ EBOOK_ACCESS : "dapat_diakses (1..0..N)"
 
+    AUTHOR |o--o{ EBOOK : "menulis (0..1..0..N)"
+    USER ||--o{ EBOOK_REVIEW : "menulis (1..0..N)"
+    EBOOK ||--o{ EBOOK_REVIEW : "diulas (1..0..N)"
+
+    AUTHOR {
+        uuid id PK
+        varchar name UK
+        varchar email UK
+        varchar affiliation
+        text bio
+        boolean is_active
+    }
+
+    EBOOK_REVIEW {
+        uuid id PK
+        uuid ebook_id FK
+        uuid user_id FK
+        int rating
+        varchar title
+        varchar comment
+        boolean is_verified_purchase
+        timestamptz created_at
+        timestamptz updated_at
+    }
     USER {
         uuid id PK
         string supabase_user_id UK
@@ -65,6 +89,7 @@ erDiagram
     EBOOK {
         uuid id PK
         uuid category_id FK
+        uuid author_id FK
         varchar title
         varchar author
         text description
@@ -165,12 +190,12 @@ erDiagram
 
 ---
 
-## 6. Entitas Lanjutan yang Masih `[RENCANA]` (Belum Ada di `schema.prisma`)
+## 6. Entitas Lanjutan
 
-Entitas berikut **belum tersedia** di `backend/prisma/schema.prisma` dan baru boleh dimodelkan serta dimigrasi setelah keputusan terbuka pada [`keputusan-terbuka.md`](../00-project/keputusan-terbuka.md) dikunci:
-
-| Entitas Usulan | Status | Ketergantungan Keputusan | Catatan Gap |
-|---|---|---|---|
-| **`Review` (Ulasan & Rating)** | `[RENCANA]` | Keputusan #6 & #7 | Menentukan siapa yang boleh memberi rating (`EbookAccess` aktif), moderasi, dan pembaruan `Ebook.ratingAvg`. |
-| **Konfigurasi Bobot SAW** | `[RENCANA]` | Keputusan #5 & #9 | Menentukan penyimpanan bobot aktif kriteria SAW (4 vs 5 kriteria) serta apakah hanya Admin yang mengelola. |
-| **Snapshot Perhitungan / Hasil Rekomendasi SAW** | `[RENCANA]` | Keputusan #11 | Menentukan perlu tidaknya tabel `SawCalculationSnapshot` untuk menyimpan riwayat peringkat & bobot historis ([ADR-0002](../adr/0002-backend-only-saw.md)). |
+| Entitas | Status | Catatan |
+|---|---|---|
+| **`Author` (`authors`)** | `[ADA]` | Migrasi `20261203120000_add_authors`; `Ebook.authorId` opsional (`Restrict`), kolom teks `Ebook.author` dipertahankan. CRUD via `/api/v1/admin/authors`. |
+| **`EbookReview` (`ebook_reviews`)** | `[ADA]` | Migrasi `20261203000000_add_ebook_reviews`; `@@unique([userId, ebookId])` (satu ulasan per pengguna per e-book), `rating` 1–5, `isVerifiedPurchase` diisi dari `EbookAccess` aktif, `ratingAvg` dihitung ulang saat upsert/hapus. Pembatasan hanya-pembeli-sah & moderasi `[RENCANA]` (Keputusan #6). |
+| **`SawCriterion` (`saw_criteria`)** | `[ADA]` | Migrasi `20261126000000_add_saw_criteria`; bobot dikelola Admin via `/api/v1/admin/saw/weights`. |
+| **`AuditLog` (`audit_logs`)** | `[ADA]` | Ada di `schema.prisma` & migrasi `init`. |
+| **Snapshot Perhitungan / Hasil Rekomendasi SAW** | `[RENCANA]` | Keputusan #11; belum ada di `schema.prisma`. | |

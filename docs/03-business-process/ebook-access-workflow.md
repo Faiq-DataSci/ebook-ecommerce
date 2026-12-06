@@ -1,10 +1,10 @@
 # Alur Akses PDF E-Book (`E-Book Access Workflow`)
 
-**Status:** `[ADA]` (keputusan #4 `bucket privat` + *in-app PDF reader*, helper dasar `createPrivatePdfSignedUrl` pada `backend/src/integrations/storage/supabase-storage.ts`, dan model `EbookAccess` di `schema.prisma`) | `[RENCANA]` (endpoint `/api/v1/ebooks/{id}/access-url`, validasi `EbookAccess` runtime, serta *in-app PDF reader* di mobile dan web)
+**Status:** `[ADA]` (keputusan #4 `bucket privat` + *in-app PDF reader*, helper `createPrivatePdfSignedUrl`, model `EbookAccess`, endpoint `GET /api/v1/ebooks/{id}/access-url` + validasi `EbookAccess`/`isRevoked`, bucket privat `ebooks-private` live terverifikasi, serta *in-app PDF reader* `pdfjs-dist` di `web/pengunjung-web` & `pdfrx` di `mobile/ebook_store`) | `[RENCANA]` (uji E2E live perangkat Android)
 
 ---
 
-## 1. Diagram Aktivitas Akses PDF (`[RENCANA]`)
+## 1. Diagram Aktivitas Akses PDF (`[ADA]`)
 
 ```mermaid
 flowchart TD
@@ -24,7 +24,7 @@ flowchart TD
 
 ---
 
-## 2. Langkah Proses & Penanganan Kasus Khusus (`[RENCANA]`)
+## 2. Langkah Proses & Penanganan Kasus Khusus (`[ADA]`)
 
 1. **Pelanggan Login & Memilih E-Book:** Pelanggan terautentikasi membuka pustaka pribadi dan memilih `e-book` yang sudah lunas.
 2. **Permintaan ke Backend:** Klien mengirim `GET /api/v1/ebooks/{id}/access-url` dengan `Authorization: Bearer <JWT>`.

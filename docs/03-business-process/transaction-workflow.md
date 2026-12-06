@@ -1,12 +1,12 @@
 # Alur Pesanan dan Pembayaran (`Order and Payment Workflow`)
 
-**Status:** `[RENCANA]` — Alur pesanan, inisiasi *payment gateway*, *webhook* idempoten, transaksi atomik, dan penerbitan `EbookAccess` belum diimplementasikan di `backend/`. Definisi enum `OrderStatus` dan `PaymentStatus` sudah `[ADA]` pada [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma).
+**Status:** `[ADA]` — Alur pesanan (`POST /orders`, termasuk e-book gratis Rp 0 & inisiasi Xendit Dynamic QRIS), pembatalan (`POST /orders/:id/cancel`), *webhook* idempoten (`POST /payments/webhook`), transaksi atomik `prisma.$transaction`, pencatatan `Transaction`, dan penerbitan `EbookAccess` telah diimplementasikan dan teruji pada Vitest & E2E live `pengunjung-web`. *Scheduled job* expiry otomatis terpisah dan kunci produksi Xendit saat deployment tetap `[RENCANA]`.
 
 > **Catatan Penamaan Berkas:** Dokumen ini mencakup alur pesanan dan pembayaran (*order-and-payment-workflow*) agar tidak terjadi duplikasi berkas pada `docs/03-business-process/`.
 
 ---
 
-## 1. Sequence Diagram Pesanan, Pembayaran, & Webhook (`[RENCANA]`)
+## 1. Sequence Diagram Pesanan, Pembayaran, & Webhook (`[ADA]`)
 
 ```mermaid
 sequenceDiagram
@@ -41,7 +41,7 @@ sequenceDiagram
 
 ---
 
-## 2. Rincian Langkah Proses Pesanan & Pembayaran (`[RENCANA]`)
+## 2. Rincian Langkah Proses Pesanan & Pembayaran (`[ADA]`)
 
 1. **Pembuatan Pesanan (`POST /api/v1/orders`):**
    - **Validasi Autentikasi & Role:** `backend` memverifikasi `JWT` dan memastikan `role = CUSTOMER`.
@@ -66,12 +66,12 @@ sequenceDiagram
 
 | Entitas | Status Awal | Peristiwa | Status Berikutnya | Validasi | Status Dokumentasi |
 |---|---|---|---|---|---|
-| **`Order`** | `—` | Pelanggan checkout valid | `PENDING` | JWT valid, e-book aktif & belum dimiliki, harga dari DB | `[RENCANA]` |
-| **`Order`** | `PENDING` | Webhook payment `VERIFIED` | `PAID` | Signature valid, nominal cocok, transaksi atomik sukses | `[RENCANA]` |
-| **`Order`** | `PENDING` | Webhook payment `FAILED` | `FAILED` | Signature valid dari gateway | `[RENCANA]` |
-| **`Order`** | `PENDING` | Batas waktu `expiresAt` habis / webhook `EXPIRE` | `EXPIRED` | Cek waktu server / webhook gateway | `[RENCANA]` |
-| **`Order`** | `PENDING` | Pelanggan membatalkan sebelum bayar | `CANCELLED` | Kepemilikan order & status masih `PENDING` | `[RENCANA]` |
-| **`Payment`** | `—` | Inisiasi pembayaran ke gateway | `PENDING` | Order milik user, status `PENDING`, belum kedaluwarsa | `[RENCANA]` |
-| **`Payment`** | `PENDING` | Webhook gateway sukses (`SETTLEMENT/PAID`) | `VERIFIED` | Signature valid, nominal sama, belum final (idempoten) | `[RENCANA]` |
-| **`Payment`** | `PENDING` | Webhook gateway ditolak (`DENY/FAILURE`) | `FAILED` | Signature valid | `[RENCANA]` |
-| **`Payment`** | `PENDING` | Webhook gateway kedaluwarsa (`EXPIRE`) | `EXPIRED` | Signature valid | `[RENCANA]` |
+| **`Order`** | `—` | Pelanggan checkout valid | `PENDING` | JWT valid, e-book aktif & belum dimiliki, harga dari DB | `[ADA]` |
+| **`Order`** | `PENDING` | Webhook payment `VERIFIED` | `PAID` | Signature valid, nominal cocok, transaksi atomik sukses | `[ADA]` |
+| **`Order`** | `PENDING` | Webhook payment `FAILED` | `FAILED` | Signature valid dari gateway | `[ADA]` |
+| **`Order`** | `PENDING` | Batas waktu `expiresAt` habis / webhook `EXPIRE` | `EXPIRED` | Cek waktu server / webhook gateway | `[ADA]` |
+| **`Order`** | `PENDING` | Pelanggan membatalkan sebelum bayar | `CANCELLED` | Kepemilikan order & status masih `PENDING` | `[ADA]` |
+| **`Payment`** | `—` | Inisiasi pembayaran ke gateway | `PENDING` | Order milik user, status `PENDING`, belum kedaluwarsa | `[ADA]` |
+| **`Payment`** | `PENDING` | Webhook gateway sukses (`SETTLEMENT/PAID`) | `VERIFIED` | Signature valid, nominal sama, belum final (idempoten) | `[ADA]` |
+| **`Payment`** | `PENDING` | Webhook gateway ditolak (`DENY/FAILURE`) | `FAILED` | Signature valid | `[ADA]` |
+| **`Payment`** | `PENDING` | Webhook gateway kedaluwarsa (`EXPIRE`) | `EXPIRED` | Signature valid | `[ADA]` |

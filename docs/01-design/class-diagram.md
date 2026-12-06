@@ -1,6 +1,6 @@
 # Class Diagram & Model Data
 
-**Status:** `[ADA]` (definisi 8 model inti & 3 enum pada [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma), tervalidasi `prisma validate`) | `[RENCANA]` (migrasi SQL ke database, model konfigurasi/snapshot SAW, dan model `Review`).
+**Status:** `[ADA]` (definisi 12 model & 4 enum pada [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma), tervalidasi `prisma validate`) | `[RENCANA]` (migrasi SQL ke database, model konfigurasi/snapshot SAW, dan model `Review`).
 
 Dokumen ini memodelkan struktur kelas entitas domain beserta relasi, kardinalitas, tipe data, enum status, dan aturan integritas data.
 
@@ -10,7 +10,7 @@ Dokumen ini memodelkan struktur kelas entitas domain beserta relasi, kardinalita
 
 ## 1. Diagram Kelas Entitas Inti (`[ADA]` di `schema.prisma` / Migrasi `[RENCANA]`)
 
-**Deskripsi:** Merepresentasikan 8 model domain dan 3 enum yang telah didefinisikan pada `backend/prisma/schema.prisma`.
+**Deskripsi:** Merepresentasikan 12 model domain dan 4 enum yang telah didefinisikan pada `backend/prisma/schema.prisma`.
 
 ```mermaid
 classDiagram
@@ -168,13 +168,15 @@ classDiagram
         +DateTime createdAt
     }
 
-    class Review {
-        <<[RENCANA] - Keputusan #6, #7>>
+    class EbookReview {
+        <<[ADA] - Keputusan #6 sebagian>>
         +UUID id PK
         +UUID userId FK
         +UUID ebookId FK
         +Int rating "1..5"
-        +String? comment
+        +String title
+        +String comment
+        +Boolean isVerifiedPurchase
         +DateTime createdAt
     }
 

@@ -1,6 +1,6 @@
 # Ruang Lingkup Sistem (`System Scope`)
 
-**Status:** `[RENCANA]` (implementasi fitur bisnis & antarmuka klien) | `[ADA]` (batasan arsitektur terkunci pada `AGENTS.md`, ADR, dan 4 keputusan terkonfirmasi)
+**Status:** `[ADA]` (batasan arsitektur terkunci pada `AGENTS.md`, ADR, 4 keputusan terkonfirmasi, serta implementasi fitur inti pada `backend/`, `web/admin-web/`, `web/pengunjung-web/`, dan `mobile/ebook_store/`) | `[RENCANA]` (uji E2E live penuh `admin-web` & perangkat `mobile`, penguncian Keputusan #5–#11, dan deployment cloud)
 
 Dokumen ini menetapkan batas resmi sistem agar seluruh anggota tim, dosen penilai, dan pemangku kepentingan memiliki pemahaman yang seragam mengenai apa yang dibangun dan apa yang dikecualikan.
 
@@ -10,11 +10,11 @@ Dokumen ini menetapkan batas resmi sistem agar seluruh anggota tim, dosen penila
 
 | Komponen / Domain | Cakupan yang Termasuk | Status |
 |---|---|---|
-| **Backend REST API (`backend/`)** | Layanan terpusat (Node.js + Express + TypeScript + Zod + Prisma 7 ESM) untuk verifikasi token Supabase Auth, `RBAC`, katalog, pesanan, integrasi *payment gateway* & *webhook* idempoten, penerbitan `signed URL`, laporan admin, dan perhitungan `SPK SAW`. | `[ADA]` fondasi `/health`, `schema.prisma`, env/validate; `[RENCANA]` fitur bisnis & migrasi |
-| **Admin Web (`web/admin-web/`)** | Aplikasi web React + TypeScript + Vite (desain Neo-Brutalism) untuk pengelolaan katalog & kategori, unggah PDF ke `bucket privat`, pemantauan pelanggan/pesanan/pembayaran/transaksi, laporan penjualan, dan konfigurasi `SPK SAW`. | `[ADA]` template Vite; `[RENCANA]` migrasi TS & fitur |
-| **Mobile Pelanggan (`mobile/ebook_store/`)** | Aplikasi Android (Flutter + Riverpod + Dio) untuk registrasi/login, katalog & pencarian, rekomendasi `SPK SAW`, *checkout*, pembayaran, riwayat pembelian, dan *in-app PDF reader*. | `[ADA]` template Flutter; `[RENCANA]` dependensi & fitur |
-| **Portal Web Pelanggan (`web/pengunjung-web/`)** | Portal web pelanggan (React + Vite) yang melengkapi aplikasi mobile sesuai Keputusan #1 [`keputusan-terbuka.md`](../00-project/keputusan-terbuka.md). | `[ADA]` keputusan & template Vite; `[RENCANA]` fitur |
-| **Database & Storage** | PostgreSQL Supabase (via Prisma 7) dan Supabase Storage **`bucket privat`** untuk penyimpanan file PDF. | `[ADA]` `schema.prisma`; `[RENCANA]` migrasi DB & bucket privat |
+| **Backend REST API (`backend/`)** | Layanan terpusat (Node.js + Express + TypeScript + Zod + Prisma 7 ESM) untuk verifikasi token Supabase Auth, `RBAC`, katalog, ulasan, pesanan, integrasi *payment gateway* Xendit QRIS & *webhook* idempoten, penerbitan `signed URL`, laporan admin, CRUD penulis, dan perhitungan `SPK SAW`. | `[ADA]` (`typecheck`, `build`, `prisma:validate`, 21 file / 185 tes Vitest PASS) |
+| **Admin Web (`web/admin-web/`)** | Aplikasi web React + TypeScript + Vite (desain Neo-Brutalism) untuk pengelolaan katalog, kategori, penulis, unggah cover & PDF ke `bucket privat`, pemantauan pelanggan/pesanan/pembayaran/transaksi, simulasi pembayaran, laporan penjualan, dan konfigurasi `SPK SAW`. | `[ADA]` (`lint`, `build`, 19/19 tes PASS; uji E2E live penuh `[RENCANA]`) |
+| **Mobile Pelanggan (`mobile/ebook_store/`)** | Aplikasi Android (Flutter + Riverpod + Dio + `pdfrx` + `flutter_secure_storage`) untuk registrasi/login, guest guard, katalog & pencarian, rekomendasi `SPK SAW`, ulasan/rating, keranjang, *checkout* QRIS, riwayat pembelian, dan *in-app PDF reader*. | `[ADA]` (10 modul, default remote REST API/Supabase, `flutter analyze` 0 isu & 24 file / 136/136 tes PASS; uji E2E live perangkat `[RENCANA]`) |
+| **Portal Web Pelanggan (`web/pengunjung-web/`)** | Portal web pelanggan (React + TypeScript + Vite) 13 rute + layout mobile + ulasan + PDF canvas `pdfjs-dist` sesuai Keputusan #1 [`keputusan-terbuka.md`](../00-project/keputusan-terbuka.md). | `[ADA]` (`typecheck`, `lint`, `build`, 18/18 E2E simulasi & 15/15 E2E live PASS) |
+| **Database & Storage** | PostgreSQL Supabase (via Prisma 7) dan Supabase Storage **`bucket privat`** (`ebooks-private`) untuk penyimpanan file PDF. | `[ADA]` (12 model, 4 migrasi, bucket privat live terverifikasi; `migrate` 2 migrasi terbaru ke Supabase belum dijalankan ulang) |
 
 ---
 
@@ -55,7 +55,7 @@ Asumsi berikut bergantung pada penyelesaian keputusan terbuka di [`keputusan-ter
 
 ---
 
-## 5. Kriteria Penerimaan Tingkat Sistem (`[RENCANA]`)
+## 5. Kriteria Penerimaan Tingkat Sistem (`[ADA]` Pengujian Otomatis / `[RENCANA]` Rilis Produksi)
 
 Sistem dinyatakan memenuhi ruang lingkup rilis apabila seluruh kriteria berikut lulus uji nyata:
 1. **Keamanan & Otorisasi:** Permintaan tanpa token ditolak `401`, akses endpoint Admin oleh `Pelanggan` ditolak `403`, dan akses PDF tanpa `EbookAccess` aktif ditolak `403`.

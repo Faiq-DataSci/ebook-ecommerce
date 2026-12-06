@@ -83,7 +83,7 @@ Sesuai alur transaksi proyek dan skema `Order` (`status`, `expiresAt`) pada `sch
 
 | Komponen | Status | Pemeliharaan | Catatan |
 |---|---|---|---|
-| `backend/prisma/schema.prisma` (8 model, 3 enum) | `[ADA]` | Validasi dengan `prisma:validate` sebelum migrasi | Belum ada folder `prisma/migrations/` |
+| `backend/prisma/schema.prisma` (12 model, 4 enum) | `[ADA]` | Validasi dengan `prisma:validate` sebelum migrasi | 4 migrasi di `prisma/migrations/` |
 | `backend/src/config/prisma.ts` (`pg` Pool & helper) | `[ADA]` | Gunakan `checkDatabaseConnection()` & `disconnectDatabase()` | Hook `disconnectDatabase()` di `server.ts` masih `[RENCANA]` |
 | `backend/prisma.config.ts` (`DIRECT_URL`) | `[ADA]` | Pastikan selalu memakai port `5432` untuk migrasi | Jangan pakai pooler `6543` untuk CLI |
 | Backup, Cleanup Job, & Audit Log DB | `[RENCANA]` | Aktifkan sebelum go-live produksi | Menunggu Keputusan #10 & kesiapan produksi |

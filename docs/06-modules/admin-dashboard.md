@@ -1,13 +1,13 @@
 # Modul Dashboard Admin & Laporan Penjualan (`Admin Dashboard & Sales Reporting`)
 
-**Status Implementasi:** Sebagian `[ADA]` (UI konsol admin Neo-Brutalism pada [`web/admin-web`](../../web/admin-web) mencakup `AdminLayout`, `AdminSidebar`, `AdminHeader`, `DashboardPage`, dan `DashboardContent` dengan metrik ringkasan berlabel `"DATA SIMULASI"`; endpoint otorisasi `GET /api/v1/admin/ping` sudah `[ADA]`); sebagian `[RENCANA]` (endpoint agregasi bisnis `/api/v1/admin/dashboard` dan `/api/v1/admin/reports/sales` di backend belum diimplementasikan).
+**Status Implementasi:** `[ADA]` (endpoint backend `/api/v1/admin/ping`, `/api/v1/admin/dashboard`, `/api/v1/admin/reports/sales`, `/api/v1/admin/orders*`, `/api/v1/admin/payments`, `/api/v1/admin/transactions`, `/api/v1/admin/customers*` lulus pada `admin-routes.test.ts`; UI konsol Neo-Brutalism `web/admin-web` terhubung API dengan fallback `"DATA SIMULASI"` serta lulus `lint`, `build`, & `npm test` 19/19) | `[RENCANA]` (uji E2E live penuh `admin-web`).
 
 ---
 
 ## A. Ringkasan Modul
 
 - **Cakupan:** Admin Dashboard Module dan Sales Reporting Module.
-- **Status:** `[RENCANA]`.
+- **Status:** `[ADA]` (backend + `web/admin-web`; uji E2E live penuh `[RENCANA]`).
 - **Tujuan Modul:** Menyediakan ringkasan metrik operasional toko e-book serta laporan penjualan periodik (harian/bulanan dan e-book terlaris) khusus untuk role `ADMIN` berdasarkan data transaksi resmi di backend.
 - **Aktor:** Admin.
 - **Aplikasi Target:** `web/admin-web`, `backend/`.
@@ -49,14 +49,14 @@ Modul ini **tidak menambah model database baru**, melainkan mengagregasi model y
 | Endpoint | Method | Authentication | Authorization | Deskripsi | Status |
 |---|---|---|---|---|---|
 | `/api/v1/admin/ping` | `GET` | Bearer JWT | `ADMIN` | Uji konektivitas & otorisasi admin | `[ADA]` |
-| `/api/v1/admin/dashboard` | `GET` | Bearer JWT | `ADMIN` | Ringkasan statistik operasional | `[RENCANA]` |
-| `/api/v1/admin/reports/sales` | `GET` | Bearer JWT | `ADMIN` | Laporan penjualan (`startDate`, `endDate`, `groupBy`) | `[RENCANA]` |
-| `/api/v1/admin/payments` | `GET` | Bearer JWT | `ADMIN` | Daftar seluruh pembayaran | `[RENCANA]` |
-| `/api/v1/admin/transactions` | `GET` | Bearer JWT | `ADMIN` | Daftar transaksi resmi | `[RENCANA]` |
-| `/api/v1/admin/orders` | `GET` | Bearer JWT | `ADMIN` | Daftar seluruh pesanan | `[RENCANA]` |
-| `/api/v1/admin/customers` | `GET` | Bearer JWT | `ADMIN` | Daftar pelanggan | `[RENCANA]` |
+| `/api/v1/admin/dashboard` | `GET` | Bearer JWT | `ADMIN` | Ringkasan statistik operasional | `[ADA]` |
+| `/api/v1/admin/reports/sales` | `GET` | Bearer JWT | `ADMIN` | Laporan penjualan (`startDate`, `endDate`, `groupBy`) | `[ADA]` |
+| `/api/v1/admin/payments` | `GET` | Bearer JWT | `ADMIN` | Daftar seluruh pembayaran | `[ADA]` |
+| `/api/v1/admin/transactions` | `GET` | Bearer JWT | `ADMIN` | Daftar transaksi resmi | `[ADA]` |
+| `/api/v1/admin/orders` | `GET` | Bearer JWT | `ADMIN` | Daftar seluruh pesanan | `[ADA]` |
+| `/api/v1/admin/customers` | `GET` | Bearer JWT | `ADMIN` | Daftar pelanggan | `[ADA]` |
 
-### Contoh Kontrak (`GET /api/v1/admin/reports/sales` — `[RENCANA]`)
+### Contoh Kontrak (`GET /api/v1/admin/reports/sales` — `[ADA]`)
 - **Zod Query:** `{ startDate: z.coerce.date(), endDate: z.coerce.date(), groupBy: z.enum(['day', 'month']).default('day') }` dengan validasi `startDate <= endDate`.
 - **Response `200 OK` (`"DATA SIMULASI"`):**
   ```json
@@ -93,10 +93,10 @@ Mengacu pada `BP-A09`–`BP-A13` di [`admin-workflow.md`](../03-business-process
 
 | ID | Aturan | Entitas | Validasi | Dampak Bila Dilanggar | Sumber | Status |
 |---|---|---|---|---|---|---|
-| **BR-ADM-01** | Hanya role `ADMIN` diizinkan | `User` | `authorize('ADMIN')` | `403 FORBIDDEN` | `auth.middleware.ts` | `[ADA]` (ping) / `[RENCANA]` |
-| **BR-ADM-02** | Order non-`PAID` bukan pendapatan | `Order`, `Transaction` | Hitung pendapatan hanya dari `Transaction` / `Order.PAID` | Akurasi laporan keuangan | `business-rules.md` | `[RENCANA]` |
-| **BR-ADM-03** | Validasi rentang tanggal laporan | Query | `startDate <= endDate` | `400 VALIDATION_ERROR` | `api-spec.yaml` | `[RENCANA]` |
-| **BR-ADM-04** | `groupBy` hanya `day` atau `month` | Query | `z.enum(['day', 'month'])` | `400 VALIDATION_ERROR` | `api-spec.yaml` | `[RENCANA]` |
+| **BR-ADM-01** | Hanya role `ADMIN` diizinkan | `User` | `authorize('ADMIN')` | `403 FORBIDDEN` | `auth.middleware.ts` | `[ADA]` |
+| **BR-ADM-02** | Order non-`PAID` bukan pendapatan | `Order`, `Transaction` | Hitung pendapatan hanya dari `Transaction` / `Order.PAID` | Akurasi laporan keuangan | `business-rules.md` | `[ADA]` |
+| **BR-ADM-03** | Validasi rentang tanggal laporan | Query | `startDate <= endDate` | `400 VALIDATION_ERROR` | `api-spec.yaml` | `[ADA]` |
+| **BR-ADM-04** | `groupBy` hanya `day` atau `month` | Query | `z.enum(['day', 'month'])` | `400 VALIDATION_ERROR` | `api-spec.yaml` | `[ADA]` |
 | **BR-ADM-05** | Data placeholder UI berlabel `"DATA SIMULASI"` | UI Admin | Konvensi `AGENTS.md` | Kejujuran status data | `AGENTS.md` | `[ADA]` aturan |
 
 ---
@@ -138,11 +138,11 @@ Modul ini bersifat **read-only agregasi** sehingga tidak memiliki state machine 
 
 ## L. Test Case Referensi
 
-- `TC-AUTH-03`: Pelanggan mengakses `/api/v1/admin/*` ditolak dengan `403 Forbidden` (`[RENCANA]` untuk rute bisnis; mekanisme dasar sudah teruji pada `/api/v1/admin/ping` `[ADA]`).
+- `TC-AUTH-03`: Pelanggan mengakses `/api/v1/admin/*` ditolak dengan `403 Forbidden` (`[ADA]` — teruji pada `health.test.ts` & `admin-routes.test.ts`, 56 tes).
 
 ---
 
 ## M. Status Implementasi
 
-- **`[ADA]`:** `GET /api/v1/admin/ping` beserta middleware `authenticate` + `authorize('ADMIN')` di `backend/src/app.ts`.
-- **`[RENCANA]`:** Endpoint `GET /api/v1/admin/dashboard`, `GET /api/v1/admin/reports/sales`, serta halaman dashboard & laporan pada `web/admin-web`.
+- **`[ADA]`:** Seluruh endpoint `/api/v1/admin/ping`, `/dashboard`, `/reports/sales`, `/orders*`, `/payments`, `/transactions`, `/customers*`, middleware `authenticate` + `authorize('ADMIN')`, serta seluruh halaman konsol Neo-Brutalism pada `web/admin-web`.
+- **`[RENCANA]`:** Uji E2E live penuh untuk `web/admin-web` dan deployment produksi.

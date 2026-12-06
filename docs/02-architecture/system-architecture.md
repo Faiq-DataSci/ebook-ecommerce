@@ -55,7 +55,7 @@ flowchart TB
 | **Admin Web (`web/admin-web`)** | Antarmuka operasional Admin (Neo-Brutalism): kelola katalog/PDF, kategori, order, laporan, SAW. | Proteksi UI bersifat kosmetik; otorisasi ditegakkan backend. | `[ADA]` template TypeScript; `[RENCANA]` fitur |
 | **Backend REST API (`backend/`)** | *Single source of truth*: verifikasi JWT, `RBAC`, validasi Zod, checkout, *webhook*, `signed URL`, dan `SPK SAW`. | Satu-satunya komponen yang memegang *service role key* & *webhook secret*. | `[ADA]` fondasi (`/health`, `/admin/ping`, middleware, `schema.prisma`); `[RENCANA]` modul bisnis |
 | **Supabase Auth** | Registrasi, login, dan penerbitan `JWT` sesi. | Diverifikasi ulang oleh `backend/` sebelum akses data. | `[ADA]` Keputusan #2 & `auth.middleware.ts`; `[RENCANA]` sinkronisasi DB |
-| **PostgreSQL Supabase** | Penyimpanan persisten data relasional via Prisma 7. | Tidak terekspos langsung ke klien publik. | `[ADA]` `schema.prisma` (8 model); `[RENCANA]` migrasi SQL |
+| **PostgreSQL Supabase** | Penyimpanan persisten data relasional via Prisma 7. | Tidak terekspos langsung ke klien publik. | `[ADA]` `schema.prisma` (12 model, 4 migrasi); `[RENCANA]` migrasi SQL |
 | **Supabase Storage (`Bucket Privat`)** | Penyimpanan file PDF `e-book` secara privat. | Akses baca hanya via `signed URL` TTL singkat dari `backend/`. | `[ADA]` helper dasar `supabase-storage.ts`; `[RENCANA]` endpoint & upload |
 | **Payment Gateway** | Pemrosesan pembayaran daring nyata (Keputusan #3 `[ADA]`). | Status pembayaran sah hanya lewat *webhook* terverifikasi di `backend/`. | `[RENCANA]` |
 

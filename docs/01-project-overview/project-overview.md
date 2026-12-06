@@ -1,6 +1,6 @@
 # Ringkasan Proyek (`Project Overview`)
 
-**Status:** `[RENCANA]` (solusi bisnis, fitur transaksi, dan SPK SAW) | `[ADA]` (fondasi monorepo, kerangka backend, skema Prisma awal, dan 4 keputusan arsitektur utama)
+**Status:** `[ADA]` (sebagian besar solusi bisnis, REST API inti & Admin CRUD lengkap, 12 model Prisma & 4 migrasi, Xendit Dynamic QRIS, bucket PDF privat, SPK SAW backend, serta 3 aplikasi klien `admin-web`, `pengunjung-web`, dan `mobile/ebook_store` default remote telah diimplementasikan dan lulus pengujian otomatis) | `[RENCANA]` (uji E2E live penuh `admin-web` & perangkat `mobile`, audit penetrasi runtime live, penguncian Keputusan #5–#11, dan deployment hosting)
 
 Dokumen ini menjadi ringkasan eksekutif dan rujukan utama tingkat proyek bagi dosen penilai, anggota tim, pengguna bisnis, serta pengembang `backend`, `web`, dan `mobile`. Pernyataan kondisi aktual merujuk pada sumber kebenaran utama [`docs-proyek-ebook-ecommerce.md`](../docs-proyek-ebook-ecommerce.md).
 
@@ -10,11 +10,11 @@ Dokumen ini menjadi ringkasan eksekutif dan rujukan utama tingkat proyek bagi do
 
 | Atribut | Keterangan | Status |
 |---|---|---|
-| **Nama Proyek** | Sistem Informasi E-Commerce E-Book dan SPK (Metode SAW) | `[RENCANA]` |
+| **Nama Proyek** | Sistem Informasi E-Commerce E-Book dan SPK (Metode SAW) | `[ADA]` |
 | **Nama Aplikasi** | E-Book Store *(nama final dan logo menunggu Keputusan #8)* | `[RENCANA]` |
-| **Konteks Akademik** | Proyek Sains Data — Sistem Informasi / Sistem Pendukung Keputusan (Universitas Putra Bangsa, kelas 2DSRA) | `[RENCANA]` |
-| **Model Bisnis** | *Single-Seller B2C* (toko tunggal langsung ke pelanggan; lihat [ADR-0001](../adr/0001-single-seller-b2c.md)) | `[ADA]` (keputusan) / `[RENCANA]` (implementasi) |
-| **Aktor Utama** | **Pelanggan** (*Customer*) dan **Admin** | `[RENCANA]` |
+| **Konteks Akademik** | Proyek Sains Data — Sistem Informasi / Sistem Pendukung Keputusan (Universitas Putra Bangsa, kelas 2DSRA) | `[ADA]` |
+| **Model Bisnis** | *Single-Seller B2C* (toko tunggal langsung ke pelanggan; lihat [ADR-0001](../adr/0001-single-seller-b2c.md)) | `[ADA]` |
+| **Aktor Utama** | **Pelanggan** (*Customer*) dan **Admin** | `[ADA]` |
 | **Struktur Monorepo** | `backend/`, `web/admin-web/`, `web/pengunjung-web/`, `mobile/ebook_store/`, `docs/` | `[ADA]` |
 
 ---
@@ -59,10 +59,10 @@ Solusi dibangun dengan arsitektur *Client–Server* terpusat:
 ### 4.2 Aktor Utama & Perannya
 | Aktor | Peran dalam Sistem | Aplikasi Target |
 |---|---|---|
-| **Pelanggan** | Registrasi/login, menjelajah katalog, melihat rekomendasi `SPK SAW`, membuat pesanan, membayar via *payment gateway*, memantau status & riwayat pembelian, serta membaca `e-book` melalui *in-app PDF reader*. | `mobile/ebook_store` (`[RENCANA]`), `web/pengunjung-web` (`[RENCANA]`) |
-| **Admin** | Mengelola kategori dan katalog `e-book` (termasuk unggah PDF ke `bucket privat`), memantau data pelanggan, pesanan, pembayaran, transaksi, laporan penjualan, hak akses, dan bobot `SPK SAW`. | `web/admin-web` (`[RENCANA]`) |
+| **Pelanggan** | Registrasi/login, menjelajah katalog, melihat rekomendasi `SPK SAW`, memberi ulasan/rating, membuat pesanan, membayar via *payment gateway* (Xendit Dynamic QRIS), memantau status & riwayat pembelian, serta membaca `e-book` melalui *in-app PDF reader*. | `mobile/ebook_store` (`[ADA]`), `web/pengunjung-web` (`[ADA]`) |
+| **Admin** | Mengelola kategori, penulis, dan katalog `e-book` (termasuk unggah cover & PDF ke `bucket privat`), memantau data pelanggan, pesanan, pembayaran, transaksi, laporan penjualan, hak akses, dan bobot `SPK SAW`. | `web/admin-web` (`[ADA]`) |
 
-### 4.3 Ringkasan Fitur Inti (`[RENCANA]`)
+### 4.3 Ringkasan Fitur Inti (`[ADA]` Implementasi Inti)
 1. Autentikasi terintegrasi **Supabase Auth** dengan verifikasi JWT dan kontrol peran (`CUSTOMER` / `ADMIN`) di `backend`.
 2. Katalog `e-book`, kategori, pencarian, dan rekomendasi `SPK SAW` (*backend-only*).
 3. Pemesanan, pembayaran via *payment gateway* nyata, *webhook* idempoten, transaksi atomik, dan buku besar `Transaction`.
@@ -74,9 +74,9 @@ Solusi dibangun dengan arsitektur *Client–Server* terpusat:
 ## 5. Batasan Utama & Status Implementasi Aktual
 
 - **Batasan Utama:** Model *single-seller B2C* (bukan marketplace), urutan pengembangan terkunci `Backend -> Admin Web -> Mobile` ([ADR-0003](../adr/0003-admin-web-sebelum-mobile.md)), perhitungan `SPK SAW` hanya di `backend`, dan file PDF tidak tersedia untuk unduhan publik bebas. Rincian lengkap tersedia di [`system-scope.md`](./system-scope.md).
-- **Status Implementasi Aktual (`[ADA]` vs `[RENCANA]`):**
-  - **`[ADA]`:** Fondasi `backend/` (Express, env Zod, middleware error/validate/auth dasar, helper storage dasar, endpoint `/api/v1/health`, 5 unit test Vitest lulus, dan [`schema.prisma`](../../backend/prisma/schema.prisma) berisi 8 model inti tervalidasi `prisma validate`), serta template awal `web/admin-web/`, `web/pengunjung-web/`, dan `mobile/ebook_store/` (lihat [`test-results.md`](../09-testing/test-results.md)).
-  - **`[RENCANA]`:** Migrasi database ke Supabase (`prisma/migrations/`), seluruh fitur bisnis & endpoint modul, integrasi penuh Supabase Auth/Storage privat, integrasi *payment gateway*, perhitungan `SPK SAW`, serta seluruh antarmuka bisnis di `admin-web`, `pengunjung-web`, dan `ebook_store`.
+- **Status Implementasi Aktual (`[ADA]` vs `[RENCANA]` — diverifikasi 5–6 Desember 2026):**
+  - **`[ADA]`:** Seluruh fondasi dan fitur inti `backend/` (12 model & 4 enum di [`schema.prisma`](../../backend/prisma/schema.prisma) lulus `prisma:validate`, 4 migrasi SQL, seluruh REST API bisnis inti, ulasan/rating, demo QRIS, Xendit Dynamic QRIS, bucket privat `ebooks-private` + signed URL, engine SPK SAW + tabel `saw_criteria`, seluruh rute `/api/v1/admin/*` termasuk penulis `/admin/authors*`, `typecheck`, `build`, & **21 file / 185 tes Vitest lulus**); konsol `web/admin-web/` Neo-Brutalism (`lint`, `build`, & **19/19 tes lulus**); etalase `web/pengunjung-web/` **13 rute** + layout mobile + ulasan + PDF canvas `pdfjs-dist` (`typecheck`, `lint`, `build`, 18/18 E2E simulasi, & 15/15 E2E live lulus); aplikasi `mobile/ebook_store/` **10 modul fitur** default terhubung remote REST API/Supabase (`flutter analyze` 0 isu & **24 file / 136/136 tes lulus**); serta `scripts/security-check.mjs` (**1028 file tracked, 0 kebocoran**).
+  - **`[RENCANA]`:** Uji E2E live penuh `admin-web` & perangkat fisik/emulator `mobile`, verifikasi `migrate` ke database Supabase untuk 2 migrasi terbaru, audit penetrasi runtime live, penguncian Keputusan #5/#6 (pembatasan pembeli sah)/#7/#8/#9/#10/#11 (snapshot SAW), pembaruan `.drawio` untuk `Author`/`EbookReview`, dan deployment cloud.
 
 ---
 

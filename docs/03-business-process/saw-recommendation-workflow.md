@@ -1,10 +1,10 @@
 # Alur Rekomendasi `SPK SAW` (`SAW Recommendation Workflow`)
 
-**Status:** `[ADA]` (keputusan arsitektur `backend-only` pada [ADR-0002](../adr/0002-backend-only-saw.md)) | `[RENCANA]` (implementasi `saw.service`, penetapan final jumlah kriteria & bobot pada Keputusan #5, #7, #9, #11, dan unit test SAW)
+**Status:** `[ADA]` (keputusan `backend-only` [ADR-0002](../adr/0002-backend-only-saw.md), `saw.service.ts`, persistensi `saw_criteria`, `GET /api/v1/recommendations/saw`, `GET/PUT /api/v1/admin/saw/weights`, 14 unit test + 6 integration test SAW lulus, & UI pada 3 klien) | `[RENCANA]` (penguncian formal Keputusan #5 preset pelanggan, #7 `ratingAvg=0`, #9 kriteria produksi final, & #11 snapshot historis SAW)
 
 ---
 
-## 1. Diagram Proses Rekomendasi SAW (`[RENCANA]`)
+## 1. Diagram Proses Rekomendasi SAW (`[ADA]`)
 
 ```mermaid
 flowchart TD
@@ -26,7 +26,7 @@ flowchart TD
 
 ---
 
-## 2. Aturan Proses & Status Keputusan Terbuka (`[RENCANA]`)
+## 2. Aturan Proses & Status Keputusan Terbuka (`[ADA]` Implementasi / `[RENCANA]` Penguncian Final)
 
 1. **Sumber Data Kandidat:** Hanya `Ebook` dengan `isActive = true` yang diikutkan sebagai alternatif.
 2. **Kriteria & Bobot (`[RENCANA]` — Menunggu Keputusan #9):**

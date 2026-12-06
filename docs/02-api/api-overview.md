@@ -1,6 +1,6 @@
 # Gambaran Umum API (`API Overview`)
 
-**Status:** `[ADA]` (seluruh endpoint inti bisnis & Admin CRUD lengkap: autentikasi, profil, katalog, pesanan, pembayaran/webhook, transaksi, laporan penjualan, signed URL PDF privat, manajemen akses, SPK SAW, serta dashboard & bobot admin terverifikasi di 146 test Vitest) | `[RENCANA]` (verifikasi live Xendit sandbox aktif & deployment cloud)
+**Status:** `[ADA]` (seluruh endpoint inti bisnis, ulasan/rating, demo QRIS, & Admin CRUD lengkap termasuk penulis & upload cover/PDF terverifikasi pada **21 file / 185 test Vitest**) | `[RENCANA]` (verifikasi E2E live lintas platform penuh & deployment cloud)
 
 Dokumen ini menjelaskan arsitektur REST API **E-Book Store** pada `backend/` (*Node.js + Express + TypeScript + Zod + Prisma 7 ESM*), batas tanggung jawab antar komponen, serta daftar status implementasi endpoint.
 
@@ -18,14 +18,14 @@ Dokumen ini menjelaskan arsitektur REST API **E-Book Store** pada `backend/` (*N
 
 | Aktor | Peran dalam API | Kelompok Endpoint |
 |---|---|---|
-| **Publik** | Mengakses kesehatan layanan, katalog aktif, detail `e-book`, dan rekomendasi SAW (sesuai Keputusan #5) | `/health`, `/categories`, `/ebooks`, `/ebooks/{id}`, `/recommendations/saw` |
-| **Pelanggan (`CUSTOMER`)** | Sinkronisasi/kelola profil, checkout, bayar, pantau order/pembayaran, minta `signed URL` PDF | `/auth/sync`, `/users/me`, `/orders*`, `/payments*`, `/ebooks/{id}/access-url` |
-| **Admin (`ADMIN`)** | Manajemen kategori & `e-book` (+ upload PDF), pantau pelanggan/order/payment/transaksi, laporan, bobot SAW, cabut akses | `/admin/*` |
+| **Publik** | Mengakses kesehatan layanan, konfigurasi publik auth, katalog aktif, detail & ulasan `e-book`, rekomendasi SAW, dan utilitas demo QRIS | `/health`, `/auth/public-config`, `/categories`, `/ebooks`, `/ebooks/{id}`, `/ebooks/{id}/reviews`, `/recommendations/saw`, `/payments/demo-qris/*` |
+| **Pelanggan (`CUSTOMER`)** | Sinkronisasi/kelola profil, ulasan/rating, checkout/batal pesanan, pantau order & riwayat transaksi, minta `signed URL` PDF | `/auth/sync`, `/users/me`, `/ebooks/{id}/reviews*`, `/orders*`, `/transactions/my`, `/ebooks/{id}/access-url` |
+| **Admin (`ADMIN`)** | Manajemen kategori, penulis, & `e-book` (+ upload cover/PDF), pantau pelanggan/order/payment/transaksi, simulasi pembayaran, laporan, bobot SAW, cabut akses | `/admin/*` |
 | **Payment Gateway** | Mengirim notifikasi status pembayaran secara asinkron | `POST /api/v1/payments/webhook` |
 
 ---
 
-## 3. Arsitektur & Batas Tanggung Jawab API (`[ADA]` Kerangka / `[RENCANA]` Bisnis)
+## 3. Arsitektur & Batas Tanggung Jawab API (`[ADA]`)
 
 ```mermaid
 flowchart LR
@@ -59,13 +59,15 @@ flowchart LR
 |---|---|---|---|
 | `/api/v1/health` | `GET` | Publik | **`[ADA]`** (`backend/src/app.ts`, teruji di Vitest) |
 | `/api/v1/admin/ping` | `GET` | `ADMIN` | **`[ADA]`** (`backend/src/app.ts`, memakai `authenticate` + `authorize('ADMIN')`) |
+| `/api/v1/auth/public-config` | `GET` | Publik | **`[ADA]`** (`auth.routes.ts`, teruji di Vitest) |
 | `/api/v1/auth/sync`, `/api/v1/users/me` | `POST`, `GET`, `PATCH` | `CUSTOMER \| ADMIN` | **`[ADA]`** (`auth.routes.ts` & `user.routes.ts`, teruji di Vitest) |
-| `/api/v1/categories`, `/api/v1/ebooks`, `/api/v1/ebooks/{id}` | `GET` | Publik | **`[ADA]`** (`catalog.routes.ts`, teruji di Vitest) |
-| `/api/v1/recommendations/saw` | `GET` | Publik / `CUSTOMER` | **`[ADA]`** (`recommendation.routes.ts` & `saw.service.ts`, teruji di Vitest) |
-| `/api/v1/orders*`, `/api/v1/payments*`, `/api/v1/ebooks/{id}/access-url` | `POST`, `GET` | `CUSTOMER` | **`[ADA]`** (`order.routes.ts`, `payment.routes.ts`, `ebook-access.routes`, teruji di Vitest) |
-| `/api/v1/payments/webhook` | `POST` | Payment Gateway | **`[ADA]`** (`payment.routes.ts`, verifikasi HMAC SHA512 & idempoten, teruji di Vitest) |
+| `/api/v1/categories`, `/api/v1/ebooks`, `/api/v1/ebooks/{id}`, `/api/v1/ebooks/{id}/reviews` | `GET` | Publik | **`[ADA]`** (`catalog.routes.ts` & `reviews/`, teruji di Vitest) |
+| `/api/v1/ebooks/{id}/reviews`, `/api/v1/ebooks/{id}/reviews/me` | `POST`, `DELETE` | `CUSTOMER \| ADMIN` | **`[ADA]`** (`catalog.routes.ts` & `reviews/`, teruji di Vitest) |
+| `/api/v1/recommendations/saw` | `GET` | Publik | **`[ADA]`** (`recommendation.routes.ts` & `saw.service.ts`, teruji di Vitest) |
+| `/api/v1/orders`, `/orders/me`, `/orders/{id}`, `/orders/{id}/cancel`, `/transactions/my`, `/ebooks/{id}/access-url` | `POST`, `GET` | `CUSTOMER` | **`[ADA]`** (`order.routes.ts` mencakup inisiasi Xendit Dynamic QRIS & e-book gratis, `transaction.routes.ts`, `ebook-access`, teruji di Vitest) |
+| `/api/v1/payments/webhook`, `/api/v1/payments/demo-qris/*` | `POST`, `GET` | Payment Gateway / Demo | **`[ADA]`** (`payment.routes.ts`, verifikasi `x-callback-token` Xendit + HMAC-SHA512 & idempoten, teruji di Vitest) |
 | `/api/v1/admin/dashboard`, `/api/v1/admin/saw/weights` | `GET`, `PUT` | `ADMIN` | **`[ADA]`** (`admin.routes.ts`, teruji di Vitest) |
-| `/api/v1/admin/categories*`, `/admin/ebooks*`, `/admin/customers*`, `/admin/orders*`, `/admin/payments`, `/admin/transactions`, `/admin/reports/sales`, `/admin/accesses/{id}` | `GET`, `POST`, `PATCH`, `PUT`, `DELETE` | `ADMIN` | **`[ADA]`** (`admin.routes.ts`, 51 test integrasi lulus di `admin-routes.test.ts`) |
+| `/api/v1/admin/categories*`, `/admin/authors*`, `/admin/ebooks*` (termasuk `upload-cover` & `upload-pdf`), `/admin/customers*`, `/admin/orders*` (termasuk `access` & `simulate-payment`), `/admin/payments`, `/admin/transactions`, `/admin/reports/sales`, `/admin/accesses/{id}` | `GET`, `POST`, `PATCH`, `PUT`, `DELETE` | `ADMIN` | **`[ADA]`** (`admin.routes.ts`, **56 test integrasi lulus** di `admin-routes.test.ts`) |
 
 > **Catatan Sinkronisasi:** Dokumen lama pada `docs/05-api/api-endpoints.md` masih mencantumkan endpoint register/login kredensial lokal serta variasi path `/ebooks/:id/access` dan `/ebooks/recommendations`. Acuan spesifikasi API terbaru adalah [`api-spec.yaml`](./api-spec.yaml).
 

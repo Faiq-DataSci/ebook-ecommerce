@@ -1,7 +1,7 @@
 # Dokumentasi Metode Simple Additive Weighting (SAW)
 
 > **Status Dokumen:** `[ADA]` (Dokumentasi rancangan metode SAW; keputusan arsitektur `backend-only` pada [`ADR-0002`](../adr/0002-backend-only-saw.md))
-> **Status Implementasi & Pengujian:** `[ADA]` (Implementasi `saw.service.ts`, endpoint `GET /api/v1/recommendations/saw`, endpoint manajemen bobot admin `GET/PUT /api/v1/admin/saw/weights`, dan 14 pengujian unit Vitest telah lulus 100%)
+> **Status Implementasi & Pengujian:** `[ADA]` (Implementasi `saw.service.ts`, tabel `saw_criteria`, endpoint `GET /api/v1/recommendations/saw` & `GET/PUT /api/v1/admin/saw/weights`, 14 unit test + 6 integration test SAW lulus 100%; snapshot historis #11 tetap `[RENCANA]`)
 > **Sumber Kebenaran Utama:** [`docs-proyek-ebook-ecommerce.md`](../docs-proyek-ebook-ecommerce.md)
 
 ---
@@ -24,9 +24,9 @@ Sistem Pendukung Keputusan (SPK) pada proyek E-Book E-Commerce bertujuan membant
 
 | Aktor | Peran dalam Proses SAW | Status |
 | :--- | :--- | :--- |
-| **Pelanggan** *(serta Pengunjung Publik `[RENCANA]`)* | Menerima daftar rekomendasi `e-book` terurut beserta skor dan rincian transparansi perhitungan dari backend; dapat memfilter kategori/kandidat sesuai kontrak API. | `[RENCANA]` |
-| **Admin** | Mengelola konfigurasi bobot kriteria SAW dan mengaudit matriks serta hasil perhitungan SAW *(apabila kebijakan manajemen bobot Admin disahkan penuh; lihat Keputusan #5)*. | `[RENCANA]` |
-| **Backend (`SawService`)** | Mengambil kandidat `e-book` aktif dari PostgreSQL, mengambil konfigurasi kriteria & bobot tervalidasi, mengeksekusi algoritma SAW secara deterministik, dan mengembalikan hasil terurut. | `[RENCANA]` |
+| **Pelanggan & Pengunjung Publik** | Menerima daftar rekomendasi `e-book` terurut beserta skor dan rincian transparansi perhitungan dari backend (`GET /api/v1/recommendations/saw`); dapat memfilter kategori/kandidat sesuai kontrak API. | `[ADA]` |
+| **Admin** | Mengelola konfigurasi bobot kriteria SAW (`GET/PUT /api/v1/admin/saw/weights`) dan mengaudit matriks serta hasil perhitungan SAW di `web/admin-web`. | `[ADA]` |
+| **Backend (`SawService`)** | Mengambil kandidat `e-book` aktif dari PostgreSQL, mengambil konfigurasi kriteria & bobot tervalidasi dari `saw_criteria`, mengeksekusi algoritma SAW secara deterministik, dan mengembalikan hasil terurut. | `[ADA]` |
 
 ---
 
@@ -80,7 +80,7 @@ Vᵢ = Σ(wⱼ × rᵢⱼ)
 
 ---
 
-## 6. Diagram Proses Metode SAW (`[RENCANA]`)
+## 6. Diagram Proses Metode SAW (`[ADA]`)
 
 ```mermaid
 flowchart TD
@@ -100,8 +100,9 @@ flowchart TD
 
 ## 7. Data Sumber & Status Implementasi
 
-- **Sumber Data Kandidat (`[ADA]` di `schema.prisma`, `[RENCANA]` pengisian & query produksi):** Model `Ebook` pada [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma) telah menyediakan atribut `price`, `ratingAvg`, `salesCount`, `pageCount`, `publishedYear`, dan `isActive`.
-- **Konfigurasi Kriteria, Bobot & Snapshot (`[RENCANA]`):** Belum tersedia tabel `SawCriterionConfig` maupun `SawCalculationSnapshot` di `schema.prisma`, dan belum ada implementasi `saw.service` maupun unit test SAW di `backend/src/`.
+- **Sumber Data Kandidat (`[ADA]`):** Model `Ebook` pada [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma) menyediakan `price`, `ratingAvg`, `salesCount`, `pageCount`, `publishedYear`, dan `isActive`, serta dikueri oleh `recommendation.repository.ts`.
+- **Konfigurasi Kriteria & Bobot (`[ADA]`):** Model `SawCriterion` (`saw_criteria`, migrasi `20261126000000_add_saw_criteria`), `saw.service.ts`, `admin-saw.repository.ts`, `saw.service.test.ts` (14 tes), dan `saw-routes.test.ts` (6 tes) telah `[ADA]`.
+- **Snapshot Historis (`[RENCANA]`):** Tabel `SawCalculationSnapshot` belum ada dan menunggu Keputusan #11.
 
 ---
 

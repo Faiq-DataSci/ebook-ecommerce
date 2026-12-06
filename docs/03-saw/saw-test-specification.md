@@ -1,7 +1,7 @@
 # Spesifikasi Pengujian Metode SAW (`Backend Test Specification`)
 
 > **Status Dokumen:** `[ADA]` (Dokumentasi spesifikasi pengujian)
-> **Status Pengujian Aktual:** Sebagian `[ADA]` (14 unit test engine SAW pada `backend/tests/unit/saw.service.test.ts` telah diimplementasikan dan lulus 100%) / Sebagian `[RENCANA]` (integration test HTTP endpoint `/recommendations/saw`).
+> **Status Pengujian Aktual:** `[ADA]` (**14 unit test** pada `backend/tests/unit/saw.service.test.ts` dan **6 integration test** pada `backend/tests/integration/saw-routes.test.ts` telah diimplementasikan dan lulus 100% pada 5 Des 2026).
 
 ---
 
@@ -39,6 +39,6 @@
 | **TC-SAW-11** | Kriteria tidak valid / kosong / tanpa sumber data | Konfigurasi kriteria `[]` atau field tak dikenal | Mengembalikan error `SAW_CONFIGURATION_INVALID` | Unit Test | `FR-S02` | `[ADA]` |
 | **TC-SAW-12** | E-book tanpa rating (`ratingAvg = 0`) | 2 kandidat (`ratingAvg: 0` dan `4.5`) | Tidak error, `r = 0` untuk kandidat tanpa rating (sesuai kebijakan #7) | Unit Test | `FR-S03` | `[ADA]` |
 | **TC-SAW-13** | Pencegahan `NaN` dan `Infinity` | Variasi angka `0`, `null` opsional, angka sangat kecil | Seluruh skor terdefinisi (`Number.isFinite(score) === true`) | Unit Test | `FR-S03`, `NFR-07` | `[ADA]` |
-| **TC-SAW-14** | Tolak/abaikan bobot mentah dari request publik | `GET /api/v1/recommendations/saw?weights=...` | Backend memakai bobot server, bukan bobot request | Integration Test | `FR-S01`, `FR-S02` | `[RENCANA]` |
+| **TC-SAW-14** | Tolak/abaikan bobot mentah dari request publik | `GET /api/v1/recommendations/saw?weights=...` | Backend memakai bobot server, bukan bobot request | Integration Test | `FR-S01`, `FR-S02` | `[ADA]` |
 | **TC-SAW-15** | Konsistensi urutan rekomendasi berulang | Panggil fungsi SAW 5 kali pada dataset identik | Output dan urutan identik 100% | Unit Test | `FR-S04` | `[ADA]` |
-| **TC-SAW-16** | Otorisasi ubah bobot oleh non-Admin | `PUT /api/v1/admin/saw/weights` dengan token `CUSTOMER` | Ditolak dengan `403 Forbidden` | Integration Test | `FR-A10`, `NFR-01` | `[RENCANA]` |
+| **TC-SAW-16** | Otorisasi ubah bobot oleh non-Admin | `PUT /api/v1/admin/saw/weights` dengan token `CUSTOMER` | Ditolak dengan `403 Forbidden` | Integration Test | `FR-A10`, `NFR-01` | `[ADA]` |

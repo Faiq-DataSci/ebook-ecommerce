@@ -26,7 +26,7 @@ Sesuai [`adr-conventions.md`](./adr-conventions.md), keputusan `#5`–`#11` di [
 | Keputusan Terbuka | Topik | Dampak | Butuh ADR? | Status |
 |---|---|---|---|---|
 | **#5** | Pengubahan bobot SAW (Admin-only vs preset pelanggan) | Parameter `GET /recommendations/saw` & UI kontrol bobot | Ya, setelah final | `[RENCANA]` |
-| **#6** | Ulasan & rating e-book | Penambahan model `Review` & validasi kepemilikan | Ya, setelah final | `[RENCANA]` |
+| **#6** | Ulasan & rating e-book | Model `EbookReview` `[ADA]`; validasi kepemilikan hanya sebagai penanda | Ya | `[ADA]` sebagian |
 | **#7** | Perlakuan e-book tanpa rating (`ratingAvg = 0`) | Aturan normalisasi & *edge case* fungsi murni SAW | Ya, setelah final | `[RENCANA]` |
 | **#8** | Identitas & logo resmi aplikasi | Branding UI, `index.html`, `pubspec.yaml` | Opsional (non-teknis) | `[RENCANA]` |
 | **#9** | Konflik 4 vs 5 kriteria SAW | Dataset SAW, `perhitungan-manual.md`, & unit test SAW | Ya, setelah final | `[RENCANA]` |

@@ -1,6 +1,6 @@
 # Kontrak Backend SPK SAW (`SawService` & API Contract)
 
-> **Status Dokumen:** `[ADA]` (Dokumentasi kontrak rancangan) | **Implementasi Endpoint & Service:** `[RENCANA]`
+> **Status Dokumen:** `[ADA]` (Kontrak & implementasi `saw.service.ts`, `recommendation.routes.ts`, `admin.routes.ts`, tabel `saw_criteria`, & 20 tes Vitest SAW lulus) | **Snapshot Historis (#11) & Preset Pelanggan (#5):** `[RENCANA]`
 > **Referensi API Kanonik:** [`api-spec.yaml`](../02-api/api-spec.yaml) & [`api-overview.md`](../02-api/api-overview.md)
 
 ---
@@ -20,7 +20,7 @@
 ## 2. Sumber Data & Validasi Konfigurasi
 
 1. **Sumber Data Kandidat:** Query Prisma terhadap model `Ebook` dengan syarat `isActive = true` (serta `categoryId` jika filter kategori diberikan).
-2. **Sumber Konfigurasi Kriteria & Bobot:** Diambil dari konfigurasi backend/database (`SawCriterionConfig` `[RENCANA]`).
+2. **Sumber Konfigurasi Kriteria & Bobot:** Diambil dari konfigurasi backend/database (`SawCriterion` / `saw_criteria` `[ADA]`).
 3. **Validasi Konfigurasi Sebelum Eksekusi:**
    - Minimal 1 kriteria aktif.
    - Seluruh tipe kriteria valid (`BENEFIT` atau `COST`).
@@ -39,19 +39,19 @@
 
 ---
 
-## 4. Kontrak Endpoint Terkait SAW (`[RENCANA]`)
+## 4. Kontrak Endpoint Terkait SAW (`[ADA]`)
 
 | Endpoint Kanonik (`api-spec.yaml`) | Method | Akses | Tujuan | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| `/api/v1/recommendations/saw` | `GET` | Publik / `CUSTOMER` *(Keputusan #5)* | Menjalankan perhitungan SAW di backend dan mengembalikan peringkat e-book | `[RENCANA]` |
-| `/api/v1/admin/saw/weights` | `GET` | `ADMIN` | Melihat konfigurasi bobot kriteria SAW aktif | `[RENCANA]` |
-| `/api/v1/admin/saw/weights` | `PUT` | `ADMIN` | Memperbarui bobot kriteria SAW (`Σ w_j = 1.0`) | `[RENCANA]` |
+| `/api/v1/recommendations/saw` | `GET` | Publik / `CUSTOMER` *(Keputusan #5)* | Menjalankan perhitungan SAW di backend dan mengembalikan peringkat e-book | `[ADA]` |
+| `/api/v1/admin/saw/weights` | `GET` | `ADMIN` | Melihat konfigurasi bobot kriteria SAW aktif | `[ADA]` |
+| `/api/v1/admin/saw/weights` | `PUT` | `ADMIN` | Memperbarui bobot kriteria SAW (`Σ w_j = 1.0`) | `[ADA]` |
 
 > **Catatan Sinkronisasi Dokumen Lama:** [api-endpoints.md](../05-api/api-endpoints.md) sebelumnya mencantumkan path `/api/v1/ebooks/recommendations`. Acuan path terbaru dan kanonik yang digunakan proyek adalah `/api/v1/recommendations/saw` pada [api-spec.yaml](../02-api/api-spec.yaml).
 
 ---
 
-## 5. Contoh Bentuk Response Simulasi (`DATA SIMULASI` — `[RENCANA]`)
+## 5. Contoh Bentuk Response Simulasi (`DATA SIMULASI` — `[ADA]`)
 
 ```json
 {
@@ -74,7 +74,7 @@
 
 ---
 
-## 6. Kontrak Admin Bobot & Snapshot Hasil (`[RENCANA]`)
+## 6. Kontrak Admin Bobot (`[ADA]`) & Snapshot Hasil (`[RENCANA]`)
 
 - **Perubahan Bobot Admin (`PUT /api/v1/admin/saw/weights`):** Hanya tersedia untuk role `ADMIN`, memvalidasi daftar bobot secara atomik sebelum menyimpan versi konfigurasi baru.
 - **Snapshot & Audit Hasil (`[RENCANA]` — Keputusan #11):** Apabila fitur penyimpanan snapshot (`SawCalculationSnapshot`) disetujui, backend menyimpan snapshot bobot, matriks keputusan, skor, dan timestamp setiap eksekusi agar audit Admin tidak berubah oleh perubahan harga/rating di masa depan.
