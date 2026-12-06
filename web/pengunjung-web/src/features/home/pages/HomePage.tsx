@@ -12,7 +12,7 @@ import { Spinner } from '../../../components/ui/Spinner';
 import { HeroSection } from '../components/HeroSection';
 import { CategorySection } from '../components/CategorySection';
 import { FeaturedBooks } from '../components/FeaturedBooks';
-import { PromotionalSection } from '../components/PromotionalSection';
+import { AppDownloadSection } from '../components/AppDownloadSection';
 
 const FEATURED_RECOMMENDATION_LIMIT = 6;
 
@@ -311,7 +311,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {showSimulationUi && <PromotionalSection />}
+      <AppDownloadSection />
     </div>
   );
 }

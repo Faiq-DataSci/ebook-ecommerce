@@ -6663,5 +6663,391 @@ body::-webkit-scrollbar {
   gap: 8px;
 }
 
+/* ==========================================================================
+   APP DOWNLOAD SECTION (Beranda Bawah - Tanpa Akun & Pakai Akun)
+   3-State Responsive Layout: Mobile (<640px) / Tablet (640-959px) / Desktop (>=960px)
+   ========================================================================== */
+.nb-app-download-section {
+  background-color: var(--nb-paper);
+  border-bottom: var(--nb-border-thick);
+}
+
+.nb-app-download-shell {
+  background-color: var(--nb-white);
+  border: var(--nb-border-thick);
+  box-shadow: var(--nb-shadow-lg);
+}
+
+.nb-app-download-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 16px;
+  background-color: var(--nb-blue);
+  border-bottom: var(--nb-border);
+  color: var(--nb-black);
+}
+
+.nb-app-download-strip-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--nb-font-heading);
+  font-weight: 700;
+  font-size: 0.875rem;
+  line-height: 1.25;
+}
+
+.nb-app-download-strip-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8125rem;
+  color: var(--nb-black);
+}
+
+.nb-app-download-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+.nb-app-download-main {
+  padding: 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.nb-app-download-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nb-app-download-desc {
+  color: var(--nb-text-muted);
+}
+
+.nb-app-download-access-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  background-color: var(--nb-paper);
+  border: var(--nb-border-thin);
+  color: var(--nb-black);
+}
+
+.nb-app-download-access-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  background-color: var(--nb-yellow);
+  border: var(--nb-border-thin);
+  flex-shrink: 0;
+}
+
+.nb-app-download-access-icon--auth {
+  background-color: var(--nb-green);
+}
+
+.nb-app-download-specs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.nb-app-download-specs > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.nb-app-download-spec-item {
+  padding: 10px 12px;
+  background-color: var(--nb-paper);
+  border: var(--nb-border-thin);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.nb-app-download-spec-item dt {
+  color: var(--nb-text-muted);
+  font-size: 0.75rem;
+}
+
+.nb-app-download-spec-item dd {
+  font-size: 0.875rem;
+  color: var(--nb-black);
+  overflow-wrap: anywhere;
+}
+
+.nb-app-download-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.nb-app-download-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 22px;
+  background-color: var(--nb-yellow);
+  color: var(--nb-black);
+  font-family: var(--nb-font-heading);
+  font-weight: 700;
+  font-size: 1rem;
+  text-decoration: none;
+  text-align: center;
+}
+
+.nb-app-download-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 18px;
+  background-color: var(--nb-white);
+  color: var(--nb-black);
+  font-family: var(--nb-font-heading);
+  font-weight: 700;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.nb-app-download-feedback {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  background-color: var(--nb-green);
+  border: var(--nb-border-thin);
+  color: var(--nb-black);
+}
+
+.nb-app-download-feedback svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.nb-app-download-code {
+  font-family: var(--nb-font-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.nb-app-install-guide {
+  padding: 14px 16px;
+  background-color: var(--nb-paper);
+  border: var(--nb-border-thin);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nb-app-install-guide-title {
+  color: var(--nb-black);
+}
+
+.nb-app-install-steps {
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--nb-text-muted);
+}
+
+.nb-app-download-aside {
+  background-color: var(--nb-paper);
+  border-top: var(--nb-border);
+  padding: 20px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.nb-app-qr-card {
+  background-color: var(--nb-white);
+  border: var(--nb-border);
+  box-shadow: var(--nb-shadow-sm);
+  padding: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.nb-app-qr-svg {
+  width: 156px;
+  height: 156px;
+  display: block;
+}
+
+.nb-app-qr-fallback {
+  width: 156px;
+  height: 156px;
+  border: 2px dashed var(--nb-black);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 12px;
+  font-size: 0.8125rem;
+}
+
+.nb-app-aside-meta {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.nb-app-aside-text {
+  color: var(--nb-text-muted);
+}
+
+.nb-app-file-box {
+  padding: 10px 12px;
+  background-color: var(--nb-white);
+  border: var(--nb-border-thin);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.nb-app-file-label {
+  font-family: var(--nb-font-heading);
+  font-weight: 700;
+  font-size: 0.72rem;
+  color: var(--nb-text-muted);
+}
+
+.nb-app-file-name {
+  font-size: 0.8125rem;
+  color: var(--nb-black);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.nb-app-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  background-color: var(--nb-white);
+  color: var(--nb-black);
+  font-family: var(--nb-font-heading);
+  font-weight: 700;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.nb-app-copy-error {
+  padding: 8px 10px;
+  background-color: var(--nb-pink);
+  border: var(--nb-border-thin);
+  color: var(--nb-black);
+}
+
+/* Tablet State (640px - 959px) */
+@media (min-width: 640px) {
+  .nb-app-download-strip {
+    padding: 12px 24px;
+  }
+
+  .nb-app-download-main {
+    padding: 28px 24px;
+    gap: 20px;
+  }
+
+  .nb-app-download-specs {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+
+  .nb-app-download-specs > :last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+
+  .nb-app-download-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .nb-app-download-cta,
+  .nb-app-download-secondary-btn {
+    width: auto;
+  }
+
+  .nb-app-download-aside {
+    padding: 24px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 24px;
+  }
+
+  .nb-app-copy-btn {
+    width: auto;
+    align-self: flex-start;
+  }
+}
+
+/* Desktop State (>= 960px) */
+@media (min-width: 960px) {
+  .nb-app-download-strip {
+    padding: 14px 36px;
+  }
+
+  .nb-app-download-grid {
+    grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.85fr);
+  }
+
+  .nb-app-download-main {
+    padding: 36px;
+    gap: 22px;
+  }
+
+  .nb-app-download-aside {
+    border-top: none;
+    border-left: var(--nb-border);
+    padding: 32px 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 18px;
+  }
+
+  .nb-app-qr-svg,
+  .nb-app-qr-fallback {
+    width: 168px;
+    height: 168px;
+  }
+
+  .nb-app-copy-btn {
+    width: 100%;
+  }
+}
 
 
