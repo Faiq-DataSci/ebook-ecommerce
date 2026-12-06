@@ -363,17 +363,6 @@
   color: var(--nb-text-muted);
 }
 
-.login-simulation-hint {
-  margin-top: 12px;
-  padding: 8px 12px;
-  background-color: var(--nb-paper);
-  border: 1.5px dashed #000000;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: #000000;
-  line-height: 1.4;
-}
-
 /* --------------------------------------------------------------------------
    RESPONSIVITAS BREAKPOINTS
    -------------------------------------------------------------------------- */

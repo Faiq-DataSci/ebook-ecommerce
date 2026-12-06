@@ -120,43 +120,6 @@ export const LoginForm: FC<LoginFormProps> = ({
         </button>
       </form>
 
-      <div className="login-simulation-hint">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-          <strong>KREDENSIAL AKSES ADMIN:</strong>
-          <button
-            type="button"
-            onClick={async () => {
-              const creds = {
-                email: 'admin.simulasi@example.com',
-                password: 'AdminPassword123!',
-              }
-              setCredentials(creds)
-              setErrors({})
-              await onSubmit(creds)
-            }}
-            disabled={isSubmitting}
-            style={{
-              fontFamily: 'var(--font-mono)',
-              fontSize: '11px',
-              fontWeight: 900,
-              padding: '3px 8px',
-              backgroundColor: 'var(--nb-yellow)',
-              border: '2px solid #000',
-              boxShadow: '2px 2px 0 #000',
-              cursor: 'pointer',
-            }}
-          >
-            MASUK CEPAT (1-KLIK)
-          </button>
-        </div>
-        <div>
-          Email: <code>admin.simulasi@example.com</code>
-        </div>
-        <div>
-          Kata Sandi: <code>AdminPassword123!</code>
-        </div>
-      </div>
-
       <div className="login-footer-info">
         <span>VERSI SISTEM v1.0</span>
         <span>NEUBRUTALISM v2.0</span>
