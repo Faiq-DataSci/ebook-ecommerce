@@ -21,7 +21,7 @@ export function SidebarBrandHeader({
         >
           <span className="sidebar-logo-box" aria-hidden="true">
             <img
-              src="/logo.png"
+              src={`${import.meta.env.BASE_URL}logo.png`}
               alt=""
               className="sidebar-logo-img"
             />
