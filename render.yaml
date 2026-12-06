@@ -1,0 +1,47 @@
+# Render Blueprint — Backend E-Commerce E-Book & SPK (SAW) BUKU KITA
+# Dokumentasi lengkap: docs/05-deployment/render-vercel-deploy.md
+# Catatan: Seluruh secret bertanda `sync: false` WAJIB diisi di Render Dashboard
+# (dilarang keras menuliskan kredensial asli di file ini).
+
+services:
+  - type: web
+    name: bukukita-backend
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: backend
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "10000"
+      - key: CORS_ORIGINS
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_EBOOK_BUCKET
+        value: ebooks-private
+      - key: SUPABASE_COVER_BUCKET
+        value: ebook-covers
+      - key: PAYMENT_GATEWAY_PROVIDER
+        value: xendit
+      - key: PAYMENT_GATEWAY_IS_PRODUCTION
+        value: "false"
+      - key: PAYMENT_GATEWAY_BASE_URL
+        value: https://api.xendit.co
+      - key: PAYMENT_GATEWAY_SERVER_KEY
+        sync: false
+      - key: PAYMENT_GATEWAY_WEBHOOK_SECRET
+        sync: false
