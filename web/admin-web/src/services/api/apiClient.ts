@@ -1,11 +1,30 @@
 import { isSupabaseConfigured, supabase } from '../supabase/client'
 
+function resolveApiBaseUrl(): string {
+  const configured = (
+    import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api/v1'
+  ).trim()
+
+  if (typeof window !== 'undefined') {
+    const pageHost = window.location.hostname
+    const isLocalPage = pageHost === 'localhost' || pageHost === '127.0.0.1'
+    const pointsToLocalhost = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(
+      configured,
+    )
+
+    // Pada domain terpadu Vercel Services (non-localhost), gunakan same-origin /api/v1
+    if (!isLocalPage && pointsToLocalhost) {
+      return '/api/v1'
+    }
+  }
+
+  return configured.replace(/\/+$/, '')
+}
+
 /**
  * Base URL untuk Express backend REST API
  */
-export const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api/v1'
-).replace(/\/+$/, '')
+export const API_BASE_URL = resolveApiBaseUrl()
 
 export class ApiError extends Error {
   statusCode: number

@@ -1,0 +1,75 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "bukukita-backend": {
+      "root": "backend",
+      "framework": "express",
+      "installCommand": "npm ci --include=dev",
+      "buildCommand": "npm run build",
+      "outputDirectory": "dist"
+    },
+    "admin-web": {
+      "root": "web/admin-web",
+      "framework": "vite",
+      "buildCommand": "npm run build",
+      "outputDirectory": "dist"
+    },
+    "pengunjung-web": {
+      "root": "web/pengunjung-web",
+      "framework": "vite",
+      "buildCommand": "npm run build",
+      "outputDirectory": "dist"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "bukukita-backend"
+      }
+    },
+    {
+      "source": "/auth/verified",
+      "destination": {
+        "service": "bukukita-backend"
+      }
+    },
+    {
+      "source": "/admin",
+      "destination": {
+        "service": "admin-web"
+      }
+    },
+    {
+      "source": "/admin/(.*)",
+      "destination": {
+        "service": "admin-web"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "pengunjung-web"
+      }
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    }
+  ]
+}

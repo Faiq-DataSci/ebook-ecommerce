@@ -29,7 +29,7 @@ export function SecuritySettingsSection({
     setIsLoggingOut(true)
     try {
       await onLogout()
-      onNavigate?.('/login')
+      onNavigate?.('/admin/login')
     } finally {
       setIsLoggingOut(false)
     }

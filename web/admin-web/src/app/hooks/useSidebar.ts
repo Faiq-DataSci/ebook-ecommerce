@@ -18,7 +18,13 @@ export interface UseSidebarReturn {
 }
 
 function normalizeAdminPath(rawPath: string): string {
-  return rawPath === '/' || rawPath === '/admin' ? '/admin/dashboard' : rawPath
+  if (rawPath === '/' || rawPath === '/admin' || rawPath === '/admin/') {
+    return '/admin/dashboard'
+  }
+  if (rawPath === '/login') {
+    return '/admin/login'
+  }
+  return rawPath
 }
 
 export function useSidebar(): UseSidebarReturn {
@@ -45,7 +51,7 @@ export function useSidebar(): UseSidebarReturn {
       transitionTimerRef.current = null
     }
 
-    if (nextPath === '/login') {
+    if (nextPath === '/admin/login') {
       setIsRouteTransitioning(false)
       return
     }
@@ -66,10 +72,13 @@ export function useSidebar(): UseSidebarReturn {
     }
   }, [])
 
-  // Normalize root URL to /admin/dashboard in history without reloading
+  // Normalize root URL or legacy /login to /admin/* in history without reloading
   useEffect(() => {
-    if (window.location.pathname === '/' || window.location.pathname === '/admin') {
+    const current = window.location.pathname
+    if (current === '/' || current === '/admin' || current === '/admin/') {
       window.history.replaceState({}, '', '/admin/dashboard')
+    } else if (current === '/login') {
+      window.history.replaceState({}, '', '/admin/login')
     }
   }, [])
 

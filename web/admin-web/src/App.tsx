@@ -41,15 +41,15 @@ function AdminAppContent() {
   const [actionNotice, setActionNotice] = useState<string | null>(null)
   const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false)
 
-  // Auto-redirect from /login to /admin/dashboard if already authenticated as ADMIN
+  // Auto-redirect from /admin/login to /admin/dashboard if already authenticated as ADMIN
   useEffect(() => {
-    if (sidebar.activePath === '/login' && isAuthenticated && user?.role === 'ADMIN') {
+    if (sidebar.activePath === '/admin/login' && isAuthenticated && user?.role === 'ADMIN') {
       sidebar.navigateTo('/admin/dashboard')
     }
   }, [sidebar.activePath, isAuthenticated, user?.role, sidebar])
 
-  // Explicit /login route view
-  if (sidebar.activePath === '/login') {
+  // Explicit /admin/login route view
+  if (sidebar.activePath === '/admin/login') {
     if (isAuthenticated && user?.role === 'ADMIN') {
       // Admin is already logged in, redirect handled in effect
     } else {
@@ -152,7 +152,7 @@ function AdminAppContent() {
 
   return (
     <ProtectedRoute
-      onNavigateToLogin={() => sidebar.navigateTo('/login')}
+      onNavigateToLogin={() => sidebar.navigateTo('/admin/login')}
       onNavigateToDashboard={() => sidebar.navigateTo('/admin/dashboard')}
     >
       <AdminLayout
@@ -189,7 +189,7 @@ function AdminAppContent() {
         onConfirm={async () => {
           setIsLogoutDialogOpen(false)
           await logout()
-          sidebar.navigateTo('/login')
+          sidebar.navigateTo('/admin/login')
         }}
         onCancel={() => setIsLogoutDialogOpen(false)}
       >

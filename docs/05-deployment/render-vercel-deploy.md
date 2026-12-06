@@ -1,112 +1,67 @@
-# Panduan Deploy Permanen — All-Vercel (Gratis Tanpa Kartu Kredit) + Mobile APK
+# Panduan Deploy — Vercel Multi-Services (1 Proyek, 1 Domain, Gratis Tanpa Kartu Kredit)
 
-**Status:** `[ADA]` (file konfigurasi `backend/vercel.json`, `backend/api/index.js`, `web/pengunjung-web/vercel.json`, `web/admin-web/vercel.json`, `render.yaml` opsional, `trust proxy`, serta timeout web/mobile) | `[RENCANA]` (eksekusi deploy live di Vercel Dashboard & build APK release final)
-
----
-
-## 1. Arsitektur Deploy (100% Gratis Tanpa Kartu Kredit)
-
-| Layanan | Folder Repo | Platform | Auto-Deploy dari GitHub |
-|---|---|---|---|
-| **Backend REST API & SPK SAW** | `backend/` | **Vercel Hobby** (Serverless Express) | Ya (otomatis setiap `git push`) |
-| **Website Pengunjung** | `web/pengunjung-web/` | **Vercel Hobby** (React + Vite SPA) | Ya (otomatis setiap `git push`) |
-| **Website Admin** *(opsional)* | `web/admin-web/` | **Vercel Hobby** (proyek terpisah) | Ya (otomatis setiap `git push`) |
-| **Database & Storage PDF Privat** | — | **Supabase** (tetap pakai proyek saat ini) | — |
-| **Aplikasi Mobile Android (`BUKU KITA`)** | `mobile/ebook_store/` | `flutter run` / APK Release | Build ulang APK hanya bila kode Flutter berubah |
-
-> **Catatan ukuran PDF di Vercel:**
-> - **Membaca & mengunduh PDF di Mobile & Website Pengunjung tidak terkena batas 4,5 MB Vercel**, karena PDF diunduh langsung dari **Supabase Storage** melalui Signed URL (backend hanya mengirim teks URL ~300 byte).
-> - Batas 4,5 MB Vercel hanya berlaku saat Admin meng-upload file PDF baru > 4,5 MB lewat backend (file ≤ 4 MB normal; file lebih besar dapat diunggah via Supabase Storage / direct signed upload).
+**Status:** `[ADA]` (root [`vercel.json`](../../vercel.json) dengan 3 service: `bukukita-backend`, `admin-web`, `pengunjung-web`; subpath `/admin/` pada `admin-web`; auto-same-origin `/api/v1` & auto-CORS Vercel) | `[RENCANA]` (deploy live di Vercel Dashboard & build APK release final)
 
 ---
 
-## 2. Langkah 1 — Commit & Push ke GitHub (`master`)
+## 1. Arsitektur Satu Domain di Vercel Services
 
+Semua layanan backend dan web di-deploy sebagai **satu proyek Vercel** dari root repositori pada satu domain HTTPS bersama (mis. `https://bukukita.vercel.app`):
+
+| Service | Root Directory | Framework | Rute Publik | Keterangan |
+|---|---|---|---|---|
+| `bukukita-backend` | `backend` | Express (`dist/app.js`) | `/api/(.*)`, `/auth/verified` | REST API, SPK SAW, Signed URL PDF, & callback verifikasi Gmail |
+| `admin-web` | `web/admin-web` | Vite (`base: '/admin/'`) | `/admin`, `/admin/(.*)` | Konsol Admin (login di `/admin/login`, dashboard di `/admin/dashboard`) |
+| `pengunjung-web` | `web/pengunjung-web` | Vite (`base: '/'`) | `/(.*)` | Storefront pengunjung (Beranda, Katalog, Pustaka, Akun, Checkout) |
+
+- **Bindings antar-service internal:** Tidak diperlukan (`0` binding) karena kedua aplikasi Vite berjalan di browser (client-side SPA) yang mengakses `/api/v1` pada origin yang sama, dan `bukukita-backend` adalah satu-satunya service server-side.
+- **Database & Storage PDF Privat:** Tetap di proyek **Supabase** yang ada sekarang.
+
+---
+
+## 2. Langkah Deploy di Vercel Dashboard
+
+1. **Commit & push** ke GitHub (`master`):
+   ```powershell
+   Set-Location 'D:\Semester 3\Sistem Informasi\Project\ebook-ecommerce'
+   git add -A
+   git commit -m "feat: configure Vercel multi-services deployment for backend, admin-web, and pengunjung-web"
+   git push origin master
+   ```
+2. Di **Vercel Dashboard** → buka proyek Anda (atau buat baru dari repo `Faiq-DataSci/ebook-ecommerce`):
+   - **Settings → General → Root Directory:** pastikan **kosong / `.` (root repositori)** agar Vercel membaca root `vercel.json`.
+   - **Settings → Build and Deployment:** pastikan tidak ada override manual pada Build Command / Output Directory (biarkan mengikuti `vercel.json`).
+3. **Settings → Environment Variables** (semua variabel dibagikan ke proyek; nilai dengan prefix `VITE_` hanya boleh berisi data publik):
+   - **Backend (server-only, JANGAN beri prefix `VITE_`):**
+     `NODE_ENV=production`, `DATABASE_URL` *(Supabase Pooler port `6543`)*, `DIRECT_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_EBOOK_BUCKET=ebooks-private`, `SUPABASE_COVER_BUCKET=ebook-covers`, `PAYMENT_GATEWAY_PROVIDER=xendit`, `PAYMENT_GATEWAY_IS_PRODUCTION=false`, `PAYMENT_GATEWAY_BASE_URL=https://api.xendit.co`, `PAYMENT_GATEWAY_SERVER_KEY`, `PAYMENT_GATEWAY_WEBHOOK_SECRET`, `CORS_ORIGINS=https://<domain-anda>.vercel.app`.
+   - **Frontend publik (`pengunjung-web` & `admin-web`):**
+     `VITE_API_BASE_URL=/api/v1` *(opsional, otomatis `/api/v1` pada domain non-localhost)*, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
+4. Klik **Deploy / Redeploy**, lalu verifikasi 4 URL pada domain Anda:
+   - `https://<domain-anda>.vercel.app/` → Storefront **BUKU KITA** (`pengunjung-web`)
+   - `https://<domain-anda>.vercel.app/admin` → Konsol Admin (`admin-web`)
+   - `https://<domain-anda>.vercel.app/api/v1/health` → JSON `{"success":true,"data":{"status":"ok",...}}`
+   - `https://<domain-anda>.vercel.app/auth/verified` → Halaman konfirmasi email **BUKU KITA**
+
+---
+
+## 3. Konfigurasi Supabase Auth & Mobile (`BUKU KITA`)
+
+1. **Supabase Dashboard → Authentication → URL Configuration:**
+   - **Site URL:** `https://<domain-anda>.vercel.app/auth/verified`
+   - **Redirect URLs:** `https://<domain-anda>.vercel.app/**`
+2. **Mobile Flutter (`mobile/ebook_store/`):**
+   ```powershell
+   # Uji di HP lewat jaringan mana saja (Wi-Fi / 4G / 5G)
+   flutter run --dart-define=API_BASE_URL=https://<domain-anda>.vercel.app/api/v1
+
+   # Build APK Release final
+   flutter build apk --release --dart-define=API_BASE_URL=https://<domain-anda>.vercel.app/api/v1
+   ```
+
+---
+
+## 4. Uji Lokal Multi-Service dengan Vercel CLI
 ```powershell
-Set-Location 'D:\Semester 3\Sistem Informasi\Project\ebook-ecommerce'
-git status --short
-git add .
-git commit -m "feat: configure all-Vercel deployment for backend and web"
-git push origin master
+vercel dev
 ```
-
----
-
-## 3. Langkah 2 — Deploy Backend (`backend/`) di Vercel
-
-1. Buka [vercel.com](https://vercel.com) → login pakai akun GitHub (**tidak perlu kartu kredit**).
-2. Klik **Add New → Project** → import repo **`Faiq-DataSci/ebook-ecommerce`**.
-3. Pada **Root Directory**, klik **Edit** lalu pilih **`backend`** *(Vercel otomatis membaca [`backend/vercel.json`](../../backend/vercel.json) dan [`backend/api/index.js`](../../backend/api/index.js))*.
-4. Pastikan **Framework Preset** adalah **`Other`**.
-5. Buka bagian **Environment Variables**, lalu masukkan semua variabel dari `backend/.env` lokal Anda *(bisa langsung paste file `.env` di Vercel)* dengan penyesuaian berikut:
-
-| Key | Nilai di Vercel (`backend`) |
-|---|---|
-| `NODE_ENV` | `production` |
-| `CORS_ORIGINS` | Sementara `http://localhost:5173,http://localhost:5174` *(update ke URL Vercel web setelah Langkah 3)* |
-| `DATABASE_URL` | Salin dari `backend/.env` lokal *(pakai Supabase Pooler port `6543`)* |
-| `DIRECT_URL` | Salin dari `backend/.env` lokal |
-| `SUPABASE_URL` | Salin dari `backend/.env` lokal |
-| `SUPABASE_ANON_KEY` | Salin dari `backend/.env` lokal |
-| `SUPABASE_SERVICE_ROLE_KEY` | Salin dari `backend/.env` lokal (**HANYA di proyek backend**) |
-| `SUPABASE_EBOOK_BUCKET` | `ebooks-private` |
-| `SUPABASE_COVER_BUCKET` | `ebook-covers` |
-| `PAYMENT_GATEWAY_PROVIDER` | `xendit` |
-| `PAYMENT_GATEWAY_IS_PRODUCTION` | `false` *(untuk Xendit Test Mode / Demo QRIS)* |
-| `PAYMENT_GATEWAY_BASE_URL` | `https://api.xendit.co` |
-| `PAYMENT_GATEWAY_SERVER_KEY` | Salin dari `backend/.env` lokal |
-| `PAYMENT_GATEWAY_WEBHOOK_SECRET` | Salin dari `backend/.env` lokal |
-
-6. Klik **Deploy**, lalu salin URL backend Vercel Anda (mis. `https://bukukita-api.vercel.app`) dan uji di browser:
-   - `https://<url-backend>.vercel.app/api/v1/health` → harus mengembalikan JSON `{"success":true,...}`
-   - `https://<url-backend>.vercel.app/` → harus menampilkan halaman verifikasi **BUKUKITA**
-
----
-
-## 4. Langkah 3 — Deploy Website Pengunjung (`web/pengunjung-web/`) di Vercel
-
-1. Masih di Vercel Dashboard → klik **Add New → Project** → import repo **`Faiq-DataSci/ebook-ecommerce`** sekali lagi.
-2. Pada **Root Directory**, klik **Edit** lalu pilih **`web/pengunjung-web`** *(otomatis membaca [`web/pengunjung-web/vercel.json`](../../web/pengunjung-web/vercel.json))*.
-3. Tambahkan 3 **Environment Variables publik** *(JANGAN masukkan secret backend)*:
-
-| Key | Nilai |
-|---|---|
-| `VITE_API_BASE_URL` | `https://<url-backend>.vercel.app/api/v1` |
-| `VITE_SUPABASE_URL` | `https://<PROJECT_REF>.supabase.co` |
-| `VITE_SUPABASE_ANON_KEY` | Supabase Anon Key (publik) |
-
-4. Klik **Deploy**, lalu salin URL web pengunjung Anda (mis. `https://bukukita-web.vercel.app`).
-5. *(Opsional)* Ulangi hal yang sama dengan **Root Directory** = `web/admin-web` bila ingin men-deploy Admin Web.
-
----
-
-## 5. Langkah 4 — Sambungkan CORS & Supabase Auth
-
-1. **Di Vercel proyek `backend` → Settings → Environment Variables → `CORS_ORIGINS`:**
-   Ubah nilainya menjadi URL web Vercel Anda (tanpa `/` di akhir), contoh:
-   `https://bukukita-web.vercel.app` *(pisahkan dengan koma bila ada admin-web)* → lalu klik **Redeploy** pada tab Deployments.
-2. **Di Supabase Dashboard → Authentication → URL Configuration:**
-   - **Site URL:** `https://<url-backend>.vercel.app`
-   - **Redirect URLs:** tambahkan `https://<url-backend>.vercel.app/**` dan `https://<url-web>.vercel.app/**`
-   *(Tautan verifikasi Gmail saat daftar akun mobile akan langsung membuka halaman hijau BUKUKITA dari HP mana saja.)*
-3. *(Opsional)* Di **Xendit Dashboard → Webhooks**, arahkan callback QRIS ke `https://<url-backend>.vercel.app/api/v1/payments/webhook`.
-
----
-
-## 6. Langkah 5 — Uji & Build Aplikasi Mobile (`BUKU KITA`)
-
-- **Pengembangan / uji langsung di HP (bisa dari Wi-Fi apa saja atau 4G/5G tanpa kabel USB):**
-  ```powershell
-  Set-Location 'D:\Semester 3\Sistem Informasi\Project\ebook-ecommerce\mobile\ebook_store'
-  flutter run --dart-define=API_BASE_URL=https://<url-backend>.vercel.app/api/v1
-  ```
-- **Build APK Release final untuk dibagikan:**
-  ```powershell
-  flutter build apk --release --dart-define=API_BASE_URL=https://<url-backend>.vercel.app/api/v1
-  ```
-  File hasil build: `mobile/ebook_store/build/app/outputs/flutter-apk/app-release.apk`.
-
----
-
-## Lampiran — Alternatif Render (`render.yaml`)
-File [`render.yaml`](../../render.yaml) tetap tersedia apabila di kemudian hari Anda ingin memindahkan backend ke Render (memerlukan kartu verifikasi pada sebagian akun baru Render).
+Perintah ini menjalankan ketiga service secara bersamaan pada satu origin lokal sesuai root `vercel.json`.

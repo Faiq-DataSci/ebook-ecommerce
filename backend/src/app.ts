@@ -27,9 +27,21 @@ export interface RequestWithRawBody extends Request {
   rawBody?: Buffer
 }
 
-const allowedOrigins = env.CORS_ORIGINS.split(',')
-  .map((origin) => origin.trim())
-  .filter(Boolean)
+const vercelAutoOrigins = [
+  process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '',
+  process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : '',
+].filter(Boolean)
+
+const allowedOrigins = Array.from(
+  new Set([
+    ...env.CORS_ORIGINS.split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+    ...vercelAutoOrigins,
+  ]),
+)
 
 const isLocalhostDevOrigin = (origin: string): boolean =>
   env.NODE_ENV === 'development' &&
