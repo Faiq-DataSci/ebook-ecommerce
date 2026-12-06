@@ -24,6 +24,7 @@ logs/
 *.p12
 *.pfx
 *.sql
+!backend/prisma/migrations/**/*.sql
 *.bak
 *.sqlite
 *.db
