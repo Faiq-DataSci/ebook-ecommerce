@@ -10,7 +10,7 @@ Semua layanan backend dan web di-deploy sebagai **satu proyek Vercel** dari root
 
 | Service | Root Directory | Framework | Rute Publik | Keterangan |
 |---|---|---|---|---|
-| `bukukita-backend` | `backend` | Express (`dist/app.js`) | `/api/(.*)`, `/auth/verified` | REST API, SPK SAW, Signed URL PDF, & callback verifikasi Gmail |
+| `bukukita-backend` | `backend` | Express (`src/app.ts` → native `.mjs`) | `/api/(.*)`, `/auth/verified` | REST API, SPK SAW, Signed URL PDF, & callback verifikasi Gmail |
 | `admin-web` | `web/admin-web` | Vite (`base: '/admin/'`) | `/admin`, `/admin/(.*)` | Konsol Admin (login di `/admin/login`, dashboard di `/admin/dashboard`) |
 | `pengunjung-web` | `web/pengunjung-web` | Vite (`base: '/'`) | `/(.*)` | Storefront pengunjung (Beranda, Katalog, Pustaka, Akun, Checkout) |
 

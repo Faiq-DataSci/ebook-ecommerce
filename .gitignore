@@ -8,9 +8,9 @@ node_modules/
 
 # Build & test outputs
 dist/
-dist-vercel/
 build/
 coverage/
+.vercel/
 backend/src/generated/
 
 # Logs & local configs
