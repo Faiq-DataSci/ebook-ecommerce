@@ -5,7 +5,7 @@ import { env } from './env.js'
 
 const pool = new Pool({
   connectionString: env.DATABASE_URL,
-  max: 10,
+  max: process.env.VERCEL ? 3 : 10,
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 10_000,
   keepAlive: true,

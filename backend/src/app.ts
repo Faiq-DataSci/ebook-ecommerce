@@ -100,3 +100,5 @@ app.use('/api/v1/recommendations', recommendationRouter)
 
 app.use(notFoundHandler)
 app.use(errorHandler)
+
+export default app
