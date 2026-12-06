@@ -9,6 +9,7 @@ import { motion, useReducedMotion, type Variants } from 'motion/react';
 import { useAuth } from '../../auth/hooks/useAuth';
 import { Badge, SimulationBadge } from '../../../components/ui/Badge';
 import { AnimatedSpiralCanvas } from '../../../components/background/AnimatedSpiralCanvas';
+import { usePageTransition } from '../../../components/transition';
 
 // Motion terorkestrasi hero zona A (design.md bagian 13: maks 500ms, presisi mekanis)
 const heroContainerVariants: Variants = {
@@ -70,6 +71,7 @@ const trustBarVariants: Variants = {
 
 export function HeroSection() {
   const { customer, isAuthenticated, showSimulationUi } = useAuth();
+  const { isIntroActive } = usePageTransition();
   const reduceMotion = useReducedMotion();
 
   return (
@@ -77,8 +79,8 @@ export function HeroSection() {
       {/* Pola Latar Geometris Neubrutalist Grid 32px (design.md bagian 4) */}
       <div className="nb-hero-grid-pattern" aria-hidden="true" />
 
-      {/* Animated Spiral Canvas Background (Pola Spiral & Vortex Generatif Neubrutalist) */}
-      <AnimatedSpiralCanvas />
+      {/* Animated Spiral Canvas Background (mulai dari awal setelah intro selesai) */}
+      <AnimatedSpiralCanvas paused={isIntroActive} />
 
       <motion.div
         className="nb-hero-editorial-container"

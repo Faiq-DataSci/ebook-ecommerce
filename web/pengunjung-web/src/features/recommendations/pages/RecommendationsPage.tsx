@@ -18,6 +18,7 @@ export function RecommendationsPage() {
   const [filter, setFilter] = useState<SawRecommendationFilter>({
     limit: 5,
   });
+  const [requestNonce, setRequestNonce] = useState(0);
 
   const [response, setResponse] = useState<SawRecommendationResponse | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -50,25 +51,6 @@ export function RecommendationsPage() {
     };
   }, []);
 
-  // Memanggil endpoint backend SAW secara transparan di balik layar
-  const fetchRecommendations = async (currentFilter: SawRecommendationFilter) => {
-    setIsLoading(true);
-    setIsError(false);
-    try {
-      const res = await recommendationService.getSawRecommendations(currentFilter);
-      setResponse(res);
-    } catch (err: unknown) {
-      setIsError(true);
-      setErrorMessage(
-        err instanceof Error
-          ? err.message
-          : 'Rekomendasi e-book belum dapat dimuat saat ini.',
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   useEffect(() => {
     let isCancelled = false;
     recommendationService
@@ -76,6 +58,7 @@ export function RecommendationsPage() {
       .then((res) => {
         if (!isCancelled) {
           setResponse(res);
+          setIsError(false);
           setIsLoading(false);
         }
       })
@@ -94,12 +77,18 @@ export function RecommendationsPage() {
     return () => {
       isCancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [filter, requestNonce]);
 
   const handleFilterChange = (next: SawRecommendationFilter) => {
+    setIsLoading(true);
+    setIsError(false);
     setFilter(next);
-    fetchRecommendations(next);
+  };
+
+  const handleRefreshRecommendations = () => {
+    setIsLoading(true);
+    setIsError(false);
+    setRequestNonce((count) => count + 1);
   };
 
   return (
@@ -117,7 +106,7 @@ export function RecommendationsPage() {
           categories={categories}
           filter={filter}
           onFilterChange={handleFilterChange}
-          onApplyCalculation={() => fetchRecommendations(filter)}
+          onApplyCalculation={handleRefreshRecommendations}
           isLoading={isLoading}
         />
 
@@ -168,7 +157,7 @@ export function RecommendationsPage() {
             </p>
             <button
               type="button"
-              onClick={() => fetchRecommendations(filter)}
+              onClick={handleRefreshRecommendations}
               className="nb-pressable"
               style={{
                 minHeight: '44px',

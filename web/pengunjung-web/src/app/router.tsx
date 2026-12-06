@@ -11,6 +11,7 @@ import { ROUTES } from '../constants/routes';
 import { useAuth } from '../features/auth/hooks/useAuth';
 import { MainLayout } from '../components/layout/MainLayout';
 import { AuthLayout } from '../components/layout/AuthLayout';
+import { PageTransitionProvider } from '../components/transition';
 import { Badge, SimulationBadge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -35,12 +36,30 @@ function ScrollRestorationHandler() {
   useEffect(() => {
     if (hash) {
       const targetId = hash.replace('#', '');
-      const element = document.getElementById(targetId);
-      if (element) {
-        element.scrollIntoView({ behavior: 'smooth' });
-        return;
-      }
+      let attempts = 0;
+      let timerId: number | null = null;
+
+      const scrollToTarget = () => {
+        const element = document.getElementById(targetId);
+        if (element) {
+          element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return;
+        }
+        // Retry briefly while async page sections finish mounting.
+        if (attempts < 8) {
+          attempts += 1;
+          timerId = window.setTimeout(scrollToTarget, 80);
+        }
+      };
+
+      scrollToTarget();
+      return () => {
+        if (timerId !== null) {
+          window.clearTimeout(timerId);
+        }
+      };
     }
+
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }, [pathname, hash]);
 
@@ -220,72 +239,74 @@ function NotFoundPage() {
 export function AppRouter() {
   return (
     <BrowserRouter>
-      <ScrollRestorationHandler />
-      <Routes>
-        <Route element={<MainLayout />}>
-          <Route path={ROUTES.HOME} element={<HomePage />} />
-          <Route path={ROUTES.CATALOG} element={<CatalogPage />} />
-          <Route path={ROUTES.RECOMMENDATIONS} element={<RecommendationsPage />} />
-          <Route path={ROUTES.BOOK_DETAIL()} element={<BookDetailPage />} />
-          <Route path={ROUTES.DEMO_QRIS_SCANNER} element={<DemoQrisScannerPage />} />
-          <Route
-            path={ROUTES.CART}
-            element={
-              <ProtectedCustomerRoute areaTitle="Keranjang Belanja">
-                <CartPage />
-              </ProtectedCustomerRoute>
-            }
-          />
+      <PageTransitionProvider>
+        <ScrollRestorationHandler />
+        <Routes>
+          <Route element={<MainLayout />}>
+            <Route path={ROUTES.HOME} element={<HomePage />} />
+            <Route path={ROUTES.CATALOG} element={<CatalogPage />} />
+            <Route path={ROUTES.RECOMMENDATIONS} element={<RecommendationsPage />} />
+            <Route path={ROUTES.BOOK_DETAIL()} element={<BookDetailPage />} />
+            <Route path={ROUTES.DEMO_QRIS_SCANNER} element={<DemoQrisScannerPage />} />
+            <Route
+              path={ROUTES.CART}
+              element={
+                <ProtectedCustomerRoute areaTitle="Keranjang Belanja">
+                  <CartPage />
+                </ProtectedCustomerRoute>
+              }
+            />
 
-          <Route
-            path={ROUTES.CHECKOUT}
-            element={
-              <ProtectedCustomerRoute areaTitle="Checkout Pesanan">
-                <CheckoutPage />
-              </ProtectedCustomerRoute>
-            }
-          />
-          <Route
-            path={ROUTES.LIBRARY}
-            element={
-              <ProtectedCustomerRoute areaTitle="Pustaka Digital Saya">
-                <LibraryPage />
-              </ProtectedCustomerRoute>
-            }
-          />
-          <Route
-            path={ROUTES.ACCOUNT}
-            element={
-              <ProtectedCustomerRoute areaTitle="Akun Pelanggan">
-                <AccountPage />
-              </ProtectedCustomerRoute>
-            }
-          />
-          <Route
-            path={ROUTES.ORDERS}
-            element={
-              <ProtectedCustomerRoute areaTitle="Riwayat Pembelian">
-                <PurchaseHistoryPage />
-              </ProtectedCustomerRoute>
-            }
-          />
-          <Route
-            path={ROUTES.ORDER_DETAIL()}
-            element={
-              <ProtectedCustomerRoute areaTitle="Detail Transaksi">
-                <TransactionDetailPage />
-              </ProtectedCustomerRoute>
-            }
-          />
+            <Route
+              path={ROUTES.CHECKOUT}
+              element={
+                <ProtectedCustomerRoute areaTitle="Checkout Pesanan">
+                  <CheckoutPage />
+                </ProtectedCustomerRoute>
+              }
+            />
+            <Route
+              path={ROUTES.LIBRARY}
+              element={
+                <ProtectedCustomerRoute areaTitle="Pustaka Digital Saya">
+                  <LibraryPage />
+                </ProtectedCustomerRoute>
+              }
+            />
+            <Route
+              path={ROUTES.ACCOUNT}
+              element={
+                <ProtectedCustomerRoute areaTitle="Akun Pelanggan">
+                  <AccountPage />
+                </ProtectedCustomerRoute>
+              }
+            />
+            <Route
+              path={ROUTES.ORDERS}
+              element={
+                <ProtectedCustomerRoute areaTitle="Riwayat Pembelian">
+                  <PurchaseHistoryPage />
+                </ProtectedCustomerRoute>
+              }
+            />
+            <Route
+              path={ROUTES.ORDER_DETAIL()}
+              element={
+                <ProtectedCustomerRoute areaTitle="Detail Transaksi">
+                  <TransactionDetailPage />
+                </ProtectedCustomerRoute>
+              }
+            />
 
-          <Route path="*" element={<NotFoundPage />} />
-        </Route>
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
 
-        <Route element={<AuthLayout />}>
-          <Route path={ROUTES.LOGIN} element={<LoginPage />} />
-          <Route path={ROUTES.REGISTER} element={<RegisterPage />} />
-        </Route>
-      </Routes>
+          <Route element={<AuthLayout />}>
+            <Route path={ROUTES.LOGIN} element={<LoginPage />} />
+            <Route path={ROUTES.REGISTER} element={<RegisterPage />} />
+          </Route>
+        </Routes>
+      </PageTransitionProvider>
     </BrowserRouter>
   );
 }

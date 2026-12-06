@@ -111,13 +111,12 @@ export function Navbar() {
     setMobileMenuOpen(false);
     if (location.pathname !== ROUTES.HOME) {
       navigate(`${ROUTES.HOME}#tentang-toko`);
+      return;
     }
-    window.setTimeout(() => {
-      const target = document.getElementById('tentang-toko');
-      if (target) {
-        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    }, 80);
+    const target = document.getElementById('tentang-toko');
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
   return (

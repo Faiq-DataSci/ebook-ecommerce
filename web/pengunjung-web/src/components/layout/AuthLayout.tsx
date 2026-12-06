@@ -1,10 +1,11 @@
-import { Link, Outlet } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { APP_CONFIG } from '../../constants/app.constants';
 import { ROUTES } from '../../constants/routes';
 import { useAuth } from '../../features/auth/hooks/useAuth';
 import { SimulationBadge } from '../ui/Badge';
 import { Footer } from './Footer';
 import { ScrollProgressRail } from './ScrollProgressRail';
+import { PageTransition } from '../transition';
 
 export function AuthLayout() {
   const { showAuthSimulationUi } = useAuth();
@@ -104,7 +105,7 @@ export function AuthLayout() {
             justifyContent: 'center',
           }}
         >
-          <Outlet />
+          <PageTransition />
         </div>
       </main>
 

@@ -5,6 +5,8 @@ export interface AnimatedSpiralCanvasProps {
   style?: CSSProperties;
   /** Pengali opasitas garis (default 1) */
   intensity?: number;
+  /** Tahan awal animasi (misalnya selama intro website masih berlangsung). */
+  paused?: boolean;
 }
 
 const TWO_PI = Math.PI * 2;
@@ -39,6 +41,7 @@ export function AnimatedSpiralCanvas({
   className = '',
   style,
   intensity = 1,
+  paused = false,
 }: AnimatedSpiralCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -50,6 +53,12 @@ export function AnimatedSpiralCanvas({
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+
+    // Keep canvas blank and do not anchor introStartTime while paused.
+    if (paused) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
 
     let animationFrameId: number | null = null;
     let introStartTime: number | null = null;
@@ -88,17 +97,21 @@ export function AnimatedSpiralCanvas({
       // Ketebalan seragam di sepanjang lengan dan sama untuk semua lengan
       const lineWidth = isMobile ? 2 : 2.5;
 
-      const t = timestamp * 0.001;
+      const rawSeconds = timestamp * 0.001;
       if (introStartTime === null && !prefersReducedMotion) {
-        introStartTime = t;
+        introStartTime = rawSeconds;
       }
-      const bloomElapsed = introStartTime !== null ? Math.max(0, t - introStartTime) : INTRO_BLOOM_DURATION;
+      const elapsed =
+        introStartTime !== null && !prefersReducedMotion
+          ? Math.max(0, rawSeconds - introStartTime)
+          : STATIC_TIMESTAMP;
+      const bloomElapsed = prefersReducedMotion ? INTRO_BLOOM_DURATION : elapsed;
 
       // Rotasi berlawanan arah lilitan: pada sudut tetap, posisi lengan
       // bergerak menjauhi pusat sehingga spiral tampak mengalir keluar.
-      const rotation = -t * ROTATION_SPEED;
+      const rotation = -elapsed * ROTATION_SPEED;
       // Variasi lengkung sangat halus dan seragam agar simetri tetap terjaga
-      const turns = 1.15 + 0.06 * Math.sin(t * 0.25);
+      const turns = 1.15 + 0.06 * Math.sin(elapsed * 0.25);
       const sweep = turns * TWO_PI;
       const radiusSpan = outerRadius - innerRadius;
 
@@ -132,7 +145,7 @@ export function AnimatedSpiralCanvas({
             ? 0
             : RIPPLE_AMPLITUDE *
               Math.sin(p * Math.PI) *
-              Math.sin(p * RIPPLE_CYCLES * TWO_PI - t * RIPPLE_SPEED);
+              Math.sin(p * RIPPLE_CYCLES * TWO_PI - elapsed * RIPPLE_SPEED);
           const theta = baseAngle + p * sweep + ripple;
           const x = cx + r * Math.cos(theta);
           const y = cy + r * Math.sin(theta);
@@ -160,7 +173,7 @@ export function AnimatedSpiralCanvas({
         }
 
         // Setiap lengan memiliki selisih fase teratur (arm / armCount) agar warna mengalir berurutan
-        const armTimeline = t / ACCENT_INTERVAL + arm / armCount;
+        const armTimeline = elapsed / ACCENT_INTERVAL + arm / armCount;
         const armCycle = Math.floor(armTimeline);
         const armProgress = armTimeline - armCycle;
         const [pulseStart, pulseEnd] = computePulseRange(armProgress);
@@ -260,12 +273,13 @@ export function AnimatedSpiralCanvas({
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       motionQuery.removeEventListener('change', handleMotionChange);
     };
-  }, [intensity]);
+  }, [intensity, paused]);
 
   return (
     <div
       ref={containerRef}
       className={`nb-animated-spiral-container ${className}`.trim()}
+      data-spiral-state={paused ? 'waiting' : 'running'}
       aria-hidden="true"
     >
       <canvas
