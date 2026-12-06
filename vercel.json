@@ -4,6 +4,7 @@
     "bukukita-backend": {
       "root": "backend",
       "framework": "express",
+      "entrypoint": "dist-vercel/app.cjs",
       "installCommand": "npm ci --include=dev",
       "buildCommand": "npm run build:vercel",
       "outputDirectory": "dist-vercel"

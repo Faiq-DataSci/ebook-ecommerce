@@ -10,12 +10,21 @@ mkdirSync(outDir, { recursive: true })
 
 await build({
   entryPoints: [entryFile],
-  outfile: `${outDir}/app.mjs`,
+  outfile: `${outDir}/app.cjs`,
   bundle: true,
-  format: 'esm',
+  format: 'cjs',
   platform: 'node',
   target: 'node20',
   packages: 'external',
   sourcemap: false,
   logLevel: 'info',
+  banner: {
+    js: 'const __importMetaUrl = require("node:url").pathToFileURL(__filename).href;',
+  },
+  define: {
+    'import.meta.url': '__importMetaUrl',
+  },
+  footer: {
+    js: 'if (module.exports && typeof module.exports.default === "function") { const __app = module.exports.default; __app.default = __app; module.exports = __app; }',
+  },
 })
