@@ -5,20 +5,32 @@
       "root": "backend",
       "framework": "express",
       "installCommand": "npm ci --include=dev",
-      "buildCommand": "npm run build",
-      "outputDirectory": "dist"
+      "buildCommand": "npm run build:vercel",
+      "outputDirectory": "dist-vercel"
     },
     "admin-web": {
       "root": "web/admin-web",
       "framework": "vite",
       "buildCommand": "npm run build",
-      "outputDirectory": "dist"
+      "outputDirectory": "dist",
+      "rewrites": [
+        {
+          "source": "/admin/(.*)",
+          "destination": "/admin/index.html"
+        }
+      ]
     },
     "pengunjung-web": {
       "root": "web/pengunjung-web",
       "framework": "vite",
       "buildCommand": "npm run build",
-      "outputDirectory": "dist"
+      "outputDirectory": "dist",
+      "rewrites": [
+        {
+          "source": "/(.*)",
+          "destination": "/index.html"
+        }
+      ]
     }
   },
   "rewrites": [

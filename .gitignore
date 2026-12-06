@@ -8,6 +8,7 @@ node_modules/
 
 # Build & test outputs
 dist/
+dist-vercel/
 build/
 coverage/
 backend/src/generated/
