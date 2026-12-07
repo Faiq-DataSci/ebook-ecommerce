@@ -1,6 +1,6 @@
 # Dokumentasi Diagram Sistem: Sistem Informasi E-Commerce E-Book dan SPK (SAW)
 
-**Status Dokumen:** `[ADA]` — Seluruh 5 file Draw.io (*Multiple Pages*, total **44 halaman** editable XML, termasuk **Combined Actor Business Flowchart**) telah melalui tahap *Design Refinement*, *Layout Optimization*, *Visual Quality Audit*, dan validasi XML/teknis/semantik menyeluruh.
+**Status Dokumen:** `[ADA]` — Seluruh 5 file Draw.io (*Multiple Pages*, total **44 halaman** editable XML, termasuk **Combined Actor Business Flowchart**) telah melalui tahap *Design Refinement*, *Layout Optimization*, *Visual Quality Audit*, dan validasi XML/teknis/semantik menyeluruh (snapshot 2 Des 2026: 10 tabel). *Catatan sinkronisasi 7 Des 2026:* `backend/prisma/schema.prisma` kini memiliki **12 tabel & 4 migrasi SQL** (+ `ebook_reviews` & `authors`) serta manifest deploy `vercel.json`/`render.yaml` sudah `[ADA]`; pembaruan visual `.drawio` untuk tambahan terbaru tersebut tetap berstatus `[RENCANA]`.
 
 ---
 
@@ -22,7 +22,7 @@ Sesuai arsitektur dokumentasi final (maksimal 5 file `.drawio`), seluruh diagram
 | No. | Kategori | File `.drawio` | Jumlah Halaman | Status Modul |
 |---|---|---|---|---|
 | 01 | Business Process | [`01-business-process/business-process.drawio`](./01-business-process/business-process.drawio) | 8 halaman | `IMPLEMENTED` (`[ADA]`) |
-| 02 | UML Diagrams | [`02-uml/uml-diagrams.drawio`](./02-uml/uml-diagrams.drawio) | 15 halaman | `IMPLEMENTED` / `PARTIALLY IMPLEMENTED` (Hosting `PLANNED`) |
+| 02 | UML Diagrams | [`02-uml/uml-diagrams.drawio`](./02-uml/uml-diagrams.drawio) | 15 halaman | `IMPLEMENTED` / `PARTIALLY IMPLEMENTED` (Manifest deploy `[ADA]`; diagram & live produksi `[RENCANA]`) |
 | 03 | Database Diagrams | [`03-database/database-diagrams.drawio`](./03-database/database-diagrams.drawio) | 5 halaman | `IMPLEMENTED` (`[ADA]`) |
 | 04 | System Architecture dan Data Flow | [`04-system-architecture/architecture-diagrams.drawio`](./04-system-architecture/architecture-diagrams.drawio) | 9 halaman | `IMPLEMENTED` (`[ADA]`) |
 | 05 | SPK Metode SAW | [`05-spk/spk-saw.drawio`](./05-spk/spk-saw.drawio) | 7 halaman | `IMPLEMENTED` (`[ADA]`, bobot final menunggu Keputusan #9) |
@@ -61,18 +61,18 @@ Sesuai arsitektur dokumentasi final (maksimal 5 file `.drawio`), seluruh diagram
 | 10 | `Payment Webhook Sequence` | Sequence 5-lifeline dengan **UML Activation Bars** dan frame `alt/else` yang membedakan alur `PAID` (atomic tx dan akses) vs `FAILED/EXPIRED` (tanpa akses). | `IMPLEMENTED` (`[ADA]`) | `backend/src/modules/payments/*` |
 | 11 | `E-Book Access Sequence` | Sequence 5-lifeline dengan **UML Activation Bars** dari permintaan `/ebooks/:id/access-url` hingga stream PDF langsung via Signed URL TTL 300 detik. | `IMPLEMENTED` (`[ADA]`) | `backend/src/modules/ebook-access/*`, `integrations/storage/supabase-storage.ts` |
 | 12 | `Admin Management Sequence` | Sequence 5-lifeline dengan **UML Activation Bars** mencakup upload PDF privat, update bobot SAW, dan pencabutan akses serta `AuditLog`. | `IMPLEMENTED` (`[ADA]`) | `backend/src/modules/admin/*`, `integrations/storage/supabase-storage.ts` |
-| 13 | `Class Diagram` | 10 domain entity aktual (`schema.prisma`), 4 enum, relasi dan multiplisitas, serta 4 kelompok service layer aktual. | `IMPLEMENTED` (`[ADA]`) | `backend/prisma/schema.prisma`, `backend/src/modules/*/*.service.ts` |
+| 13 | `Class Diagram` | 10 domain entity snapshot 2 Des 2026, 4 enum, relasi dan multiplisitas, serta 4 kelompok service layer *(catatan: `schema.prisma` aktual kini 12 model + `Author` & `EbookReview`; pembaruan diagram `[RENCANA]`)*. | `IMPLEMENTED` (`[ADA]` snapshot / `[RENCANA]` +2 model) | `backend/prisma/schema.prisma`, `backend/src/modules/*/*.service.ts` |
 | 14 | `Component Diagram` | Struktur komponen monorepo (`mobile/ebook_store`, `web/pengunjung-web`, `web/admin-web`, pipeline middleware, modul backend, adapter eksternal). | `IMPLEMENTED` (`[ADA]`) | Struktur direktori `backend/src/`, `web/`, `mobile/ebook_store/lib/` |
-| 15 | `Deployment Diagram` | Topologi infrastruktur memisahkan layanan cloud live (`Supabase Cloud`, `Xendit Test Mode`) dari hosting Node Backend dan SPA Web (`PLANNED: Keputusan #10`). | `PARTIALLY IMPLEMENTED` (`[ADA]` cloud / `[RENCANA]` hosting) | `docs/05-deployment/*`, `docs/00-project/keputusan-terbuka.md` |
+| 15 | `Deployment Diagram` | Topologi infrastruktur memisahkan layanan cloud live (`Supabase Cloud`, `Xendit Test Mode`) dari hosting Node Backend dan SPA Web *(catatan 7 Des: manifest `vercel.json` Multi-Services & `render.yaml` sudah `[ADA]` di repo; pembaruan diagram & verifikasi live produksi masih `[RENCANA]`)* | `PARTIALLY IMPLEMENTED` (`[ADA]` cloud & manifest / `[RENCANA]` diagram & live produksi) | `vercel.json`, `render.yaml`, `docs/05-deployment/*`, `docs/00-project/keputusan-terbuka.md` |
 
 ### Kategori 03: [`03-database/database-diagrams.drawio`](./03-database/database-diagrams.drawio) (5 Halaman)
 
 | No. | Nama Halaman | Deskripsi Diagram | Status Implementasi | Sumber Codebase Utama |
 |---|---|---|---|---|
 | 1 | `Conceptual ERD Chen` | Model konseptual notasi Chen murni (entitas persegi panjang, relasi belah ketupat, atribut oval, relasi `M:N` `MEMUAT` sebelum dekomposisi, tanpa FK/tipe SQL). | `IMPLEMENTED` (`[ADA]`) | `backend/prisma/schema.prisma`, `docs/01-design/erd.md` |
-| 2 | `Logical ERD Martin Crow's Foot` | Model logis relasional 10 entitas menggunakan **Native Draw.io ER Table** (3 kolom terstruktur: `Key | Atribut | Tipe Logis`, editable per sel) dengan notasi Crow's Foot (`ERmandOne`, `ERzeroToOne`, `ERoneToMany`, `ERzeroToMany`) dan resolusi `OrderItem`. | `IMPLEMENTED` (`[ADA]`) | `backend/prisma/schema.prisma` |
-| 3 | `Physical ERD PostgreSQL` | Skema fisik PostgreSQL 10 tabel snake_case menggunakan **Native Draw.io ER Table** (3 kolom terstruktur: `Key/Idx | Kolom | Tipe & Constraint SQL`, editable per sel) lengkap dengan tipe SQL, 4 enum, 7 `CHECK` constraints, index, `ON DELETE`, serta catatan drift default `payments.provider`. | `IMPLEMENTED` (`[ADA]`) | `backend/prisma/schema.prisma`, `migrations/20261116000000_init/migration.sql`, `migrations/20261126000000_add_saw_criteria/migration.sql` |
-| 4 | `Database Relationships` | Pemetaan 10 tabel ke 4 domain fungsional serta matriks lengkap seluruh 12 Foreign Key dan justifikasi aturan integritas referensial. | `IMPLEMENTED` (`[ADA]`) | `backend/prisma/migrations/*/migration.sql` |
+| 2 | `Logical ERD Martin Crow's Foot` | Model logis relasional 10 entitas (snapshot 2 Des 2026; `schema.prisma` aktual kini 12 model termasuk `Author` & `EbookReview`) menggunakan **Native Draw.io ER Table** (3 kolom terstruktur: `Key | Atribut | Tipe Logis`, editable per sel) dengan notasi Crow's Foot (`ERmandOne`, `ERzeroToOne`, `ERoneToMany`, `ERzeroToMany`) dan resolusi `OrderItem`. | `IMPLEMENTED` (`[ADA]` snapshot / `[RENCANA]` +2 entitas) | `backend/prisma/schema.prisma` |
+| 3 | `Physical ERD PostgreSQL` | Skema fisik PostgreSQL 10 tabel snake_case (snapshot 2 Des 2026; migrasi aktual kini 4 file & 12 tabel + `ebook_reviews` & `authors`) menggunakan **Native Draw.io ER Table** (3 kolom terstruktur: `Key/Idx | Kolom | Tipe & Constraint SQL`, editable per sel) lengkap dengan tipe SQL, 4 enum, 7 `CHECK` constraints, index, `ON DELETE`, serta catatan drift default `payments.provider`. | `IMPLEMENTED` (`[ADA]` snapshot / `[RENCANA]` +2 tabel) | `backend/prisma/schema.prisma`, `backend/prisma/migrations/*/migration.sql` |
+| 4 | `Database Relationships` | Pemetaan 10 tabel (snapshot 2 Des 2026; aktual 12 tabel) ke 4 domain fungsional serta matriks lengkap Foreign Key dan justifikasi aturan integritas referensial. | `IMPLEMENTED` (`[ADA]` snapshot / `[RENCANA]` +2 tabel) | `backend/prisma/migrations/*/migration.sql` |
 | 5 | `Database Normalization Analysis` | Analisis normalisasi `UNF`, `1NF`, `2NF`, hingga `3NF/BCNF`, verifikasi *functional dependencies*, serta audit denormalisasi terkontrol dan gap skema. | `IMPLEMENTED` (`[ADA]`) | `backend/prisma/schema.prisma`, `backend/prisma/migrations/*` |
 
 ### Kategori 04: [`04-system-architecture/architecture-diagrams.drawio`](./04-system-architecture/architecture-diagrams.drawio) (9 Halaman)
@@ -109,7 +109,7 @@ Sesuai arsitektur dokumentasi final (maksimal 5 file `.drawio`), seluruh diagram
    - `Combined Actor Business Flowchart` merangkum interaksi 5 aktor secara utuh dan konsisten dengan Use Case, Activity Diagram Pembelian/Pembayaran/Akses, Sequence Diagram Pembayaran, ERD, serta implementasi API dan database.
    - `Customer Flowchart` dan `Admin Management Flow` dipertahankan sebagai pandangan rinci per aktor.
 2. **UML Structural (`02-uml`) <-> Database (`03-database`)**:
-   - `Class Diagram` selaras 1-ke-1 dengan 10 entitas pada `Logical ERD Martin Crow's Foot` dan 10 tabel pada `Physical ERD PostgreSQL`.
+   - `Class Diagram` selaras 1-ke-1 dengan 10 entitas pada `Logical ERD Martin Crow's Foot` dan 10 tabel pada `Physical ERD PostgreSQL` (snapshot 2 Des 2026; pembaruan serentak untuk `Author` & `EbookReview` agar mencapai 12 model `schema.prisma` dijadwalkan pada pembaruan `.drawio` berikutnya).
 3. **Architecture dan DFD (`04-system-architecture`) <-> Deployment (`02-uml`)**:
    - **Deployment Diagram tidak diduplikasi**: ditempatkan eksklusif di [`02-uml/uml-diagrams.drawio`](./02-uml/uml-diagrams.drawio) halaman `Deployment Diagram` dan direferensikan silang dari `System Architecture Overview`.
 4. **DFD Level 0 (`04-system-architecture`) <-> DFD SAW (`05-spk`)**:
@@ -141,7 +141,7 @@ Sesuai arsitektur dokumentasi final (maksimal 5 file `.drawio`), seluruh diagram
 | **Activity dan Sequence SAW (di `02-uml`)** | Tidak diduplikasi | Ditempatkan eksklusif pada `05-spk/spk-saw.drawio` halaman `SAW Activity Diagram` dan `SAW Sequence Diagram`. |
 | **ERD / Flow Modul Ulasan (`Review`)** | `PLANNED` (Belum dibuat) | Tabel `ebook_reviews` & endpoint ulasan kini `[ADA]` di backend, namun diagram belum dibuat (Keputusan Terbuka #6). |
 | **ERD / Flow Snapshot Riwayat SAW** | `PLANNED` (Belum dibuat) | Belum ada tabel penyimpanan historis skor SAW di `schema.prisma` (Keputusan Terbuka #11). |
-| **ERD Entitas Terpisah `Authors` dan `Publishers`** | `PLANNED` (Belum dibuat) | Di database aktual `ebooks.author` masih berupa kolom string `VARCHAR(150)` (gap terhadap `AuthorPublisherPage` di `admin-web`). |
+| **ERD Entitas Terpisah `Authors` dan `Publishers`** | `PLANNED` (Diagram belum dibuat; `authors` sudah `[ADA]` di kode) | Model **`Author`** (`authors`, migrasi `20261203120000_add_authors`) + FK opsional `ebooks.author_id` + CRUD `/api/v1/admin/authors*` sudah **`[ADA]`** di backend & `admin-web` (mendampingi kolom string `ebooks.author`). Yang masih `PLANNED` adalah pembaruan visual `.drawio` untuk `authors` dan keputusan apakah `publishers` memerlukan tabel terpisah di luar `authors.affiliation`. |
 | **`00-index.drawio`** | Tidak dibuat | Indeks dokumentasi menggunakan `README.md` ini, bukan file `.drawio` indeks terpisah. |
 
 ---
