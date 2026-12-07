@@ -128,21 +128,14 @@ export function LoginForm() {
 
   return (
     <motion.div
-      style={{ width: '100%', maxWidth: '520px' }}
+      className="nb-auth-form-shell nb-auth-form-shell--login"
       initial={reduceMotion ? false : 'hidden'}
       animate="visible"
       variants={authContainerVariants}
     >
       <motion.div
         variants={authBannerVariants}
-        style={{
-          backgroundColor: 'var(--nb-yellow)',
-          border: 'var(--nb-border-thick)',
-          boxShadow: 'var(--nb-shadow-lg)',
-          padding: 'var(--nb-space-5)',
-          marginBottom: 'var(--nb-space-5)',
-          transform: 'rotate(-0.8deg)',
-        }}
+        className="nb-auth-banner nb-auth-banner--login"
       >
         {showAuthSimulationUi && (
           <div style={{ marginBottom: '8px' }}>

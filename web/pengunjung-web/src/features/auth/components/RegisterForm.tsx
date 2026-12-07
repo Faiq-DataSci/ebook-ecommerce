@@ -67,21 +67,14 @@ export function RegisterForm() {
 
   return (
     <motion.div
-      style={{ width: '100%', maxWidth: '560px' }}
+      className="nb-auth-form-shell nb-auth-form-shell--register"
       initial={reduceMotion ? false : 'hidden'}
       animate="visible"
       variants={authContainerVariants}
     >
       <motion.div
         variants={authBannerVariants}
-        style={{
-          backgroundColor: 'var(--nb-blue)',
-          border: 'var(--nb-border-thick)',
-          boxShadow: 'var(--nb-shadow-lg)',
-          padding: 'var(--nb-space-5)',
-          marginBottom: 'var(--nb-space-5)',
-          transform: 'rotate(0.7deg)',
-        }}
+        className="nb-auth-banner nb-auth-banner--register"
       >
         {showAuthSimulationUi && (
           <div style={{ marginBottom: '8px' }}>
@@ -264,6 +257,7 @@ export function RegisterForm() {
           <div>
             <label
               style={{
+                position: 'relative',
                 display: 'flex',
                 alignItems: 'flex-start',
                 gap: '12px',
@@ -280,28 +274,11 @@ export function RegisterForm() {
                     setErrors((prev) => ({ ...prev, acceptTerms: null }));
                   }
                 }}
-                style={{
-                  position: 'absolute',
-                  opacity: 0,
-                  width: 1,
-                  height: 1,
-                }}
+                className="nb-auth-checkbox-input"
               />
               <span
                 aria-hidden="true"
-                style={{
-                  width: '24px',
-                  height: '24px',
-                  flexShrink: 0,
-                  border: 'var(--nb-border-thin)',
-                  backgroundColor: acceptTerms
-                    ? 'var(--nb-yellow)'
-                    : 'var(--nb-white)',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginTop: '2px',
-                }}
+                className={`nb-auth-checkbox-box ${acceptTerms ? 'is-checked' : ''}`.trim()}
               >
                 {acceptTerms && <Check size={16} strokeWidth={3} />}
               </span>

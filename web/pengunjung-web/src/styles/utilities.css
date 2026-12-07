@@ -6419,4 +6419,147 @@ body::-webkit-scrollbar {
   }
 }
 
+/* ==========================================================================
+   Auth Layout & Form Centering (Masuk Akun & Registrasi Akun)
+   ========================================================================== */
+.nb-auth-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--nb-paper);
+}
+
+.nb-auth-header-row {
+  flex-wrap: wrap;
+}
+
+.nb-auth-brand-cluster {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.nb-auth-back-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding-inline: 16px;
+  background-color: var(--nb-white);
+  color: var(--nb-black);
+  font-family: var(--nb-font-heading);
+  font-weight: 700;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.nb-auth-main {
+  flex: 1;
+  position: relative;
+  overflow-x: clip;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-block: clamp(1.5rem, 4vw, 3rem);
+}
+
+.nb-auth-container {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.nb-auth-transition-view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.nb-auth-form-shell {
+  width: 100%;
+  margin-inline: auto;
+}
+
+.nb-auth-form-shell--login {
+  max-width: 520px;
+}
+
+.nb-auth-form-shell--register {
+  max-width: 560px;
+}
+
+.nb-auth-banner {
+  border: var(--nb-border-thick);
+  box-shadow: var(--nb-shadow-lg);
+  padding: var(--nb-space-5);
+  margin-bottom: var(--nb-space-5);
+}
+
+.nb-auth-banner--login {
+  background-color: var(--nb-yellow);
+  transform: rotate(-0.8deg);
+}
+
+.nb-auth-banner--register {
+  background-color: var(--nb-blue);
+  transform: rotate(0.7deg);
+}
+
+.nb-auth-checkbox-input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.nb-auth-checkbox-box {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border: var(--nb-border-thin);
+  background-color: var(--nb-white);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2px;
+}
+
+.nb-auth-checkbox-box.is-checked {
+  background-color: var(--nb-yellow);
+}
+
+.nb-auth-checkbox-input:focus-visible + .nb-auth-checkbox-box {
+  outline: 3px solid var(--nb-focus);
+  outline-offset: 3px;
+}
+
+@media (max-width: 639px) {
+  .nb-auth-brand-cluster {
+    gap: 8px;
+  }
+
+  .nb-auth-back-link {
+    padding-inline: 12px;
+    font-size: 0.84rem;
+    box-shadow: 3px 3px 0 0 var(--nb-black);
+    border-width: 2px;
+  }
+
+  .nb-auth-banner {
+    border: var(--nb-border);
+    box-shadow: var(--nb-shadow);
+    padding: var(--nb-space-4);
+    margin-bottom: var(--nb-space-4);
+  }
+}
+
+
 
