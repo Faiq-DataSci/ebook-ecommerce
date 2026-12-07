@@ -1,6 +1,6 @@
 # Ruang Lingkup Sistem (`System Scope`)
 
-**Status:** `[ADA]` (batasan arsitektur terkunci pada `AGENTS.md`, ADR, 4 keputusan terkonfirmasi, serta implementasi fitur inti pada `backend/`, `web/admin-web/`, `web/pengunjung-web/`, dan `mobile/ebook_store/`) | `[RENCANA]` (uji E2E live penuh `admin-web` & perangkat `mobile`, penguncian Keputusan #5–#11, dan deployment cloud)
+**Status:** `[ADA]` (batasan arsitektur terkunci pada `AGENTS.md`, 7 ADR, 4 keputusan terkonfirmasi, manifest deploy `vercel.json` & `render.yaml`, serta implementasi fitur inti pada `backend/`, `web/admin-web/`, `web/pengunjung-web/`, dan `mobile/ebook_store/`) | `[RENCANA]` (re-run tes pasca-commit 6 Des, uji E2E live penuh `admin-web` & perangkat `mobile`, finalisasi Keputusan #5–#11, dan verifikasi runtime URL produksi live)
 
 Dokumen ini menetapkan batas resmi sistem agar seluruh anggota tim, dosen penilai, dan pemangku kepentingan memiliki pemahaman yang seragam mengenai apa yang dibangun dan apa yang dikecualikan.
 
@@ -10,11 +10,11 @@ Dokumen ini menetapkan batas resmi sistem agar seluruh anggota tim, dosen penila
 
 | Komponen / Domain | Cakupan yang Termasuk | Status |
 |---|---|---|
-| **Backend REST API (`backend/`)** | Layanan terpusat (Node.js + Express + TypeScript + Zod + Prisma 7 ESM) untuk verifikasi token Supabase Auth, `RBAC`, katalog, ulasan, pesanan, integrasi *payment gateway* Xendit QRIS & *webhook* idempoten, penerbitan `signed URL`, laporan admin, CRUD penulis, dan perhitungan `SPK SAW`. | `[ADA]` (`typecheck`, `build`, `prisma:validate`, 21 file / 185 tes Vitest PASS) |
-| **Admin Web (`web/admin-web/`)** | Aplikasi web React + TypeScript + Vite (desain Neo-Brutalism) untuk pengelolaan katalog, kategori, penulis, unggah cover & PDF ke `bucket privat`, pemantauan pelanggan/pesanan/pembayaran/transaksi, simulasi pembayaran, laporan penjualan, dan konfigurasi `SPK SAW`. | `[ADA]` (`lint`, `build`, 19/19 tes PASS; uji E2E live penuh `[RENCANA]`) |
-| **Mobile Pelanggan (`mobile/ebook_store/`)** | Aplikasi Android (Flutter + Riverpod + Dio + `pdfrx` + `flutter_secure_storage`) untuk registrasi/login, guest guard, katalog & pencarian, rekomendasi `SPK SAW`, ulasan/rating, keranjang, *checkout* QRIS, riwayat pembelian, dan *in-app PDF reader*. | `[ADA]` (10 modul, default remote REST API/Supabase, `flutter analyze` 0 isu & 24 file / 136/136 tes PASS; uji E2E live perangkat `[RENCANA]`) |
-| **Portal Web Pelanggan (`web/pengunjung-web/`)** | Portal web pelanggan (React + TypeScript + Vite) 13 rute + layout mobile + ulasan + PDF canvas `pdfjs-dist` sesuai Keputusan #1 [`keputusan-terbuka.md`](../00-project/keputusan-terbuka.md). | `[ADA]` (`typecheck`, `lint`, `build`, 18/18 E2E simulasi & 15/15 E2E live PASS) |
-| **Database & Storage** | PostgreSQL Supabase (via Prisma 7) dan Supabase Storage **`bucket privat`** (`ebooks-private`) untuk penyimpanan file PDF. | `[ADA]` (12 model, 4 migrasi, bucket privat live terverifikasi; `migrate` 2 migrasi terbaru ke Supabase belum dijalankan ulang) |
+| **Backend REST API (`backend/`)** | Layanan terpusat (Node.js + Express + TypeScript + Zod + Prisma 7 ESM) untuk verifikasi token Supabase Auth, callback verifikasi email (`GET /`, `GET /auth/verified`), `RBAC`, katalog, ulasan, pesanan & pembatalan, integrasi *payment gateway* Xendit Dynamic QRIS + Demo QRIS & *webhook* idempoten, penerbitan `signed URL` (TTL default 300s), laporan admin, CRUD penulis, perhitungan `SPK SAW`, serta adaptasi serverless Vercel (`src/app.ts`, `build:vercel`) & Render (`render.yaml`). | `[ADA]` (`typecheck`, `build`, `prisma:validate`, 21 file Vitest — 185 tes lulus 5 Des + 2 tes callback baru `e6e102d` perlu re-run) |
+| **Admin Web (`web/admin-web/`)** | Aplikasi web React + TypeScript + Vite (`BUKU KITA Admin Console`, desain Neo-Brutalism) di subpath `/admin/` (`base: '/admin/'`, `vercel.json`, auto same-origin `/api/v1`) dengan Login RBAC tanpa kotak demo `login-simulation-hint`, pengelolaan katalog, kategori, penulis, unggah cover & PDF, pemantauan pelanggan/pesanan/pembayaran/transaksi, simulasi pembayaran, laporan penjualan, dan konfigurasi `SPK SAW`. | `[ADA]` (`lint`, `build`, 19/19 tes PASS per 5–6 Des; uji E2E live penuh `[RENCANA]`) |
+| **Mobile Pelanggan (`mobile/ebook_store/`)** | Aplikasi Android `BUKU KITA` (Flutter + Riverpod + Dio + `pdfrx` + `flutter_secure_storage`) untuk registrasi/login + `RegisterVerificationDialog` + session recovery, guest guard, katalog & pencarian, rekomendasi `SPK SAW`, ulasan/rating, keranjang, *checkout* QRIS + encoder matriks QRIS Dart/`DemoQrisPaySheet`, riwayat pembelian, dan *in-app PDF reader* + simpan progres baca lokal. | `[ADA]` (10 modul, default remote REST API/Supabase, 26 file `*_test.dart` — verifikasi terakhir 5–6 Des: `flutter analyze` 0 isu & 24 file / 136/136 tes PASS sebelum +2 file `a71bdbc`; re-run & uji E2E live perangkat `[RENCANA]`) |
+| **Portal Web Pelanggan (`web/pengunjung-web/`)** | Portal web pelanggan `BUKU KITA` (React + TypeScript + Vite + `gsap` + `motion` + `pdfjs-dist`) **13 rute** + `MobileBottomNav` + ulasan + PDF canvas + seksi unduh APK Android & QR (`AppDownloadSection.tsx`, `VITE_ANDROID_APK_*`) + sistem animasi intro/transisi halaman (`src/components/transition/`) + `vercel.json` sesuai Keputusan #1 [`keputusan-terbuka.md`](../00-project/keputusan-terbuka.md). | `[ADA]` (`typecheck`, `lint`, `build` PASS 6 Des sebelum commit sore; 18/18 E2E simulasi & 15/15 E2E live PASS 2 Des 2026) |
+| **Database & Storage** | PostgreSQL Supabase (via Prisma 7, pool adaptif serverless `max:3` di Vercel) dan 2 bucket Supabase Storage: **`bucket privat` (`ebooks-private`)** untuk PDF (maks 25 MB, `%PDF-`) serta **`bucket publik` (`ebook-covers`)** untuk sampul (maks 5 MB, JPEG/PNG/WebP). | `[ADA]` (12 model, 4 enum, 4 migrasi SQL ter-commit, bucket live terverifikasi via `test:cloud`; `migrate` 2 migrasi terbaru ke Supabase belum diverifikasi ulang) |
 
 ---
 
@@ -34,10 +34,10 @@ Hal-hal berikut **secara eksplisit berada di luar ruang lingkup** proyek:
 | Kategori Batasan | Ketentuan Terkunci |
 |---|---|
 | **Batasan Aktor** | Hanya terdapat **2 aktor utama**: **Pelanggan** (`CUSTOMER`) dan **Admin** (`ADMIN`). |
-| **Batasan Platform** | Mobile: Android (Flutter + Riverpod + Dio); Web Admin: React + TypeScript + Vite; Portal Pelanggan: React + Vite; Backend: Node.js + Express + TypeScript (ESM). |
+| **Batasan Platform** | Mobile: Android (Flutter + Riverpod + Dio + `pdfrx`); Web Admin: React + TypeScript + Vite (`/admin/`); Portal Pelanggan: React + TypeScript + Vite (`gsap`, `pdfjs-dist`); Backend: Node.js + Express + TypeScript (ESM). |
 | **Batasan Bisnis (*Single-Seller B2C*)** | Seluruh katalog dimiliki dan dikelola oleh satu pihak penjual resmi melalui **Admin**. |
 | **Batasan Pembayaran** | Wajib menggunakan integrasi *payment gateway* nyata (Keputusan #3 `[ADA]`) dengan verifikasi *signature webhook*, idempotensi, dan transaksi database atomik. |
-| **Batasan Akses File PDF** | PDF disimpan di Supabase Storage **`bucket privat`**; akses baca hanya melalui *in-app PDF reader* menggunakan `signed URL` berjangka waktu singkat setelah validasi `EbookAccess` (`!isRevoked`). |
+| **Batasan Akses File PDF** | PDF disimpan di Supabase Storage **`bucket privat`** (`ebooks-private`); akses baca hanya melalui *in-app PDF reader* menggunakan `signed URL` sementara (**TTL default 300 detik**) setelah validasi `EbookAccess` (`!isRevoked`) atau role `ADMIN`. |
 | **Batasan `SPK SAW`** | Perhitungan normalisasi (*Benefit*/*Cost*), pembobotan, nilai preferensi, dan *tie-breaker* hanya berjalan di `backend`. |
 | **Batasan Keamanan** | Otorisasi ditegakkan di `backend` (token + role); menyembunyikan menu di UI hanya kosmetik. Rahasia (`.env`, *service role key*, kunci gateway) dilarang masuk ke Git, `VITE_*`, maupun kode Flutter. |
 | **Batasan Implementasi & Fase** | Urutan pengerjaan dikunci: **`Backend -> Admin Web -> Mobile`** ([ADR-0003](../adr/0003-admin-web-sebelum-mobile.md)) dengan uji konektivitas sebelum UI penuh dibangun. |
@@ -46,12 +46,12 @@ Hal-hal berikut **secara eksplisit berada di luar ruang lingkup** proyek:
 
 ## 4. Daftar Asumsi yang Masih `[RENCANA]`
 
-Asumsi berikut bergantung pada penyelesaian keputusan terbuka di [`keputusan-terbuka.md`](../00-project/keputusan-terbuka.md):
-1. Pengaturan bobot `SPK SAW` diasumsikan hanya dilakukan oleh **Admin** hingga Keputusan #5 dikunci.
-2. Fitur ulasan/rating pelanggan dan perlakuan skor `e-book` baru tanpa rating diasumsikan menunggu Keputusan #6 dan #7.
-3. Himpunan final kriteria SAW (4 kriteria vs 5 kriteria) menunggu penyelesaian Keputusan #9 sebelum implementasi modul SAW.
-4. Penyimpanan *snapshot* riwayat rekomendasi per pengguna/sesi menunggu Keputusan #11.
-5. Pemilihan platform hosting `backend` menunggu Keputusan #10.
+Asumsi berikut bergantung pada finalisasi keputusan terbuka di [`keputusan-terbuka.md`](../00-project/keputusan-terbuka.md):
+1. Pengaturan bobot `SPK SAW` saat ini terkunci hanya untuk **Admin** (`[ADA]`); penambahan opsi preset pelanggan menunggu Keputusan #5.
+2. Modul ulasan/rating (`EbookReview`) dan penanganan teknis `ratingAvg = 0 -> 0` sudah `[ADA]`; pembatasan hanya pembeli sah, moderasi admin, serta kebijakan bisnis/akademik final menunggu Keputusan #6 dan #7.
+3. Engine SAW & tabel `saw_criteria` sudah `[ADA]` (default 3 kriteria simulasi dengan dukungan 5 field dinamis); penguncian final himpunan kriteria (3 vs 4 vs 5 kriteria) menunggu Keputusan #9.
+4. Penyimpanan *snapshot* riwayat rekomendasi per pengguna/sesi menunggu Keputusan #11 (`[RENCANA]`).
+5. Manifest deployment (`vercel.json` Multi-Services & `render.yaml`) sudah `[ADA]`; pemilihan platform produksi final & verifikasi URL live menunggu Keputusan #10.
 
 ---
 

@@ -1,6 +1,6 @@
 # Kebutuhan Bisnis (`Business Requirements`)
 
-**Status:** `[ADA]` — Mayoritas kebutuhan bisnis (`BR-C01..C04`, `BR-A01..A06`, `BR-O01..O02`, `BR-S01..S02`, `BR-K01..K02`, `BR-T01`, `BR-R01`) telah diimplementasikan dan lulus pengujian otomatis; `BR-C05` (ulasan) `[ADA]` sebagian (pembatasan pembeli sah #6 `[RENCANA]`), serta snapshot historis SAW (#11) dan deployment cloud tetap `[RENCANA]`.
+**Status:** `[ADA]` — Mayoritas kebutuhan bisnis (`BR-C01..C04`, `BR-A01..A06`, `BR-O01..O02`, `BR-S01`, `BR-K01..K02`, `BR-T01`, `BR-R01`) telah diimplementasikan dan lulus pengujian otomatis (per 5–6 Des 2026); `BR-C05` (ulasan) `[ADA]` sebagian (pembatasan pembeli sah & moderasi #6 `[RENCANA]`), `BR-S02` `[ADA]` sebagian (kelola/validasi bobot `saw_criteria` `[ADA]`, snapshot historis #11 `[RENCANA]`), serta manifest deployment (`vercel.json`, `render.yaml`) `[ADA]` sementara verifikasi URL live produksi tetap `[RENCANA]`.
 
 Dokumen ini memisahkan kebutuhan bisnis dari detail teknis implementasi (endpoint API maupun skema tabel). Rincian teknis terstruktur mengacu pada [`requirements.md`](../00-project/requirements.md) dan [`docs/01-design/`](../01-design/design-traceability.md).
 
@@ -26,7 +26,7 @@ Dokumen ini memisahkan kebutuhan bisnis dari detail teknis implementasi (endpoin
 | **BR-A02** | Admin dapat melihat ringkasan aktivitas toko pada dashboard operasional. | Mempercepat pemantauan kinerja penjualan dan status pesanan harian. | Admin | `Must Have` | `BR-A01`, `BR-T01` | `[ADA]` | `FR-A02` |
 | **BR-A03** | Admin dapat menambah, mengubah, dan mengarsipkan data `e-book` beserta file PDF-nya. | Menjaga ketersediaan dan akurasi katalog tanpa merusak riwayat pembelian lama. | Admin | `Must Have` | `BR-A01`, `BR-A04`, `BR-K01` | `[ADA]` | `FR-A04` |
 | **BR-A04** | Admin dapat mengelola kategori pengelompokan `e-book`. | Menjaga struktur navigasi katalog tetap rapi dan konsisten. | Admin | `Must Have` | `BR-A01` | `[ADA]` | `FR-A03` |
-| **BR-A05** | Admin dapat mengelola data penulis secara terpisah apabila dipisahkan sebagai entitas tersendiri. | Mendukung standarisasi profil penulis jika cakupan diperluas. | Admin | `Could Have` | Konfirmasi kebutuhan entitas penulis (`[RENCANA]`) | `[ADA]` | *(Gap — lihat `design-assumptions-and-gaps.md`)* |
+| **BR-A05** | Admin dapat mengelola data penulis secara terpisah sebagai entitas tersendiri (`Author`). | Mendukung standarisasi profil & afiliasi penulis pada katalog e-book. | Admin | `Could Have` | Model `Author` (`20261203120000_add_authors`) & `/api/v1/admin/authors*` `[ADA]` | `[ADA]` | `FR-A04` |
 | **BR-A06** | Admin dapat memantau daftar pelanggan serta mengaktifkan/menonaktifkan akun sesuai kewenangan. | Mendukung penanganan kendala akun dan kepatuhan operasional. | Admin | `Must Have` | `BR-A01`, `BR-C01` | `[ADA]` | `FR-A05` |
 
 ---
@@ -36,7 +36,7 @@ Dokumen ini memisahkan kebutuhan bisnis dari detail teknis implementasi (endpoin
 | ID | Pernyataan Kebutuhan | Nilai / Masalah yang Diselesaikan | Aktor | Prioritas MoSCoW | Dependensi Utama | Status | Ref. Fungsional |
 |---|---|---|---|---|---|---|---|
 | **BR-O01** | Sistem menegakkan verifikasi token dan peran (`Pelanggan` / `Admin`) secara terpusat di `backend`. | Mencegah penyalahgunaan akses melalui manipulasi antarmuka klien. | Sistem (`backend`) | `Must Have` | Keputusan #2 `[ADA]` | `[ADA]` | `NFR-01` |
-| **BR-O02** | Sistem menjaga integritas riwayat pesanan dan hak akses dengan melarang penghapusan permanen `e-book` yang pernah dibeli. | Menjamin pembeli sah tetap memiliki catatan transaksi dan akses konten. | Sistem (`backend`) | `Must Have` | `BR-A03` | `[ADA]` | `FR-A04`, `NFR-07` |
+| **BR-O02** | Sistem menjaga integritas riwayat pesanan dan hak akses dengan melarang penghapusan permanen `e-book` yang pernah dibeli. | Menjamin pembeli sah tetap memiliki catatan transaksi (`DELETE /admin/ebooks/:id` menolak `409 CONFLICT` jika ada `OrderItem`/`EbookAccess`; pengarsipan memakai `PATCH /admin/ebooks/:id/status`). | Sistem (`backend`) | `Must Have` | `BR-A03` *(catatan gap `BR-ACC-06`: `ebook-access.service.ts` L30 saat ini menolak baca saat `isActive = false`)* | `[ADA]` sebagian *(proteksi hapus `[ADA]`; baca e-book arsip `[RENCANA]`)* | `FR-A04`, `NFR-07` |
 
 ---
 
@@ -45,7 +45,7 @@ Dokumen ini memisahkan kebutuhan bisnis dari detail teknis implementasi (endpoin
 | ID | Pernyataan Kebutuhan | Nilai / Masalah yang Diselesaikan | Aktor | Prioritas MoSCoW | Dependensi Utama | Status | Ref. Fungsional |
 |---|---|---|---|---|---|---|---|
 | **BR-S01** | Pelanggan dapat memperoleh daftar rekomendasi `e-book` berperingkat dari perhitungan `SPK SAW` di `backend`. | Membantu pelanggan memilih `e-book` secara objektif dan konsisten lintas platform. | Pelanggan, Sistem | `Must Have` | [ADR-0002](../adr/0002-backend-only-saw.md), Keputusan #9 `[RENCANA]` | `[ADA]` | `FR-C06`, `FR-S01`–`FR-S04`, `FR-S06` |
-| **BR-S02** | Admin dapat mengatur dan memvalidasi bobot kriteria `SPK SAW` (total bobot = `1,0`) serta meninjau riwayat/audit hasil. | Menjaga relevansi rekomendasi terhadap kebijakan bisnis tanpa mempercayai bobot mentah dari klien. | Admin, Sistem | `Should Have` | Keputusan #5 & #11 `[RENCANA]` | `[ADA]` | `FR-A10`, `FR-S02`, `FR-S05` |
+| **BR-S02** | Admin dapat mengatur dan memvalidasi bobot kriteria `SPK SAW` (total bobot = `1,0`) serta meninjau riwayat/audit hasil. | Menjaga relevansi rekomendasi terhadap kebijakan bisnis tanpa mempercayai bobot mentah dari klien. | Admin, Sistem | `Should Have` | `saw_criteria` & `/admin/saw/weights` `[ADA]`; Keputusan #5 (preset) & #11 (snapshot) `[RENCANA]` | `[ADA]` sebagian *(kelola bobot `[ADA]`; snapshot riwayat #11 `[RENCANA]`)* | `FR-A10`, `FR-S02`, `FR-S05` |
 
 ---
 
@@ -84,5 +84,5 @@ Hal-hal berikut **tidak** termasuk kebutuhan bisnis sistem ini (lihat [`system-s
 
 ---
 
-## 9. Referensi Keputusan Terbuka (`[RENCANA]`)
-Keputusan #5 (hak ubah bobot SAW oleh pelanggan), #6–#7 (cakupan ulasan & `e-book` tanpa rating), #8 (nama/logo final), #9 (konflik 4 vs 5 kriteria SAW), #10 (hosting `backend`), dan #11 (penyimpanan snapshot riwayat SAW) masih berstatus `[RENCANA]` di [`keputusan-terbuka.md`](../00-project/keputusan-terbuka.md).
+## 9. Referensi Keputusan Terbuka (`[ADA]` sebagian / `[RENCANA]`)
+Rincian status terkini keputusan #5 (admin-only `[ADA]`, opsi preset pelanggan `[RENCANA]`), #6–#7 (ulasan `EbookReview` & penanganan teknis `ratingAvg = 0` `[ADA]`, pembatasan pembeli sah & kebijakan final `[RENCANA]`), #8 (nama `BUKU KITA` diterapkan `[ADA]` sebagian, pengesahan/logo final `[RENCANA]`), #9 (`saw_criteria` 5 field dinamis `[ADA]`, penguncian final 3 vs 4 vs 5 kriteria `[RENCANA]`), #10 (manifest `vercel.json` & `render.yaml` `[ADA]`, pilihan & verifikasi produksi final `[RENCANA]`), dan #11 (snapshot historis SAW `[RENCANA]`) dicatat di [`keputusan-terbuka.md`](../00-project/keputusan-terbuka.md).
