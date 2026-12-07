@@ -1,7 +1,7 @@
 # Katalog Kode Error API (`API Error Catalog`)
 
-> **Status Dokumen:** `[ADA]` (Dokumentasi katalog error)
-> **Sumber Utama:** [`docs/02-api/error-catalog.md`](../02-api/error-catalog.md) & [`backend/src/middlewares/auth.middleware.ts`](../../backend/src/middlewares/auth.middleware.ts)
+> **Status Dokumen:** `[ADA]` (Dokumentasi katalog error; sumber kanonik terbaru ada pada [`docs/02-api/error-catalog.md`](../02-api/error-catalog.md))
+> **Sumber Utama:** [`docs/02-api/error-catalog.md`](../02-api/error-catalog.md), [`backend/src/middlewares/error.middleware.ts`](../../backend/src/middlewares/error.middleware.ts), dan [`backend/src/middlewares/auth.middleware.ts`](../../backend/src/middlewares/auth.middleware.ts)
 > **Prinsip Keamanan:** Pesan error yang dikirim ke klien **tidak boleh** membocorkan email terdaftar, token JWT, query SQL, `storagePath` privat, atau stack trace.
 
 ---
@@ -13,16 +13,17 @@
   "success": false,
   "error": {
     "code": "VALIDATION_ERROR",
-    "message": "Data permintaan tidak valid.",
+    "message": "Input tidak valid",
     "details": [
       {
-        "field": "price",
-        "message": "Harga harus bernilai >= 0"
+        "path": "price",
+        "message": "Harga e-book minimal 0"
       }
     ]
   }
 }
 ```
+*(Catatan: `details` berisi array `{ path, message }` pada `ZodError` (`VALIDATION_ERROR`); error `AppError` mengembalikan `{ success: false, error: { code, message } }`.)*
 
 ---
 
@@ -30,23 +31,21 @@
 
 | Kode | HTTP Status | Kondisi | Pesan Aman untuk Klien | Endpoint Terkait | Status |
 | :--- | :---: | :--- | :--- | :--- | :--- |
-| **`VALIDATION_ERROR`** | `400` | Payload body, query, atau params gagal validasi Zod | `"Data permintaan tidak valid."` | Seluruh endpoint dengan schema Zod | `[ADA]` (`validate.ts` & `error.middleware.ts`) |
-| **`UNAUTHORIZED`** | `401` | Token Bearer tidak ada, tidak valid, atau kedaluwarsa | `"Token autentikasi diperlukan."` / `"Sesi tidak valid."` | Seluruh endpoint terproteksi JWT | `[ADA]` (`auth.middleware.ts`) |
-| **`FORBIDDEN`** | `403` | Role tidak mencukupi (`CUSTOMER` ke `/admin/*`), akun nonaktif, atau bukan pemilik resource (IDOR) | `"Anda tidak memiliki izin untuk mengakses resource ini."` | `/admin/*`, `/orders/:id`, `/payments/:id` | `[ADA]` (`authorize('ADMIN')`) / `[RENCANA]` (IDOR) |
-| **`NOT_FOUND`** | `404` | Resource (kategori, e-book, pesanan, pembayaran) tidak ditemukan atau arsip | `"Data yang diminta tidak ditemukan."` | `/categories/:id`, `/ebooks/:id`, `/orders/:id`, `/admin/*` | `[RENCANA]` |
-| **`CONFLICT`** | `409` | Konflik aturan bisnis (kategori masih dipakai, e-book sudah dimiliki, pesanan bukan `PENDING`) | `"Permintaan tidak dapat diproses karena konflik data."` | `/admin/categories/:id`, `/orders`, `/payments` | `[RENCANA]` |
-| **`RATE_LIMITED`** | `429` | Batas jumlah permintaan per IP/sesi terlampaui | `"Terlalu banyak permintaan. Silakan coba beberapa saat lagi."` | Auth, webhook, `/ebooks/:id/access-url` | `[RENCANA]` (`rate-limit.middleware.ts` belum terpasang di `app.ts`) |
-| **`ORDER_EXPIRED`** | `409` | Batas waktu pembayaran (`Order.expiresAt`) telah terlewati | `"Batas waktu pembayaran pesanan telah berakhir."` | `/payments`, `/payments/webhook` | `[RENCANA]` |
-| **`PAYMENT_PENDING`** | `409` | Operasi memerlukan pelunasan, tetapi pembayaran masih `PENDING` | `"Pembayaran masih menunggu verifikasi."` | `/orders/:id`, `/ebooks/:id/access-url` | `[RENCANA]` |
-| **`PAYMENT_VERIFICATION_FAILED`** | `400` | Nominal webhook berbeda dengan `Payment.amount` atau status tidak valid | `"Verifikasi pembayaran gagal."` | `POST /api/v1/payments/webhook` | `[RENCANA]` |
-| **`WEBHOOK_SIGNATURE_INVALID`** | `401` | Signature header webhook tidak cocok dengan secret gateway | `"Signature webhook tidak valid."` | `POST /api/v1/payments/webhook` | `[RENCANA]` |
-| **`DUPLICATE_WEBHOOK`** | `200` | Webhook diterima ulang untuk `Payment` yang sudah berstatus final | `"Webhook sudah diproses sebelumnya."` | `POST /api/v1/payments/webhook` | `[RENCANA]` |
-| **`EBOOK_ACCESS_DENIED`** | `403` | Pelanggan belum membeli e-book atau `EbookAccess.isRevoked = true` | `"Anda belum memiliki akses aktif untuk e-book ini."` | `GET /api/v1/ebooks/:id/access-url` | `[RENCANA]` |
-| **`SIGNED_URL_GENERATION_FAILED`** | `500` | Kegagalan menerbitkan *signed URL* dari Supabase Storage privat | `"Gagal menyiapkan tautan baca sementara."` | `GET /api/v1/ebooks/:id/access-url` | `[RENCANA]` |
-| **`SAW_CONFIGURATION_INVALID`** | `400` / `500` | Bobot SAW bernilai negatif/nol atau total bobot `!= 1.0` | `"Konfigurasi bobot kriteria SAW tidak valid."` | `PUT /admin/saw/weights`, `GET /recommendations/saw` | `[RENCANA]` |
-| **`INTERNAL_SERVER_ERROR`** | `500` | Kesalahan tak terduga (DB error, runtime exception) | `"Terjadi kesalahan internal pada server."` | Seluruh endpoint | `[ADA]` (`error.middleware.ts`) |
-
-> **Catatan Inkonsistensi Penamaan:** `backend/src/middlewares/auth.middleware.ts` dan `backend/tests/health.test.ts` saat ini menggunakan kode `'UNAUTHORIZED'`, sedangkan `docs/02-api/error-catalog.md` menstandarkan `'UNAUTHENTICATED'`. Rekonsiliasi dicatat pada [`api-gap-register.md`](./api-gap-register.md).
+| **`VALIDATION_ERROR`** | `400` | Payload body, query, params gagal validasi Zod, JSON tidak valid, atau unggahan berkas ditolak `multer` | `"Input tidak valid"` / detail validasi aman | Seluruh endpoint dengan schema Zod / upload | `[ADA]` (`validate.middleware.ts`, `upload.middleware.ts`, `error.middleware.ts`) |
+| **`UNAUTHENTICATED`** | `401` | Token Bearer tidak ada, tidak valid, atau kedaluwarsa | `"Token autentikasi diperlukan"` / `"Sesi tidak valid atau kedaluwarsa"` | Seluruh endpoint terproteksi JWT | `[ADA]` (`auth.middleware.ts`) |
+| **`FORBIDDEN`** | `403` | Role tidak mencukupi (`CUSTOMER` ke `/admin/*`), akun nonaktif (`isActive = false`), IDOR, atau belum punya `EbookAccess` aktif / `isRevoked = true` | `"Anda tidak memiliki hak akses"` / pesan otorisasi aman | `/admin/*`, `/orders/:id`, `/orders/:id/cancel`, `/ebooks/:id/access-url` | `[ADA]` (`auth.middleware.ts`, `order.service.ts`, `ebook-access.service.ts`) |
+| **`DEMO_PAYMENT_DISABLED`** | `403` | Endpoint simulator Demo QRIS dipanggil pada `NODE_ENV=production` | `"Fitur pembayaran demo dinonaktifkan pada lingkungan produksi"` | `/api/v1/payments/demo-qris/*` | `[ADA]` (`payment.service.ts`) |
+| **`NOT_FOUND`** | `404` | Resource (user, kategori, penulis, e-book, ulasan, pesanan, akses) tidak ditemukan atau tidak aktif | `"Data yang diminta tidak ditemukan"` | `/ebooks/:id`, `/orders/:id`, `/ebooks/:id/access-url`, `/admin/*` | `[ADA]` |
+| **`PAYMENT_NOT_FOUND`** | `404` | `externalRef` pada payload webhook/demo QRIS tidak ditemukan di tabel `payments` | `"Data pembayaran tidak ditemukan"` | `POST /api/v1/payments/webhook`, `/payments/demo-qris/*` | `[ADA]` (`payment.service.ts`) |
+| **`CONFLICT`** | `409` | Konflik aturan bisnis / Prisma `P2002`/`P2003` (kategori/penulis/e-book masih direferensikan, e-book sudah dimiliki, pesanan tidak dapat dibatalkan) | `"Data sudah terdaftar atau duplikat"` / pesan konflik aman | `/admin/categories/:id`, `/admin/authors/:id`, `/admin/ebooks/:id`, `/orders` | `[ADA]` (`error.middleware.ts` & service modul) |
+| **`PAYMENT_EXPIRED`** / **`PAYMENT_NOT_PENDING`** | `409` | Pembayaran demo/pesanan sudah melewati batas waktu atau status pembayaran bukan `PENDING` | `"Pembayaran telah kedaluwarsa"` / `"Pembayaran sudah tidak berstatus PENDING"` | `/api/v1/payments/demo-qris/pay`, `/admin/orders/:id/simulate-payment` | `[ADA]` (`payment.service.ts`) |
+| **`PAYMENT_AMOUNT_MISMATCH`** | `400` | Nominal pada payload webhook berbeda dengan `Payment.amount` di PostgreSQL | `"Nominal webhook tidak sesuai dengan tagihan pesanan"` | `POST /api/v1/payments/webhook` | `[ADA]` (`payment.service.ts`) |
+| **`WEBHOOK_SIGNATURE_INVALID`** | `401` | Header `x-callback-token` (Xendit) atau `x-webhook-signature` (HMAC-SHA512) tidak cocok | `"Token callback Xendit tidak valid"` / `"Tanda tangan webhook tidak valid"` | `POST /api/v1/payments/webhook` | `[ADA]` (`payment.controller.ts`) |
+| **Replay Webhook (`idempotentReplay: true`)** | `200` | Webhook diterima ulang untuk `Payment` yang sudah berstatus final (`VERIFIED`/`FAILED`/`EXPIRED`) | `"DUPLICATE_WEBHOOK: Notifikasi pembayaran sudah diproses sebelumnya"` | `POST /api/v1/payments/webhook` | `[ADA]` (`payment.service.ts`) |
+| **`RATE_LIMITED`** | `429` | Batas jumlah permintaan per IP/jendela waktu terlampaui | `"Terlalu banyak permintaan. Silakan coba beberapa saat lagi."` | Seluruh `/api/v1/*` (`apiRateLimiter`) & `/auth`, `/payments`, `/admin` (`sensitiveEndpointLimiter`) | `[ADA]` (`rate-limit.middleware.ts` di `app.ts`) |
+| **`SAW_CONFIGURATION_INVALID`** / **`SAW_DATA_INVALID`** | `400` | Bobot kriteria SAW aktif `<= 0`, total bobot aktif `!= 1.0`, atau nilai numerik kriteria tidak valid | `"Konfigurasi bobot kriteria SAW tidak valid"` | `PUT /admin/saw/weights`, `GET /recommendations/saw` | `[ADA]` (`saw.service.ts`, `admin-saw.repository.ts`) |
+| **`STORAGE_ERROR`** / **`STORAGE_UPLOAD_FAILED`** | `500` | Kegagalan menerbitkan *signed URL* atau mengunggah berkas ke Supabase Storage | `"Gagal menerbitkan signed URL akses file privat"` / `"Gagal mengunggah file"` | `GET /ebooks/:id/access-url`, `POST /admin/ebooks/upload-{cover,pdf}` | `[ADA]` (`ebook-access.service.ts`, `supabase-storage.ts`) |
+| **`INTERNAL_SERVER_ERROR`** | `500` | Kesalahan tak terduga (DB error, runtime exception) | `"Terjadi kesalahan internal pada server"` | Seluruh endpoint | `[ADA]` (`error.middleware.ts`) |
 
 ---
 
@@ -56,9 +55,8 @@
 {
   "success": false,
   "error": {
-    "code": "EBOOK_ACCESS_DENIED",
-    "message": "Anda belum memiliki akses aktif untuk e-book ini.",
-    "details": []
+    "code": "FORBIDDEN",
+    "message": "Anda belum memiliki hak akses atau belum membeli e-book ini"
   }
 }
 ```
