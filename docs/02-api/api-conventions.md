@@ -6,14 +6,14 @@
 
 ## 1. Versioning, Penamaan Resource, & HTTP Method
 
-- **Prefix & Versioning:** Seluruh endpoint menggunakan prefix `/api/v1` (`[ADA]` di `backend/src/app.ts`).
+- **Prefix & Versioning:** Seluruh endpoint REST API menggunakan prefix `/api/v1` (`[ADA]` di `backend/src/app.ts`). Pengecualian khusus di tingkat root adalah 2 rute HTML non-API `GET /` dan `GET /auth/verified` (`auth-verification-page.ts`) untuk melayani callback verifikasi email Supabase Auth.
 - **Penamaan Resource:** Kata benda jamak (*plural*), *lowercase*, *kebab-case* bila multi-kata (`/ebooks`, `/orders/me`, `/access-url`).
 - **HTTP Method:**
   - `GET`: Membaca data (idempoten, tanpa efek samping mutasi).
   - `POST`: Membuat *resource* baru (`201 Created`) atau memicu aksi/webhook (`200 OK`).
-  - `PATCH`: Pembaruan parsial (profil, metadata e-book, `isRevoked`).
-  - `PUT`: Penggantian konfigurasi utuh (bobot SAW).
-  - `DELETE`: Penghapusan atau *soft-archive* (`isActive = false`).
+  - `PATCH`: Pembaruan parsial (profil, metadata e-book/kategori/penulis, toggle `isActive` atau `isRevoked`).
+  - `PUT`: Penggantian konfigurasi utuh (bobot SAW di `/admin/saw/weights`) serta alias pembaruan pada `/admin/{ebooks,categories,authors}/:id`.
+  - `DELETE`: Penghapusan permanen resource yang belum memiliki relasi terlarang (`409 CONFLICT` bila direferensikan); pengarsipan (*soft-archive*) menggunakan `PATCH .../status` (`{ isActive: false }`).
 
 ---
 
@@ -32,7 +32,7 @@
 
 - **Query Parameter Standar:**
   - `page` (integer, default `1`, minimal `1`)
-  - `limit` (integer, default `20`, maksimal `100`)
+  - `limit` (integer; default & batas maksimum spesifik per skema Zod modul: `/ebooks` & `/orders/me` default `10` maks `50`; `/recommendations/saw` default `5` maks `20`; `/transactions/my` default `20` maks `50`; rute `/admin/*` maks `50` atau `100`)
   - `search` (string pencarian judul/penulis/nama)
   - Filter spesifik: `categoryId` (UUID), `status` (`OrderStatus`), `startDate` & `endDate` (ISO 8601).
 - **Metadata Paginasi (`meta`):** `{ "page": 1, "limit": 20, "total": 42, "totalPages": 3 }`.
@@ -69,10 +69,13 @@ Helper `sendSuccess` (`backend/src/utils/response.ts`) menghasilkan bentuk:
   "error": {
     "code": "VALIDATION_ERROR",
     "message": "Payload tidak valid.",
-    "details": []
+    "details": [
+      { "path": "title", "message": "Judul wajib diisi" }
+    ]
   }
 }
 ```
+*(Setiap item pada `error.details` dari `ZodError` diformat oleh `backend/src/middlewares/error.middleware.ts` menjadi pasangan `{ path, message }`.)*
 > **Catatan Fakta Kode:** `backend/src/middlewares/error.middleware.ts` menjadi satu-satunya berkas error handler aktif di `src/` yang digunakan oleh `app.ts`.
 
 ---

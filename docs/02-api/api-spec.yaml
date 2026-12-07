@@ -1,11 +1,12 @@
 openapi: 3.1.0
 info:
   title: E-Book E-Commerce & SPK SAW API
-  version: 0.2.0
+  version: 0.3.0
   description: |
-    Spesifikasi REST API untuk Sistem Informasi E-Commerce E-Book dan Sistem Pendukung Keputusan (SPK) metode Simple Additive Weighting (SAW).
-    Status aktual backend (27 Nov 2026): seluruh endpoint inti bisnis dan Admin CRUD (`/health`, `/auth/sync`, `/users/me`, `/categories`, `/ebooks`, `/recommendations/saw`, `/orders`, `/payments`, `/transactions`, `/ebooks/{id}/access-url`, serta `/admin/*`) berstatus `[ADA]` di `backend/src/` dan teruji oleh 146 test Vitest.
-    Autentikasi pengguna (registrasi/login) dikelola oleh Supabase Auth, sedangkan backend Express memverifikasi Bearer JWT dan menegakkan otorisasi peran (`CUSTOMER` / `ADMIN`).
+    Spesifikasi REST API untuk Sistem Informasi E-Commerce E-Book (BUKU KITA) dan Sistem Pendukung Keputusan (SPK) metode Simple Additive Weighting (SAW).
+    Status aktual backend (commit c57dfb0, 6 Des 2026): seluruh endpoint inti bisnis dan Admin CRUD (`/health`, `/auth/public-config`, `/auth/sync`, `/users/me`, `/categories`, `/ebooks`, `/ebooks/{id}/reviews*`, `/recommendations/saw`, `/orders` + `/orders/{id}/cancel`, `/payments/webhook`, `/payments/demo-qris/*`, `/transactions/my`, `/ebooks/{id}/access-url`, serta `/admin/*` termasuk `/admin/authors*`, `upload-cover`, `upload-pdf`, `simulate-payment`) berstatus `[ADA]` di `backend/src/`. Suite Vitest memiliki 21 file (185/185 tes lulus pada verifikasi 5 Des 2026 + 2 tes integrasi baru untuk rute HTML non-API `GET /` & `GET /auth/verified` pada commit `e6e102d` yang perlu dijalankan ulang).
+    Catatan rute non-API di luar prefix `/api/v1`: `GET /` dan `GET /auth/verified` (`auth-verification-page.ts`) merender halaman HTML konfirmasi verifikasi email Supabase Auth dengan CSP nonce, `Cache-Control: no-store`, dan auto-sync ke `POST /api/v1/auth/sync`.
+    Autentikasi pengguna (registrasi/login) dikelola oleh Supabase Auth, sedangkan backend Express memverifikasi Bearer JWT dan menegakkan otorisasi peran (`CUSTOMER` / `ADMIN`). Inisiasi Xendit Dynamic QRIS digabung di `POST /api/v1/orders` dan tidak menggunakan rute `/payments` terpisah.
 servers:
   - url: https://api.example.com/api/v1
     description: Contoh server API (nonrahasia)
@@ -23,19 +24,23 @@ tags:
   - name: Recommendations
     description: Rekomendasi e-book berbasis SPK SAW (backend-only) [ADA]
   - name: Orders
-    description: Pembuatan dan pemantauan pesanan pelanggan [ADA]
+    description: Pembuatan, pemantauan, dan pembatalan pesanan pelanggan [ADA]
+  - name: Transactions
+    description: Riwayat transaksi resmi pembelian pelanggan [ADA]
   - name: Payments
-    description: Inisiasi dan status pembayaran pelanggan [ADA]
+    description: Utilitas Demo QRIS (Test Mode) & referensi kontrak pembayaran lama (inisiasi QRIS aktual tergabung di POST /orders) [ADA]
   - name: Webhooks
-    description: Callback terverifikasi signature dari Payment Gateway [ADA]
+    description: Callback terverifikasi signature/token dari Payment Gateway [ADA]
   - name: Ebook Access
-    description: Penerbitan signed URL sementara untuk pembacaan PDF privat [ADA]
+    description: Penerbitan signed URL sementara (TTL default 300 detik) untuk pembacaan PDF privat [ADA]
   - name: Admin Dashboard
     description: Ringkasan metrik operasional admin [ADA]
   - name: Admin Categories
     description: CRUD kategori e-book oleh Admin [ADA]
+  - name: Admin Authors
+    description: CRUD direktori penulis (tabel authors) oleh Admin [ADA]
   - name: Admin Ebooks
-    description: CRUD e-book dan unggah PDF ke bucket privat oleh Admin [ADA]
+    description: CRUD e-book dan unggah sampul publik / PDF privat oleh Admin [ADA]
   - name: Admin Customers
     description: Pemantauan dan pengelolaan status pelanggan oleh Admin [ADA]
   - name: Admin Orders
@@ -203,7 +208,14 @@ paths:
       x-required-role: PUBLIC
       parameters:
         - $ref: "#/components/parameters/PageParam"
-        - $ref: "#/components/parameters/LimitParam"
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+          description: Jumlah item per halaman (maks 50, default 10)
         - $ref: "#/components/parameters/SearchParam"
         - name: categoryId
           in: query
@@ -211,6 +223,13 @@ paths:
             type: string
             format: uuid
           description: Filter berdasarkan ID kategori
+        - name: sortBy
+          in: query
+          schema:
+            type: string
+            enum: [newest, price_asc, price_desc, popular, rating]
+            default: newest
+          description: Pengurutan katalog publik
       responses:
         "200":
           description: Daftar e-book terpaginasi
@@ -362,7 +381,14 @@ paths:
           schema:
             type: string
             format: uuid
-        - $ref: "#/components/parameters/LimitParam"
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 20
+            default: 5
+          description: Batas hasil peringkat SAW (1-20, default 5)
       responses:
         "200":
           description: Daftar peringkat e-book hasil perhitungan SAW
@@ -372,17 +398,36 @@ paths:
                 $ref: "#/components/schemas/SuccessResponse"
               example:
                 success: true
+                message: Rekomendasi e-book SAW berhasil dihitung
                 data:
-                  - ebookId: "00000000-0000-0000-0000-000000000001"
+                  - rank: 1
+                    ebookId: "00000000-0000-0000-0000-000000000001"
                     title: "DATA SIMULASI - Pengantar Sains Data"
                     sawScore: 0.875
-                    rank: 1
+                    displayScore: "0.875"
+                    rawValues:
+                      C1: 50000
+                      C2: 4.8
+                      C3: 120
+                    normalizedValues:
+                      C1: 1
+                      C2: 0.96
+                      C3: 0.8
+                meta:
+                  total: 1
+                  limit: 5
+                  activeCriteria:
+                    - id: C1
+                      name: Harga E-Book
+                      field: price
+                      type: COST
+                      weight: 0.4
 
   /orders:
     post:
       tags: [Orders]
-      summary: Buat pesanan baru (checkout)
-      description: "[ADA] Membuat Order PENDING beserta OrderItem; totalAmount dan unitPrice dihitung dari harga Ebook di database."
+      summary: Buat pesanan baru (checkout & inisiasi Xendit Dynamic QRIS)
+      description: "[ADA] Membuat Order beserta OrderItem; totalAmount dan unitPrice dihitung dari harga Ebook di database. Untuk totalAmount > 0 otomatis menginisiasi Xendit Dynamic QRIS dan mengembalikan objek { order, payment } dengan qrPayload; untuk totalAmount == 0 langsung melunasi Order menjadi PAID dan menerbitkan EbookAccess secara atomik."
       x-implementation-status: "[ADA]"
       x-required-role: CUSTOMER
       security:
@@ -466,6 +511,33 @@ paths:
         "404":
           $ref: "#/components/responses/NotFoundError"
 
+  /orders/{id}/cancel:
+    post:
+      tags: [Orders]
+      summary: Batalkan pesanan berstatus PENDING milik pengguna aktif
+      description: "[ADA] Mengubah status Order PENDING milik pengguna aktif menjadi CANCELLED dan memperbarui Payment PENDING terkait menjadi FAILED."
+      x-implementation-status: "[ADA]"
+      x-required-role: CUSTOMER | ADMIN
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UuidIdParam"
+      responses:
+        "200":
+          description: Pesanan berhasil dibatalkan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
+
   /transactions/my:
     get:
       tags: [Transactions]
@@ -505,8 +577,9 @@ paths:
   /payments:
     post:
       tags: [Payments]
-      summary: Inisiasi pembayaran via Payment Gateway
-      description: "[RENCANA] Membuat record Payment PENDING untuk Order PENDING milik pelanggan dan mengembalikan instruksi gateway."
+      deprecated: true
+      summary: "[TIDAK DIPAKAI TERPISAH] Inisiasi pembayaran via Payment Gateway"
+      description: "[RENCANA / DEPRECATED] Tidak dibuat sebagai rute terpisah pada implementasi aktual; inisiasi pembayaran Xendit Dynamic QRIS dilakukan langsung di dalam POST /api/v1/orders."
       x-implementation-status: "[RENCANA]"
       x-required-role: CUSTOMER
       security:
@@ -544,8 +617,9 @@ paths:
   /payments/{id}:
     get:
       tags: [Payments]
-      summary: Cek status pembayaran milik pelanggan
-      description: "[RENCANA] Mengambil status Payment terkini milik pelanggan terkait."
+      deprecated: true
+      summary: "[TIDAK DIPAKAI TERPISAH] Cek status pembayaran milik pelanggan"
+      description: "[RENCANA / DEPRECATED] Tidak dibuat sebagai rute terpisah pada implementasi aktual; pemantauan status pembayaran dan sinkronisasi Xendit dilakukan melalui GET /api/v1/orders/{id}."
       x-implementation-status: "[RENCANA]"
       x-required-role: CUSTOMER
       security:
@@ -567,43 +641,78 @@ paths:
   /payments/webhook:
     post:
       tags: [Webhooks]
-      summary: Callback webhook dari Payment Gateway
-      description: "[ADA] Menerima notifikasi status pembayaran dari Payment Gateway (tanpa JWT pelanggan), wajib verifikasi signature dan bersifat idempoten."
+      summary: Callback webhook dari Payment Gateway (Xendit QRIS & format internal)
+      description: "[ADA] Menerima notifikasi status pembayaran tanpa JWT pelanggan. Mendukung 2 mode autentikasi (wajib salah satu): header `x-callback-token` (Xendit QRIS) atau `x-webhook-signature` (HMAC-SHA512 atas rawBody). Idempoten (replay status final mengembalikan 200 OK dengan `idempotentReplay: true`)."
       x-implementation-status: "[ADA]"
       x-required-role: PAYMENT_GATEWAY
       parameters:
-        - name: X-Webhook-Signature
+        - name: x-callback-token
           in: header
-          required: true
+          required: false
           schema:
             type: string
-          description: Signature kriptografis dari Payment Gateway
+          description: Callback verification token resmi Xendit (wajib bila memakai format Xendit QRIS)
+        - name: X-Webhook-Signature
+          in: header
+          required: false
+          schema:
+            type: string
+          description: Signature HMAC-SHA512 atas rawBody untuk format internal (wajib bila tidak memakai x-callback-token)
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              required: [externalRef, status, amount]
-              properties:
-                externalRef:
-                  type: string
-                  example: "DATA-SIMULASI-GW-001"
-                status:
-                  type: string
-                  enum: [VERIFIED, FAILED, EXPIRED, PENDING]
-                amount:
-                  type: string
-                  example: "75000.00"
+              oneOf:
+                - type: object
+                  required: [event, data]
+                  properties:
+                    event:
+                      type: string
+                      example: "qr.payment"
+                    data:
+                      type: object
+                      required: [reference_id, status, amount]
+                      properties:
+                        reference_id:
+                          type: string
+                        status:
+                          type: string
+                        amount:
+                          oneOf:
+                            - type: number
+                            - type: string
+                        qr_id:
+                          type: string
+                - type: object
+                  required: [externalRef, status, amount]
+                  properties:
+                    externalRef:
+                      type: string
+                      example: "DATA-SIMULASI-GW-001"
+                    orderNumber:
+                      type: string
+                    status:
+                      type: string
+                      enum: [VERIFIED, PAID, SETTLEMENT, CAPTURED, PENDING, FAILED, DENY, CANCEL, EXPIRED]
+                    amount:
+                      oneOf:
+                        - type: string
+                        - type: number
+                      example: "75000.00"
       responses:
         "200":
-          description: Webhook diproses atau diabaikan secara idempoten
+          description: Webhook diproses atau diabaikan secara idempoten (`data.idempotentReplay: true`)
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
         "401":
           $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
 
   /payments/demo-qris/status:
     get:
@@ -693,9 +802,9 @@ paths:
     get:
       tags: [Ebook Access]
       summary: Minta signed URL sementara untuk membaca PDF
-      description: "[ADA] Memverifikasi EbookAccess aktif (!isRevoked) untuk (userId, ebookId) lalu menerbitkan signed URL sementara dari bucket privat."
+      description: "[ADA] Memverifikasi EbookAccess aktif (!isRevoked) untuk CUSTOMER atau bypass inspeksi untuk ADMIN, lalu menerbitkan signed URL sementara (TTL default 300 detik) dari bucket privat ebooks-private."
       x-implementation-status: "[ADA]"
-      x-required-role: CUSTOMER
+      x-required-role: CUSTOMER | ADMIN
       security:
         - bearerAuth: []
       parameters:
@@ -710,6 +819,8 @@ paths:
               example:
                 success: true
                 data:
+                  ebookId: "00000000-0000-0000-0000-000000000001"
+                  title: "DATA SIMULASI - Pengantar Sains Data"
                   signedUrl: "https://storage.example.com/private/signed-token-placeholder"
                   expiresInSeconds: 300
         "401":
@@ -723,7 +834,7 @@ paths:
     get:
       tags: [Admin Dashboard]
       summary: Uji otorisasi admin dasar
-      description: "[ADA] Endpoint uji di backend/src/app.ts yang dilindungi authenticate + authorize('ADMIN')."
+      description: "[ADA] Endpoint uji di backend/src/modules/admin/admin.routes.ts yang dilindungi authenticate + authorize('ADMIN')."
       x-implementation-status: "[ADA]"
       x-required-role: ADMIN
       security:
@@ -846,6 +957,26 @@ paths:
           $ref: "#/components/responses/NotFoundError"
         "409":
           $ref: "#/components/responses/ConflictError"
+    put:
+      tags: [Admin Categories]
+      summary: Perbarui kategori e-book (alias PATCH)
+      x-implementation-status: "[ADA]"
+      x-required-role: ADMIN
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UuidIdParam"
+      responses:
+        "200":
+          description: Kategori diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
     delete:
       tags: [Admin Categories]
       summary: Hapus permanen kategori e-book
@@ -867,6 +998,106 @@ paths:
           $ref: "#/components/responses/NotFoundError"
         "409":
           $ref: "#/components/responses/ConflictError"
+
+  /admin/categories/{id}/status:
+    patch:
+      tags: [Admin Categories]
+      summary: Ubah status aktif/arsip kategori e-book
+      x-implementation-status: "[ADA]"
+      x-required-role: ADMIN
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UuidIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [isActive]
+              properties:
+                isActive:
+                  type: boolean
+      responses:
+        "200":
+          description: Status kategori diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+
+  /admin/ebooks/upload-cover:
+    post:
+      tags: [Admin Ebooks]
+      summary: Unggah gambar sampul e-book ke bucket publik ebook-covers
+      description: "[ADA] Menerima multipart/form-data dengan field `coverFile` (maks 5 MB, JPEG/PNG/WebP dengan validasi magic bytes) dan mengembalikan public HTTPS `coverUrl`."
+      x-implementation-status: "[ADA]"
+      x-required-role: ADMIN
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [coverFile]
+              properties:
+                coverFile:
+                  type: string
+                  format: binary
+      responses:
+        "201":
+          description: Gambar sampul berhasil diunggah
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /admin/ebooks/upload-pdf:
+    post:
+      tags: [Admin Ebooks]
+      summary: Unggah berkas PDF e-book ke bucket privat ebooks-private
+      description: "[ADA] Menerima multipart/form-data dengan field `pdfFile` (maks 25 MB, validasi header biner `%PDF-`) dan mengembalikan `storagePath` bucket privat."
+      x-implementation-status: "[ADA]"
+      x-required-role: ADMIN
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [pdfFile]
+              properties:
+                pdfFile:
+                  type: string
+                  format: binary
+      responses:
+        "201":
+          description: Berkas PDF berhasil diunggah ke bucket privat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
 
   /admin/ebooks:
     get:
@@ -940,6 +1171,37 @@ paths:
                   nullable: true
                 isActive:
                   type: boolean
+          multipart/form-data:
+            schema:
+              type: object
+              required: [categoryId, title, description, price]
+              properties:
+                categoryId:
+                  type: string
+                  format: uuid
+                authorId:
+                  type: string
+                  format: uuid
+                title:
+                  type: string
+                author:
+                  type: string
+                description:
+                  type: string
+                price:
+                  type: number
+                coverUrl:
+                  type: string
+                pageCount:
+                  type: integer
+                publishedYear:
+                  type: integer
+                isActive:
+                  type: boolean
+                pdfFile:
+                  type: string
+                  format: binary
+                  description: File PDF biner (maks 25 MB, header %PDF-) yang otomatis diunggah ke ebooks-private
       responses:
         "201":
           description: E-book berhasil ditambahkan
@@ -960,6 +1222,26 @@ paths:
     patch:
       tags: [Admin Ebooks]
       summary: Perbarui metadata/harga/status e-book
+      x-implementation-status: "[ADA]"
+      x-required-role: ADMIN
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UuidIdParam"
+      responses:
+        "200":
+          description: E-book diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+    put:
+      tags: [Admin Ebooks]
+      summary: Perbarui metadata/harga/status e-book (alias PATCH)
       x-implementation-status: "[ADA]"
       x-required-role: ADMIN
       security:
@@ -1116,6 +1398,26 @@ paths:
           $ref: "#/components/responses/NotFoundError"
         "409":
           $ref: "#/components/responses/ConflictError"
+    put:
+      tags: [Admin Authors]
+      summary: Perbarui profil penulis (alias PATCH)
+      x-implementation-status: "[ADA]"
+      x-required-role: ADMIN
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UuidIdParam"
+      responses:
+        "200":
+          description: Profil penulis berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
     delete:
       tags: [Admin Authors]
       summary: Hapus profil penulis yang belum memiliki e-book
@@ -1137,11 +1439,43 @@ paths:
         "409":
           $ref: "#/components/responses/ConflictError"
 
+  /admin/authors/{id}/status:
+    patch:
+      tags: [Admin Authors]
+      summary: Ubah status aktif/nonaktif profil penulis
+      x-implementation-status: "[ADA]"
+      x-required-role: ADMIN
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UuidIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [isActive]
+              properties:
+                isActive:
+                  type: boolean
+      responses:
+        "200":
+          description: Status penulis diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+
   /admin/customers:
     get:
       tags: [Admin Customers]
       summary: Daftar pelanggan (Admin)
-      x-implementation-status: "[RENCANA]"
+      x-implementation-status: "[ADA]"
       x-required-role: ADMIN
       security:
         - bearerAuth: []
@@ -1149,6 +1483,25 @@ paths:
         - $ref: "#/components/parameters/PageParam"
         - $ref: "#/components/parameters/LimitParam"
         - $ref: "#/components/parameters/SearchParam"
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [ALL, ACTIVE, INACTIVE]
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum: [ALL, CUSTOMER, ADMIN]
+        - name: sortBy
+          in: query
+          schema:
+            type: string
+        - name: sortOrder
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
       responses:
         "200":
           description: Daftar pelanggan terpaginasi
@@ -1161,7 +1514,7 @@ paths:
     get:
       tags: [Admin Customers]
       summary: Detail pelanggan beserta ringkasan pesanan
-      x-implementation-status: "[RENCANA]"
+      x-implementation-status: "[ADA]"
       x-required-role: ADMIN
       security:
         - bearerAuth: []
@@ -1175,20 +1528,51 @@ paths:
               schema:
                 $ref: "#/components/schemas/SuccessResponse"
 
+  /admin/customers/{id}/status:
+    patch:
+      tags: [Admin Customers]
+      summary: Aktifkan atau nonaktifkan akun pelanggan (kill-switch isActive)
+      x-implementation-status: "[ADA]"
+      x-required-role: ADMIN
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UuidIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [isActive]
+              properties:
+                isActive:
+                  type: boolean
+      responses:
+        "200":
+          description: Status akun pelanggan diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+
   /admin/orders:
     get:
       tags: [Admin Orders]
       summary: Daftar seluruh pesanan (Admin)
-      x-implementation-status: "[RENCANA]"
+      x-implementation-status: "[ADA]"
       x-required-role: ADMIN
       security:
         - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/PageParam"
         - $ref: "#/components/parameters/LimitParam"
+        - $ref: "#/components/parameters/SearchParam"
         - $ref: "#/components/parameters/OrderStatusParam"
-        - $ref: "#/components/parameters/StartDateParam"
-        - $ref: "#/components/parameters/EndDateParam"
       responses:
         "200":
           description: Daftar pesanan
@@ -1214,6 +1598,39 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SuccessResponse"
+
+  /admin/orders/{id}/access:
+    patch:
+      tags: [Admin Access]
+      summary: Cabut atau pulihkan seluruh EbookAccess pada satu pesanan
+      description: "[ADA] Mengubah flag isRevoked pada seluruh EbookAccess terkait orderId dan mencatat AuditLog."
+      x-implementation-status: "[ADA]"
+      x-required-role: ADMIN
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UuidIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [isRevoked]
+              properties:
+                isRevoked:
+                  type: boolean
+      responses:
+        "200":
+          description: Status akses pesanan diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
 
   /admin/orders/{id}/simulate-payment:
     post:
@@ -1264,6 +1681,12 @@ paths:
       parameters:
         - $ref: "#/components/parameters/PageParam"
         - $ref: "#/components/parameters/LimitParam"
+        - $ref: "#/components/parameters/SearchParam"
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [ALL, PENDING, VERIFIED, FAILED, EXPIRED]
       responses:
         "200":
           description: Daftar pembayaran
@@ -1283,6 +1706,7 @@ paths:
       parameters:
         - $ref: "#/components/parameters/PageParam"
         - $ref: "#/components/parameters/LimitParam"
+        - $ref: "#/components/parameters/SearchParam"
         - $ref: "#/components/parameters/StartDateParam"
         - $ref: "#/components/parameters/EndDateParam"
       responses:
@@ -1336,11 +1760,48 @@ paths:
     put:
       tags: [Admin SAW]
       summary: Perbarui bobot kriteria SAW
-      description: "[ADA] Memvalidasi setiap bobot > 0 dan total bobot == 1.0."
+      description: "[ADA] Memvalidasi setiap kriteria aktif memiliki weight > 0 dan total bobot == 1.0, lalu menyimpannya ke tabel saw_criteria."
       x-implementation-status: "[ADA]"
       x-required-role: ADMIN
       security:
         - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [criteria]
+              properties:
+                replaceAll:
+                  type: boolean
+                  default: false
+                criteria:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [id, weight]
+                    properties:
+                      id:
+                        type: string
+                        example: "C1"
+                      name:
+                        type: string
+                      field:
+                        type: string
+                        enum: [price, ratingAvg, salesCount, pageCount, publishedYear]
+                      type:
+                        type: string
+                        enum: [BENEFIT, COST]
+                      weight:
+                        type: number
+                        minimum: 0
+                        maximum: 1
+                      isActive:
+                        type: boolean
+                      description:
+                        type: string
       responses:
         "200":
           description: Bobot SAW diperbarui

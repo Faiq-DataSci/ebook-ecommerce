@@ -1,13 +1,15 @@
 # Arsitektur Data (`Data Architecture`)
 
-**Status:** `[ADA]` (definisi 12 model & 4 enum pada [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma)) | `[RENCANA]` (migrasi SQL, data `SPK SAW`, snapshot rekomendasi, dan `Review`)
+**Status:** `[ADA]` (definisi **12 model & 4 enum** pada [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma), **4 migrasi SQL** ter-commit di `backend/prisma/migrations/`, seeder `"DATA SIMULASI"`, & 2 bucket Supabase Storage `ebooks-private` dan `ebook-covers`) | `[RENCANA]` (model snapshot historis SAW #11, pembatasan ulasan pembeli sah #6, & verifikasi ulang `migrate` 2 migrasi terbaru ke DB live)
 
 ---
 
 ## 1. Sumber Data & Pemisahan Penyimpanan
 
-- **Basis Data Transaksional:** **PostgreSQL Supabase** (diakses via **Prisma 7** dari `backend/`) menyimpan seluruh data terstruktur, relasional, dan finansial.
-- **Penyimpanan File Objek:** **Supabase Storage (`bucket privat`)** menyimpan file PDF `e-book` secara terpisah; PostgreSQL hanya menyimpan referensi `storagePath`.
+- **Basis Data Transaksional (`[ADA]`):** **PostgreSQL Supabase** (diakses via **Prisma 7** + `@prisma/adapter-pg` dengan pool adaptif `max: process.env.VERCEL ? 3 : 10`) menyimpan 12 tabel relasional dan 4 enum (`UserRole`, `OrderStatus`, `PaymentStatus`, `SawCriterionType`).
+- **Penyimpanan File Objek (`[ADA]` — 2 Bucket Supabase Storage):**
+  1. **Bucket Privat (`ebooks-private`):** menyimpan berkas PDF `e-book` (maks 25 MB, validasi magic bytes `%PDF-`), diakses hanya melalui *signed URL* sementara (**TTL default 300 detik**); PostgreSQL hanya menyimpan `storagePath`.
+  2. **Bucket Publik (`ebook-covers`):** menyimpan gambar sampul `e-book` (maks 5 MB, JPEG/PNG/WebP dengan validasi magic bytes), dikembalikan sebagai public HTTPS `coverUrl`.
 
 ---
 
@@ -15,16 +17,19 @@
 
 | Domain Data | Entitas Utama | Pemilik Data | Operasi Utama | Retensi atau Aturan | Status |
 |---|---|---|---|---|---|
-| **Pengguna** | `User` (`users`) | Supabase Auth (identitas) & Backend (profil/role) | Sinkronisasi profil, cek role & `isActive` | `supabaseUserId` & `email` unik; non-hard-delete | `[ADA]` model / `[RENCANA]` migrasi |
-| **Kategori** | `Category` (`categories`) | Admin | CRUD kategori, filter katalog | `slug` unik; `onDelete: Restrict` terhadap `Ebook` | `[ADA]` model / `[RENCANA]` migrasi |
-| **Katalog E-Book** | `Ebook` (`ebooks`) | Admin | CRUD metadata, arsip (`isActive`), baca publik | `storagePath` disembunyikan dari API publik; `price` `Decimal(12,2)` | `[ADA]` model / `[RENCANA]` migrasi |
-| **Pesanan & Item** | `Order`, `OrderItem` | Pelanggan (pembuat) & Backend (kalkulasi) | Buat order, *snapshot* `unitPrice`, pantau status | `totalAmount` & `unitPrice` diambil dari DB; `@@unique([orderId, ebookId])` | `[ADA]` model / `[RENCANA]` migrasi |
-| **Pembayaran** | `Payment` (`payments`) | Backend & Payment Gateway | Inisiasi bayar, update status via *webhook* | Simpan `externalRef`; dukung percobaan ulang per `Order` | `[ADA]` model / `[RENCANA]` migrasi |
-| **Transaksi Resmi** | `Transaction` (`transactions`) | Backend | Pencatatan buku besar saat `Payment` `VERIFIED` | `orderId` & `paymentId` unik (1-to-1) cegah duplikasi | `[ADA]` model / `[RENCANA]` migrasi |
-| **Hak Akses E-Book** | `EbookAccess` (`ebook_accesses`) | Backend & Admin (kontrol `isRevoked`) | Aktivasi atomik saat `PAID`, cek baca, cabut akses | `@@unique([userId, ebookId])`; pembeli lama tetap akses meski e-book diarsip | `[ADA]` model / `[RENCANA]` migrasi |
-| **File PDF E-Book** | Objek di `Bucket Privat` | Admin (unggah) & Backend (issuer) | Unggah privat, terbit `signed URL` TTL singkat | Tidak pernah dibuka publik; baca hanya via `signed URL` | `[RENCANA]` |
-| **Konfigurasi & Snapshot SAW** | `SawCriterionConfig`, `SawCalculationSnapshot` | Admin / Backend SAW | Simpan bobot (`Σ = 1.0`) & snapshot audit | Menunggu Keputusan #5, #9, dan #11 | `[RENCANA]` |
-| **Ulasan & Rating** | `EbookReview` | Pelanggan/Admin yang login (pembeli sah diberi penanda `isVerifiedPurchase`) | Beri rating `1–5` & hitung ulang `ratingAvg` | Pembatasan hanya pembeli sah & moderasi masih Keputusan #6 | `[ADA]` sebagian |
+| **Pengguna** | `User` (`users`) | Supabase Auth (identitas) & Backend (profil/role) | Sinkronisasi profil, cek role & kill-switch `isActive` | `supabaseUserId` & `email` unik; non-hard-delete | `[ADA]` |
+| **Kategori** | `Category` (`categories`) | Admin | CRUD kategori, filter katalog | `slug` & `name` unik; `onDelete: Restrict` terhadap `Ebook` | `[ADA]` |
+| **Penulis** | `Author` (`authors`) | Admin | CRUD master penulis (`name`, `email?`, `affiliation`, `bio?`), sinkronisasi ke `Ebook.author` | `name` & `email` unik; `onDelete: Restrict` terhadap `Ebook.authorId` | `[ADA]` |
+| **Katalog E-Book** | `Ebook` (`ebooks`) | Admin | CRUD metadata, arsip (`PATCH .../status`), baca publik | `storagePath` disembunyikan dari API publik; `price` `Decimal(12,2)`; `DELETE` tolak `409` bila ada order/access | `[ADA]` |
+| **Pesanan & Item** | `Order`, `OrderItem` | Pelanggan (pembuat) & Backend (kalkulasi) | Buat order (+ QRIS / gratis Rp 0), *snapshot* `unitPrice`, batal `CANCELLED` | `totalAmount` & `unitPrice` diambil dari DB; `@@unique([orderId, ebookId])` | `[ADA]` |
+| **Pembayaran** | `Payment` (`payments`) | Backend & Payment Gateway (Xendit) | Inisiasi QRIS (`qrPayload`), update status via *webhook* | `externalRef` `@unique`, `provider` `@default("xendit")` *(catatan drift SQL init `'midtrans'`)* | `[ADA]` |
+| **Transaksi Resmi** | `Transaction` (`transactions`) | Backend | Pencatatan buku besar saat `Payment` `VERIFIED` | `orderId` & `paymentId` unik (1-to-1) cegah duplikasi; SQL `CHECK (amount > 0)` | `[ADA]` |
+| **Hak Akses E-Book** | `EbookAccess` (`ebook_accesses`) | Backend & Admin (kontrol `isRevoked`) | Aktivasi atomik saat `PAID`, cek baca, cabut/pulihkan akses | `@@unique([userId, ebookId])`; *catatan gap `BR-ACC-06`: `ebook-access.service.ts` L30 menolak baca saat `isActive = false`* | `[ADA]` |
+| **Log Audit Keamanan** | `AuditLog` (`audit_logs`) | Backend (`audit-logger.ts`) | Pencatatan event keamanan, mutasi akses/bobot, & penolakan otorisasi | `actorId` opsional (`onDelete: SetNull`); indeks `(entityType, entityId)` & `createdAt` | `[ADA]` |
+| **File PDF & Sampul** | `ebooks-private` (privat) & `ebook-covers` (publik) | Admin (unggah) & Backend (issuer/cleanup) | Unggah PDF/sampul, terbit `signed URL` TTL **300 detik**, `deleteEbookStorageAssets` | PDF tidak pernah dibuka publik; validasi magic bytes PDF & gambar | `[ADA]` |
+| **Konfigurasi Kriteria SAW** | `SawCriterion` (`saw_criteria`) | Admin / Backend SAW | Simpan kriteria & bobot (`w_j > 0` aktif, `Σ = 1.0`), 5 field valid | Default 3 kriteria simulasi (C1–C3); penguncian final #5/#9 masih `[RENCANA]` | `[ADA]` |
+| **Snapshot Historis SAW** | `SawCalculationSnapshot` | Backend SAW | Simpan snapshot peringkat historis per eksekusi | Menunggu Keputusan #11 | `[RENCANA]` |
+| **Ulasan & Rating** | `EbookReview` (`ebook_reviews`) | Pelanggan/Admin yang login (`isVerifiedPurchase` dari `EbookAccess`) | Beri rating `1–5` (`CHECK 1..5`), `UNIQUE(userId, ebookId)`, & hitung ulang `ratingAvg` | Pembatasan hanya pembeli sah & moderasi masih Keputusan #6 | `[ADA]` sebagian |
 
 ---
 

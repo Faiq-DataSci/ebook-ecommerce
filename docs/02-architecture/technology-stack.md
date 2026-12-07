@@ -1,6 +1,6 @@
 # Technology Stack
 
-**Status:** `[ADA]` (stack terkunci di `AGENTS.md` dan paket terpasang di `backend/package.json`, `web/*/package.json`, `mobile/ebook_store/pubspec.yaml`) | `[RENCANA]` (integrasi runtime fitur bisnis, database migrasi, dan payment gateway)
+**Status:** `[ADA]` (stack terkunci di `AGENTS.md`, seluruh paket & fitur runtime pada `backend/`, `web/admin-web/`, `web/pengunjung-web/`, & `mobile/ebook_store/`, 4 migrasi SQL, Xendit Dynamic QRIS Test Mode, serta manifest deploy `vercel.json` & `render.yaml`) | `[RENCANA]` (ESLint `backend/`, aktivasi Xendit produksi live, & re-run tes pasca-commit 6 Des)
 
 ---
 
@@ -9,21 +9,20 @@
 | Area | Teknologi | Fungsi | Status | Bukti atau Dokumen Referensi |
 |---|---|---|---|---|
 | **Runtime Backend** | **Node.js** | Lingkungan eksekusi server JavaScript/TypeScript ESM | `[ADA]` | `backend/package.json` (`"type": "module"`) |
-| **Framework API** | **Express** (`^5.3.0`) | Routing REST API dan pipeline middleware | `[ADA]` | `backend/package.json`, `backend/src/app.ts` |
-| **Bahasa Backend** | **TypeScript** (`^7.0.2`) | Pengetikan statis & kompilasi `dist/` | `[ADA]` | `backend/tsconfig.json`, `npm run typecheck` PASS |
-| **Validasi Input** | **Zod** (`^4.6.7`) | Validasi environment (`env.ts`) dan payload API | `[ADA]` | `backend/src/config/env.ts`, `middleware/validate.ts` |
-| **ORM & Migrasi** | **Prisma 7** (`^7.10.x` + `@prisma/adapter-pg`) | Pemodelan skema & akses database *type-safe* | `[ADA]` skema / `[RENCANA]` migrasi | `backend/prisma.config.ts`, `prisma/schema.prisma` |
-| **Database** | **PostgreSQL Supabase** | Penyimpanan relasional transaksional | `[ADA]` skema / `[RENCANA]` koneksi & migrasi | `AGENTS.md`, `backend/prisma/schema.prisma` |
-| **Autentikasi** | **Supabase Auth** | Registrasi, login, dan penerbitan JWT pengguna | `[ADA]` keputusan & middleware / `[RENCANA]` sinkronisasi | `keputusan-terbuka.md` (#2), `auth.middleware.ts` |
-| **Object Storage** | **Supabase Storage** (`bucket privat`) | Penyimpanan file PDF `e-book` & penerbitan `signed URL` | `[ADA]` helper dasar / `[RENCANA]` integrasi penuh | `integrations/storage/supabase-storage.ts` |
-| **Frontend Web** | **React** (`^19.3.1`) + **TypeScript** (`admin-web`) | Antarmuka `web/admin-web` (Neo-Brutalism) & `web/pengunjung-web` | `[ADA]` template / `[RENCANA]` UI bisnis | `web/admin-web/package.json`, `web/pengunjung-web/package.json` |
-| **Build Tool Web** | **Vite** (`^8.3.6`) | Dev server dan bundler produksi web | `[ADA]` | `web/*/package.json` (`npm run build` PASS) |
-| **Mobile Framework** | **Flutter** (Dart `^3.12.0`, target Android) | Aplikasi mobile pelanggan `ebook_store` | `[ADA]` template / `[RENCANA]` fitur | `mobile/ebook_store/pubspec.yaml` |
-| **State Management** | **Riverpod** (`flutter_riverpod ^2.6.1`) | Pengelolaan state & DI di aplikasi Flutter | `[ADA]` paket terpasang / `[RENCANA]` kode | `mobile/ebook_store/pubspec.yaml` |
-| **HTTP Client Mobile** | **Dio** (`^5.8.0+1`) | Komunikasi REST API Flutter ke backend | `[ADA]` paket terpasang / `[RENCANA]` kode | `mobile/ebook_store/pubspec.yaml` |
-| **Pembayaran** | **Payment Gateway** (Xendit QRIS) | Pemrosesan transaksi nyata & *webhook* | `[ADA]` keputusan #3 / `[RENCANA]` integrasi | `keputusan-terbuka.md` (#3), `webhook-contract.md` |
-| **Pengujian** | **Vitest** (`^5.1.0`), **Supertest**, **Flutter Test** | Pengujian unit & integrasi otomatis | `[ADA]` 5 tes backend + 1 tes template Flutter | `backend/vitest.config.ts`, `test-results.md` |
-| **Diagram Dokumentasi** | **Mermaid** | Diagram arsitektur, UML, ERD, dan DFD pada Markdown | `[ADA]` | `docs/01-design/`, `docs/02-architecture/` |
+| **Framework & Keamanan API** | **Express** (`^5.3.0`), `helmet` (`^8.3.0`), `cors` (`^2.8.6`), `express-rate-limit` (`^8.7.4`), `multer` (`^2.5.0`) | Routing REST API, hardening HTTP, rate limiting, dan upload multipart PDF/sampul | `[ADA]` | `backend/package.json`, `backend/src/app.ts`, `middlewares/` |
+| **Bahasa Backend** | **TypeScript** (`^7.0.2`) | Pengetikan statis & kompilasi `dist/` (`build` & `build:vercel`) | `[ADA]` | `backend/tsconfig.json`, `npm run typecheck` PASS |
+| **Validasi Input** | **Zod** (`^4.6.7`) | Validasi environment (`env.ts`) dan payload API (`body`, `query`, `params`) | `[ADA]` | `backend/src/config/env.ts`, `backend/src/middlewares/validate.middleware.ts` |
+| **ORM & Migrasi** | **Prisma 7** (`^7.10.x` + `@prisma/adapter-pg` + `pg ^8.23.1`) | Pemodelan 12 model, 4 enum, 4 migrasi SQL, & akses database *type-safe* | `[ADA]` | `backend/prisma.config.ts`, `prisma/schema.prisma`, `prisma/migrations/` |
+| **Database** | **PostgreSQL Supabase** | Penyimpanan relasional transaksional (pool adaptif `max:3` di Vercel) | `[ADA]` | `backend/src/config/prisma.ts`, `test:cloud` PASS (27 Nov 2026) |
+| **Autentikasi** | **Supabase Auth** (`@supabase/supabase-js ^2.119.0`) | Registrasi, login, verifikasi email (`GET /`, `/auth/verified`), & verifikasi JWT di backend | `[ADA]` | `keputusan-terbuka.md` (#2), `auth.middleware.ts`, `auth-verification-page.ts` |
+| **Object Storage** | **Supabase Storage** (`ebooks-private` & `ebook-covers`) | Penyimpanan PDF privat (25 MB, `%PDF-`, signed URL TTL 300s) & sampul publik (5 MB) | `[ADA]` | `backend/src/integrations/storage/supabase-storage.ts` |
+| **Frontend Admin Web** | **React** (`^19.3.1`), **TypeScript** (`^6.0.3`), **Vite** (`^8.3.6`), `@supabase/supabase-js` (`^2.119.2`) | Konsol `BUKU KITA Admin Console` (Neo-Brutalism, CSS tokens kustom, subpath `/admin/`) | `[ADA]` | `web/admin-web/package.json`, `web/admin-web/vite.config.ts` |
+| **Frontend Pengunjung Web** | **React** (`^19.3.1`), **TypeScript** (`^6.0.3`), **Vite** (`^8.3.6`), `react-router-dom` (`^7.18.5`), `lucide-react` (`^1.73.0`), `motion` (`^14.14.0`), **`gsap` (`^3.15.1`)**, **`pdfjs-dist` (`^6.5.438`)**, **`qrcode` (`^1.5.4`)**, **`jsqr` (`^1.4.0`)** | Etalase `BUKU KITA` 13 rute, PDF canvas, QRIS scanner, `AppDownloadSection`, & transisi halaman GSAP | `[ADA]` | `web/pengunjung-web/package.json`, `web/pengunjung-web/src/` |
+| **Mobile Framework & Paket** | **Flutter** (Dart `^3.12.0`, target Android), `flutter_riverpod` (`^2.6.1`), `dio` (`^5.8.0+1`), **`flutter_secure_storage` (`^9.2.4`)**, **`pdfrx` (`^2.4.8`)**, **`device_preview` (`^1.3.1`)** | Aplikasi `BUKU KITA` 10 modul fitur, default remote API, *in-app PDF reader*, & QRIS encoder Dart | `[ADA]` | `mobile/ebook_store/pubspec.yaml`, `mobile/ebook_store/lib/` |
+| **Pembayaran** | **Xendit Dynamic QRIS** (native `fetch` API + webhook) | Pemrosesan transaksi QRIS dinamis, webhook `x-callback-token`/HMAC-SHA512, & demo QRIS | `[ADA]` Test Mode / `[RENCANA]` produksi live | `backend/src/integrations/payment/xendit.client.ts`, `webhook-contract.md` |
+| **Deployment** | **Vercel Multi-Services** & **Render Blueprint** | Orkestrasi 1 domain (`vercel.json` + `web/*/vercel.json`) & alternatif PaaS (`render.yaml`) | `[ADA]` manifest / `[RENCANA]` live | `vercel.json`, `render.yaml`, `docs/05-deployment/render-vercel-deploy.md` |
+| **Pengujian** | **Vitest** (`^5.1.0`), **Supertest**, Node test scripts, CDP E2E, **Flutter Test** | Pengujian unit, integrasi, & E2E lintas aplikasi | `[ADA]` (21 file backend: 185 lulus 5 Des + 2 baru `e6e102d`; 19 tes `admin-web`; 18+15 E2E `pengunjung-web`; 26 file mobile: 136/24 file lulus 5–6 Des) | `backend/vitest.config.ts`, `test-results.md` |
+| **Diagram & Desain Visual** | **Mermaid**, **Draw.io** (`.drawio`), **FigCraft** (`.figcraft`) | Diagram teknis/akademik (44 hal `.drawio`) & desain UI lintas platform (59 hal FigCraft) | `[ADA]` | `docs/01-design/`, `docs/diagram/`, `design/` |
 
 ---
 
@@ -33,8 +32,8 @@ Sesuai [`AGENTS.md`](../../AGENTS.md), seluruh komponen stack inti berikut **ter
 ---
 
 ## 3. Ketergantungan Eksternal, Kesenjangan `[RENCANA]`, & Catatan ESM / Prisma 7
-- **Ketergantungan Eksternal:** Ketersediaan layanan **Supabase** (Auth, PostgreSQL, Storage) dan **Payment Gateway** (Xendit QRIS).
-- **Kesenjangan `[RENCANA]`:** `web/pengunjung-web` masih memakai `.jsx` (belum migrasi TypeScript), belum ada *package* PDF viewer di `pubspec.yaml`, belum ada ESLint di `backend/`, serta paket provider *payment gateway* belum ditambahkan ke `backend/package.json`.
+- **Ketergantungan Eksternal:** Ketersediaan layanan **Supabase** (Auth, PostgreSQL, Storage) dan **Payment Gateway** (Xendit Dynamic QRIS — diintegrasikan langsung via native `fetch` di `xendit.client.ts` tanpa SDK pihak ketiga).
+- **Kesenjangan `[RENCANA]`:** Belum ada konfigurasi ESLint di `backend/`, belum ada `@vitest/coverage-v8` maupun `backend/tests/fixtures/`, serta workflow `.github/workflows/ci.yml` masih berupa placeholder.
 - **Kompatibilitas ESM & Prisma 7:**
   - `backend/package.json` menggunakan `"type": "module"`; seluruh import relatif di file `.ts` **wajib** memakai ekstensi `.js` (`AGENTS.md`).
   - Prisma 7 memakai `prisma.config.ts` dan `@prisma/adapter-pg` dengan `pg` (*driver adapter*) alih-alih URL koneksi langsung di `schema.prisma`.

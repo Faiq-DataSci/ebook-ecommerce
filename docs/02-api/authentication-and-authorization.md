@@ -1,6 +1,6 @@
 # Authentication and Authorization
 
-**Status:** `[ADA]` (middleware `authenticate` & `authorize` dengan verifikasi Supabase Auth, kill-switch `User.isActive` di PostgreSQL, `authCache`, audit log keamanan, endpoint `POST /api/v1/auth/sync` & `GET /api/v1/auth/public-config`, serta proteksi seluruh rute bisnis & `/api/v1/admin/*`) | `[RENCANA]` (audit penetrasi runtime live & penyimpanan token *secure storage* penuh di seluruh target produksi)
+**Status:** `[ADA]` (middleware `authenticate` & `authorize` dengan verifikasi Supabase Auth, kill-switch `User.isActive` di PostgreSQL, `authCache`, audit log keamanan, endpoint `POST /api/v1/auth/sync` & `GET /api/v1/auth/public-config`, halaman callback verifikasi email `GET /` & `GET /auth/verified`, `flutter_secure_storage` + `RegisterVerificationDialog` + auto-refresh sesi 401 pada mobile, serta proteksi seluruh rute bisnis & `/api/v1/admin/*`) | `[RENCANA]` (audit penetrasi runtime live & peningkatan penyimpanan sesi `httpOnly` cookie pada klien web produksi)
 
 ---
 
@@ -45,6 +45,7 @@ sequenceDiagram
 1. **Pengambilan & Verifikasi Bearer JWT (`[ADA]`):** `authenticate` di `auth.middleware.ts` memeriksa header `Authorization: Bearer <token>`, memanggil `getSupabaseAdmin().auth.getUser(token)` (dengan TTL `authCache` berbasis hash SHA-256 token di luar lingkungan test), dan mengisi `req.user = { id, email, role }`.
 2. **Penentuan Role & Kill-Switch `isActive` (`[ADA]`):** `auth.middleware.ts` membaca `data.user.app_metadata?.role` (`'ADMIN'` atau default `'CUSTOMER'`) serta memeriksa `prisma.user.findUnique` untuk langsung menolak akun dengan `isActive = false` (`403 FORBIDDEN`) dan mencatatnya di `AuditLog`. Sinkronisasi profil ke tabel `users` berjalan melalui `POST /api/v1/auth/sync`.
 3. **Middleware `authorize(...allowedRoles)` (`[ADA]`):** Memastikan `req.user` ada (`401 UNAUTHENTICATED`) dan `allowedRoles.includes(req.user.role)` (`403 FORBIDDEN`).
+4. **Callback Verifikasi Email Supabase (`[ADA]`):** Rute HTML non-API `GET /` dan `GET /auth/verified` (`backend/src/modules/auth/auth-verification-page.ts`) melayani redirect konfirmasi email Supabase dengan `Content-Security-Policy` berbasis nonce, `Cache-Control: no-store`, XSS escaping (`escapeHtml`), pembersihan token hash dari address bar (`history.replaceState`), dan auto-sync profil ke `POST /api/v1/auth/sync`. Pada aplikasi mobile `BUKU KITA`, registrasi menampilkan `RegisterVerificationDialog` dan `dio_client.dart` menangani *session expiry recovery* (auto-refresh 401).
 
 ---
 
@@ -61,11 +62,15 @@ sequenceDiagram
 
 | Kategori Akses | Contoh Endpoint | Autentikasi | Role Minimum | Status |
 |---|---|---|---|---|
+| **Publik (Non-API HTML)** | `GET /`, `GET /auth/verified` *(callback verifikasi email Supabase)* | Tidak wajib | Publik | `[ADA]` |
 | **Publik** | `GET /api/v1/health`, `GET /api/v1/auth/public-config` | Tidak wajib | Publik | `[ADA]` |
 | **Publik** | `GET /api/v1/categories`, `GET /api/v1/ebooks`, `GET /api/v1/ebooks/{id}`, `GET /api/v1/ebooks/{id}/reviews` | Tidak wajib | Publik | `[ADA]` |
 | **Publik** | `GET /api/v1/recommendations/saw` | Tidak wajib | Publik | `[ADA]` |
+| **Publik (Test Mode Only)** | `GET /api/v1/payments/demo-qris/status`, `POST /api/v1/payments/demo-qris/lookup`, `POST /api/v1/payments/demo-qris/pay` | Tidak wajib *(ditolak `403 DEMO_PAYMENT_DISABLED` jika mode produksi)* | Publik (Non-produksi) | `[ADA]` |
 | **Customer / Admin** | `POST /api/v1/auth/sync`, `GET/PATCH /api/v1/users/me`, `POST /api/v1/ebooks/{id}/reviews`, `DELETE /api/v1/ebooks/{id}/reviews/me` | Wajib Bearer JWT | `CUSTOMER \| ADMIN` | `[ADA]` |
-| **Customer** | `POST/GET /api/v1/orders*`, `GET /api/v1/transactions/my`, `GET /api/v1/ebooks/{id}/access-url` | Wajib Bearer JWT | `CUSTOMER` | `[ADA]` |
+| **Terautentikasi (Kepemilikan `userId`)** | `POST /api/v1/orders`, `GET /api/v1/orders/me`, `GET /api/v1/orders/{id}`, `POST /api/v1/orders/{id}/cancel` | Wajib Bearer JWT (`authenticate`) | Terautentikasi *(owner / `ADMIN` pada detail)* | `[ADA]` |
+| **Customer** | `GET /api/v1/transactions/my` | Wajib Bearer JWT | `CUSTOMER` (`authorize('CUSTOMER')`) | `[ADA]` |
+| **Customer / Admin (Inspeksi)** | `GET /api/v1/ebooks/{id}/access-url` | Wajib Bearer JWT | `CUSTOMER` (wajib `EbookAccess` aktif) `\| ADMIN` | `[ADA]` |
 | **Admin** | `GET /api/v1/admin/ping` & seluruh `/api/v1/admin/*` | Wajib Bearer JWT | `ADMIN` | `[ADA]` |
 | **Payment Gateway** | `POST /api/v1/payments/webhook` | **Tidak** pakai JWT; wajib `x-callback-token` Xendit / HMAC-SHA512 | Payment Gateway | `[ADA]` |
 
