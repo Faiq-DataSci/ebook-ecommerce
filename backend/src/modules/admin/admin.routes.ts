@@ -9,6 +9,7 @@ import {
   createAuthor,
   createCategory,
   createEbook,
+  createEbookPdfUploadUrl,
   deleteAuthor,
   deleteCategory,
   deleteEbook,
@@ -48,6 +49,7 @@ import {
   createAuthorSchema,
   createCategorySchema,
   createEbookSchema,
+  createPdfUploadUrlSchema,
   getAdminAuthorsQuerySchema,
   getAdminCategoriesQuerySchema,
   getAdminCustomersQuerySchema,
@@ -85,6 +87,11 @@ adminRouter.put('/saw/weights', validate({ body: updateSawWeightsSchema }), upda
 // Admin E-Books CRUD Management
 adminRouter.get('/ebooks', validate({ query: getAdminEbooksQuerySchema }), getAdminEbooks)
 adminRouter.post('/ebooks/upload-cover', parseOptionalCoverUpload, uploadEbookCover)
+adminRouter.post(
+  '/ebooks/upload-pdf-url',
+  validate({ body: createPdfUploadUrlSchema }),
+  createEbookPdfUploadUrl,
+)
 adminRouter.post('/ebooks/upload-pdf', parseOptionalPdfUpload, uploadEbookPdf)
 adminRouter.post(
   '/ebooks',

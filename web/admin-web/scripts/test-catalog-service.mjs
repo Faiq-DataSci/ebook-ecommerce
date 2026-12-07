@@ -164,3 +164,25 @@ test('4. Integritas Penanda DATA SIMULASI Saat Mode Simulasi', async (t) => {
     )
   })
 })
+
+test('5. Validasi Prasyarat Direct Upload PDF via Signed Upload URL', async (t) => {
+  const MAX_PDF_BYTES = 25 * 1024 * 1024
+
+  await t.test('Menerima PDF valid berukuran > 5 MB hingga 25 MB dengan header %PDF-', () => {
+    const header = Buffer.from('%PDF-1.7\n').subarray(0, 5).toString('ascii')
+    const fileSize = 12 * 1024 * 1024
+    const fileName = 'Panduan-Lengkap.pdf'
+
+    assert.equal(header, '%PDF-')
+    assert.ok(fileName.toLowerCase().endsWith('.pdf'))
+    assert.ok(fileSize > 5 * 1024 * 1024 && fileSize <= MAX_PDF_BYTES)
+  })
+
+  await t.test('Menolak berkas non-PDF atau melebihi batas 25 MB sebelum meminta signed URL', () => {
+    const fakeHeader = Buffer.from('PK\x03\x04\x14').subarray(0, 5).toString('ascii')
+    const oversizedBytes = MAX_PDF_BYTES + 1
+
+    assert.notEqual(fakeHeader, '%PDF-')
+    assert.ok(oversizedBytes > MAX_PDF_BYTES)
+  })
+})

@@ -4,6 +4,7 @@ import {
   apiClient,
   getAuthHeader,
 } from '../../../services/api/apiClient'
+import { isSupabaseConfigured, supabase } from '../../../services/supabase/client'
 import { formatRupiah } from '../../../shared/utils/formatters'
 import type { CategoryListItem } from '../../categories/types/category'
 import type {
@@ -193,41 +194,150 @@ export interface UploadedPdfAsset {
   bucket: string
 }
 
-/**
- * Mengunggah berkas PDF biner langsung ke bucket privat Supabase Storage via backend Express
- * Endpoint: POST /api/v1/admin/ebooks/upload-pdf (multipart/form-data)
- */
-export async function uploadAdminEbookPdf(file: File): Promise<UploadedPdfAsset> {
-  const authHeaders = await getAuthHeader()
-  const formData = new FormData()
-  formData.append('pdfFile', file)
+interface SignedPdfUploadUrlPayload {
+  signedUrl: string
+  token: string
+  storagePath: string
+  fileName: string
+  sizeBytes: number
+  bucket: string
+}
 
-  const res = await fetch(`${API_BASE_URL}/admin/ebooks/upload-pdf`, {
-    method: 'POST',
-    headers: {
-      ...authHeaders,
-    },
-    body: formData,
-  })
+const MAX_ADMIN_PDF_SIZE_BYTES = 25 * 1024 * 1024
 
-  const json = (await res.json().catch(() => null)) as {
-    success?: boolean
-    data?: UploadedPdfAsset
-    message?: string
-    error?: { code?: string; message?: string }
-  } | null
+async function validatePdfFileBeforeDirectUpload(file: File): Promise<string> {
+  if (!file || file.size <= 0) {
+    throw new ApiError('File PDF tidak boleh kosong.', 400, 'VALIDATION_ERROR')
+  }
 
-  if (!res.ok || !json?.data) {
+  if (file.size > MAX_ADMIN_PDF_SIZE_BYTES) {
+    throw new ApiError('Ukuran file PDF maksimal 25 MB.', 400, 'VALIDATION_ERROR')
+  }
+
+  const trimmedName = file.name.trim()
+  const isPdfExt = trimmedName.toLowerCase().endsWith('.pdf')
+  const isPdfMime = file.type.toLowerCase() === 'application/pdf'
+
+  if (!isPdfExt && !isPdfMime) {
     throw new ApiError(
-      json?.error?.message ||
-        json?.message ||
-        `Gagal mengunggah PDF ke bucket privat (HTTP ${res.status})`,
-      res.status,
-      json?.error?.code,
+      'Format file tidak valid. Hanya berkas PDF (.pdf) yang diizinkan.',
+      400,
+      'VALIDATION_ERROR',
     )
   }
 
-  return json.data
+  const headerBytes = new Uint8Array(await file.slice(0, 5).arrayBuffer())
+  const headerMagic = String.fromCharCode(...headerBytes)
+  if (headerMagic !== '%PDF-') {
+    throw new ApiError(
+      'Konten berkas bukan dokumen PDF yang valid (header %PDF- tidak ditemukan).',
+      400,
+      'VALIDATION_ERROR',
+    )
+  }
+
+  return isPdfExt ? trimmedName : `${trimmedName || 'ebook'}.pdf`
+}
+
+function resolveSupabaseUploadErrorMessage(status: number, rawMessage?: string): string {
+  const normalized = (rawMessage || '').toLowerCase()
+  if (
+    status === 413 ||
+    normalized.includes('413') ||
+    normalized.includes('payload too large') ||
+    normalized.includes('maximum allowed size')
+  ) {
+    return 'Ukuran PDF melebihi batas pada pengaturan bucket Supabase Storage. Pastikan batas file bucket "ebooks-private" di Dashboard Supabase minimal 25 MB.'
+  }
+
+  return rawMessage || `Gagal mengunggah PDF ke bucket privat (HTTP ${status})`
+}
+
+/**
+ * Mengunggah berkas PDF biner langsung ke bucket privat Supabase Storage via Signed Upload URL
+ * 1. Pravalidasi ukuran (maks. 25 MB) dan header biner %PDF- di browser
+ * 2. Minta signed upload URL dari backend (POST /api/v1/admin/ebooks/upload-pdf-url, payload JSON ringan)
+ * 3. Unggah langsung ke Supabase Storage agar bebas dari batas payload 4,5 MB Vercel Functions
+ */
+export async function uploadAdminEbookPdf(file: File): Promise<UploadedPdfAsset> {
+  const safeInputName = await validatePdfFileBeforeDirectUpload(file)
+
+  const signedRes = await apiClient.post<SignedPdfUploadUrlPayload>(
+    '/admin/ebooks/upload-pdf-url',
+    {
+      fileName: safeInputName,
+      sizeBytes: file.size,
+      contentType: 'application/pdf',
+    },
+  )
+
+  const signedData = signedRes.data
+  if (!signedData?.signedUrl || !signedData?.storagePath || !signedData?.bucket) {
+    throw new ApiError(
+      'Backend tidak mengembalikan signed upload URL yang valid untuk bucket privat.',
+      500,
+      'STORAGE_UPLOAD_URL_FAILED',
+    )
+  }
+
+  const pdfBody =
+    file.type.toLowerCase() === 'application/pdf'
+      ? file
+      : new File([file], signedData.fileName, { type: 'application/pdf' })
+
+  if (isSupabaseConfigured && signedData.token) {
+    const { error } = await supabase.storage
+      .from(signedData.bucket)
+      .uploadToSignedUrl(signedData.storagePath, signedData.token, pdfBody, {
+        contentType: 'application/pdf',
+      })
+
+    if (error) {
+      const status =
+        'statusCode' in error && typeof error.statusCode === 'string'
+          ? Number.parseInt(error.statusCode, 10) || 500
+          : 500
+      throw new ApiError(
+        resolveSupabaseUploadErrorMessage(status, error.message),
+        status,
+        'STORAGE_UPLOAD_FAILED',
+      )
+    }
+  } else {
+    const uploadForm = new FormData()
+    uploadForm.append('cacheControl', '3600')
+    uploadForm.append('', pdfBody)
+
+    const uploadRes = await fetch(signedData.signedUrl, {
+      method: 'PUT',
+      headers: {
+        'x-upsert': 'false',
+      },
+      body: uploadForm,
+    })
+
+    if (!uploadRes.ok) {
+      const errJson = (await uploadRes.json().catch(() => null)) as {
+        message?: string
+        error?: string
+      } | null
+      throw new ApiError(
+        resolveSupabaseUploadErrorMessage(
+          uploadRes.status,
+          errJson?.message || errJson?.error,
+        ),
+        uploadRes.status,
+        'STORAGE_UPLOAD_FAILED',
+      )
+    }
+  }
+
+  return {
+    storagePath: signedData.storagePath,
+    fileName: signedData.fileName,
+    sizeBytes: file.size,
+    bucket: signedData.bucket,
+  }
 }
 
 /**

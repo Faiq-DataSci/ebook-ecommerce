@@ -65,6 +65,67 @@ export interface UploadedPrivatePdfResult {
   bucket: string
 }
 
+export interface SignedPrivatePdfUploadUrlResult {
+  signedUrl: string
+  token: string
+  storagePath: string
+  fileName: string
+  sizeBytes: number
+  bucket: string
+}
+
+/**
+ * Menerbitkan signed upload URL sementara untuk unggah langsung file PDF
+ * dari Admin Web ke bucket privat Supabase Storage tanpa melewati batas payload 4,5 MB Vercel.
+ */
+export async function createPrivatePdfUploadUrl(
+  originalName: string,
+  sizeBytes: number,
+): Promise<SignedPrivatePdfUploadUrlResult> {
+  const trimmedName = originalName.trim()
+  if (!trimmedName || !trimmedName.toLowerCase().endsWith('.pdf')) {
+    throw new AppError(
+      400,
+      'VALIDATION_ERROR',
+      'Format file tidak valid. Hanya file PDF (.pdf) yang diizinkan',
+    )
+  }
+
+  if (!Number.isFinite(sizeBytes) || sizeBytes <= 0) {
+    throw new AppError(400, 'VALIDATION_ERROR', 'File PDF tidak boleh kosong')
+  }
+
+  if (sizeBytes > MAX_PDF_BYTES) {
+    throw new AppError(400, 'VALIDATION_ERROR', 'Ukuran file PDF maksimal 25 MB')
+  }
+
+  const safeFileName = sanitizePdfFilename(trimmedName)
+  const objectPath = `ebooks/${Date.now()}-${randomUUID()}-${safeFileName}`
+  const bucket = env.SUPABASE_EBOOK_BUCKET
+
+  const supabaseAdmin = getSupabaseAdmin()
+  const { data, error } = await supabaseAdmin.storage
+    .from(bucket)
+    .createSignedUploadUrl(objectPath, { upsert: false })
+
+  if (error || !data?.signedUrl || !data?.token || !data?.path) {
+    throw new AppError(
+      500,
+      'STORAGE_UPLOAD_URL_FAILED',
+      error?.message ?? 'Gagal membuat signed upload URL untuk Supabase Storage privat',
+    )
+  }
+
+  return {
+    signedUrl: data.signedUrl,
+    token: data.token,
+    storagePath: data.path,
+    fileName: safeFileName,
+    sizeBytes,
+    bucket,
+  }
+}
+
 /**
  * Mengunggah file PDF biner ke Supabase Storage bucket privat (`ebooks-private`).
  * Memvalidasi ukuran file dan header biner `%PDF-`.

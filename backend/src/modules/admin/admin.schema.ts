@@ -104,6 +104,32 @@ export const toggleEbookStatusSchema = z.object({
   isActive: z.boolean(),
 })
 
+export const MAX_ADMIN_PDF_SIZE_BYTES = 25 * 1024 * 1024
+
+export const createPdfUploadUrlSchema = z.object({
+  fileName: z
+    .string()
+    .trim()
+    .min(1, 'Nama file PDF wajib diisi')
+    .max(255, 'Nama file PDF maksimal 255 karakter')
+    .refine((val) => val.toLowerCase().endsWith('.pdf'), {
+      message: 'Format file tidak valid. Hanya file PDF (.pdf) yang diizinkan',
+    }),
+  sizeBytes: z.coerce
+    .number()
+    .int('Ukuran file harus berupa bilangan bulat dalam byte')
+    .positive('File PDF tidak boleh kosong')
+    .max(MAX_ADMIN_PDF_SIZE_BYTES, 'Ukuran file PDF maksimal 25 MB'),
+  contentType: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .default('application/pdf')
+    .refine((val) => val === 'application/pdf', {
+      message: 'Tipe konten harus application/pdf',
+    }),
+})
+
 export const adminEbookIdParamSchema = z.object({
   id: z.string().uuid('ID e-book harus berupa UUID valid'),
 })
@@ -280,6 +306,7 @@ export type GetAdminEbooksQuery = z.infer<typeof getAdminEbooksQuerySchema>
 export type CreateEbookInput = z.infer<typeof createEbookSchema>
 export type UpdateEbookInput = z.infer<typeof updateEbookSchema>
 export type ToggleEbookStatusInput = z.infer<typeof toggleEbookStatusSchema>
+export type CreatePdfUploadUrlInput = z.infer<typeof createPdfUploadUrlSchema>
 export type AdminEbookIdParam = z.infer<typeof adminEbookIdParamSchema>
 
 export type GetAdminCategoriesQuery = z.infer<typeof getAdminCategoriesQuerySchema>

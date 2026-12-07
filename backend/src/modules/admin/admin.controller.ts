@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express'
 import {
+  createPrivatePdfUploadUrl,
   uploadPrivatePdf,
   uploadPublicCoverImage,
 } from '../../integrations/storage/supabase-storage.js'
@@ -7,6 +8,7 @@ import { AppError } from '../../utils/app-error.js'
 import { sendSuccess } from '../../utils/response.js'
 import { adminService } from './admin.service.js'
 import type {
+  CreatePdfUploadUrlInput,
   GetAdminAuthorsQuery,
   GetAdminCategoriesQuery,
   GetAdminCustomersQuery,
@@ -49,6 +51,27 @@ export async function getAdminEbooks(req: Request, res: Response, next: NextFunc
     const query = req.query as unknown as GetAdminEbooksQuery
     const { items, meta } = await adminService.getAdminEbooks(query)
     sendSuccess(res, items, 200, meta, 'Daftar e-book admin berhasil dimuat')
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function createEbookPdfUploadUrl(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    const { fileName, sizeBytes } = req.body as CreatePdfUploadUrlInput
+    const signedUpload = await createPrivatePdfUploadUrl(fileName, sizeBytes)
+
+    sendSuccess(
+      res,
+      signedUpload,
+      201,
+      undefined,
+      'Signed upload URL untuk berkas PDF privat berhasil dibuat',
+    )
   } catch (err) {
     next(err)
   }

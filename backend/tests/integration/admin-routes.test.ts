@@ -1036,6 +1036,127 @@ describe('Admin Routes Integration Tests (/api/v1/admin)', () => {
     })
   })
 
+  describe('Admin E-Book Signed PDF Upload URL (/api/v1/admin/ebooks/upload-pdf-url)', () => {
+    it('returns 401 without token and 403 for CUSTOMER role', async () => {
+      const unauthRes = await request(app)
+        .post('/api/v1/admin/ebooks/upload-pdf-url')
+        .send({ fileName: 'buku-besar.pdf', sizeBytes: 12 * 1024 * 1024 })
+      expect(unauthRes.status).toBe(401)
+      expect(unauthRes.body.error.code).toBe('UNAUTHENTICATED')
+
+      vi.spyOn(supabaseConfig, 'getSupabaseAdmin').mockReturnValue(mockCustomerSupabase as any)
+      const forbiddenRes = await request(app)
+        .post('/api/v1/admin/ebooks/upload-pdf-url')
+        .set('Authorization', 'Bearer customer-token')
+        .send({ fileName: 'buku-besar.pdf', sizeBytes: 12 * 1024 * 1024 })
+      expect(forbiddenRes.status).toBe(403)
+      expect(forbiddenRes.body.error.code).toBe('FORBIDDEN')
+    })
+
+    it('rejects non-PDF filename, invalid contentType, empty file, or size > 25 MB with 400', async () => {
+      vi.spyOn(supabaseConfig, 'getSupabaseAdmin').mockReturnValue(mockAdminSupabase as any)
+
+      const nonPdfRes = await request(app)
+        .post('/api/v1/admin/ebooks/upload-pdf-url')
+        .set('Authorization', 'Bearer admin-token')
+        .send({ fileName: 'arsip.zip', sizeBytes: 5 * 1024 * 1024 })
+      expect(nonPdfRes.status).toBe(400)
+      expect(nonPdfRes.body.error.code).toBe('VALIDATION_ERROR')
+
+      const wrongMimeRes = await request(app)
+        .post('/api/v1/admin/ebooks/upload-pdf-url')
+        .set('Authorization', 'Bearer admin-token')
+        .send({
+          fileName: 'naskah.pdf',
+          sizeBytes: 5 * 1024 * 1024,
+          contentType: 'image/png',
+        })
+      expect(wrongMimeRes.status).toBe(400)
+      expect(wrongMimeRes.body.error.code).toBe('VALIDATION_ERROR')
+
+      const tooLargeRes = await request(app)
+        .post('/api/v1/admin/ebooks/upload-pdf-url')
+        .set('Authorization', 'Bearer admin-token')
+        .send({
+          fileName: 'naskah-kebesaran.pdf',
+          sizeBytes: 25 * 1024 * 1024 + 1,
+        })
+      expect(tooLargeRes.status).toBe(400)
+      expect(tooLargeRes.body.error.code).toBe('VALIDATION_ERROR')
+    })
+
+    it('returns 201 with signed upload URL for valid PDF up to 25 MB (e.g. 12 MB)', async () => {
+      const createSignedUploadUrlMock = vi.fn().mockImplementation(async (objectPath: string) => ({
+        data: {
+          signedUrl: `https://example.supabase.co/storage/v1/object/upload/sign/ebooks-private/${objectPath}?token=signed-upload-token-123`,
+          token: 'signed-upload-token-123',
+          path: objectPath,
+        },
+        error: null,
+      }))
+      const fromMock = vi.fn().mockReturnValue({
+        createSignedUploadUrl: createSignedUploadUrlMock,
+      })
+
+      vi.spyOn(supabaseConfig, 'getSupabaseAdmin').mockReturnValue({
+        ...mockAdminSupabase,
+        storage: { from: fromMock },
+      } as any)
+
+      const size12Mb = 12 * 1024 * 1024
+      const res = await request(app)
+        .post('/api/v1/admin/ebooks/upload-pdf-url')
+        .set('Authorization', 'Bearer admin-token')
+        .send({
+          fileName: 'Panduan Sistem Informasi 2026.pdf',
+          sizeBytes: size12Mb,
+          contentType: 'application/pdf',
+        })
+
+      expect(res.status).toBe(201)
+      expect(res.body.success).toBe(true)
+      expect(res.body.data.bucket).toBe(env.SUPABASE_EBOOK_BUCKET)
+      expect(res.body.data.token).toBe('signed-upload-token-123')
+      expect(res.body.data.fileName).toBe('panduan-sistem-informasi-2026.pdf')
+      expect(res.body.data.sizeBytes).toBe(size12Mb)
+      expect(res.body.data.storagePath).toMatch(/^ebooks\/\d+-[0-9a-f-]+-panduan-sistem-informasi-2026\.pdf$/)
+      expect(res.body.data.signedUrl).toContain('token=signed-upload-token-123')
+      expect(fromMock).toHaveBeenCalledWith(env.SUPABASE_EBOOK_BUCKET)
+      expect(createSignedUploadUrlMock).toHaveBeenCalledWith(
+        expect.stringMatching(/^ebooks\/\d+-[0-9a-f-]+-panduan-sistem-informasi-2026\.pdf$/),
+        { upsert: false },
+      )
+    })
+
+    it('returns 500 STORAGE_UPLOAD_URL_FAILED when Supabase Storage fails to issue signed upload URL', async () => {
+      const createSignedUploadUrlMock = vi.fn().mockResolvedValue({
+        data: null,
+        error: { message: 'Bucket tidak ditemukan' },
+      })
+
+      vi.spyOn(supabaseConfig, 'getSupabaseAdmin').mockReturnValue({
+        ...mockAdminSupabase,
+        storage: {
+          from: vi.fn().mockReturnValue({
+            createSignedUploadUrl: createSignedUploadUrlMock,
+          }),
+        },
+      } as any)
+
+      const res = await request(app)
+        .post('/api/v1/admin/ebooks/upload-pdf-url')
+        .set('Authorization', 'Bearer admin-token')
+        .send({
+          fileName: 'buku-uji.pdf',
+          sizeBytes: 6 * 1024 * 1024,
+        })
+
+      expect(res.status).toBe(500)
+      expect(res.body.success).toBe(false)
+      expect(res.body.error.code).toBe('STORAGE_UPLOAD_URL_FAILED')
+    })
+  })
+
   describe('Admin E-Book Multipart PDF Upload (/api/v1/admin/ebooks/upload-pdf)', () => {
     it('rejects non-PDF upload with 400 VALIDATION_ERROR', async () => {
       vi.spyOn(supabaseConfig, 'getSupabaseAdmin').mockReturnValue(mockAdminSupabase as any)

@@ -1065,6 +1065,49 @@ paths:
         "403":
           $ref: "#/components/responses/ForbiddenError"
 
+  /admin/ebooks/upload-pdf-url:
+    post:
+      tags: [Admin Ebooks]
+      summary: Terbitkan signed upload URL sementara untuk unggah langsung PDF ke bucket privat
+      description: "[ADA] Menerima metadata file PDF (JSON: `fileName`, `sizeBytes` maks 25 MB, `contentType: application/pdf`) lalu menerbitkan `signedUrl`, `token`, dan `storagePath` untuk unggah langsung dari browser Admin Web ke bucket privat Supabase Storage tanpa melewati batas payload 4,5 MB Vercel Functions."
+      x-implementation-status: "[ADA]"
+      x-required-role: ADMIN
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fileName, sizeBytes]
+              properties:
+                fileName:
+                  type: string
+                  example: "arsitektur-sistem-informasi.pdf"
+                sizeBytes:
+                  type: integer
+                  minimum: 1
+                  maximum: 26214400
+                  example: 12582912
+                contentType:
+                  type: string
+                  enum: ["application/pdf"]
+                  default: "application/pdf"
+      responses:
+        "201":
+          description: Signed upload URL PDF berhasil diterbitkan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
   /admin/ebooks/upload-pdf:
     post:
       tags: [Admin Ebooks]
