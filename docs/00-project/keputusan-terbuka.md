@@ -11,7 +11,8 @@ Dokumen ini berfungsi sebagai *Decision Register* untuk melacak keputusan arsite
 | Kategori | Jumlah | Nomor Keputusan | Keterangan |
 |---|---|---|---|
 | **Sudah Ditetapkan (`[ADA]`)** | 4 | #1, #2, #3, #4 | Menjadi acuan terkunci dalam perancangan database, API, dan klien. |
-| **Masih Terbuka (`[RENCANA]`)** | 7 | #5, #6, #7, #8, #9, #10, #11 | Wajib dikunci sebelum/pada **Milestone M1 (Minggu 2)** agar tidak menghambat migrasi skema final dan integrasi. |
+| **Terimplementasi Sebagian (`[ADA]` sebagian / `[RENCANA]` final)** | 6 | #5, #6, #7, #8, #9, #10 | Implementasi teknis/konfigurasi sudah berjalan di codebase (`admin-only` SAW, `EbookReview`, `ratingAvg = 0`, nama `BUKU KITA`, `saw_criteria` 5 field dinamis, serta manifest `vercel.json` & `render.yaml`); penguncian kebijakan bisnis/akademik final dan verifikasi produksi live masih `[RENCANA]`. |
+| **Masih Terbuka Penuh (`[RENCANA]`)** | 1 | #11 | Model snapshot historis SAW (`SawCalculationSnapshot`) belum ditambahkan ke `schema.prisma`. |
 
 ---
 
@@ -28,14 +29,16 @@ Dokumen ini berfungsi sebagai *Decision Register* untuk melacak keputusan arsite
 
 ## B. Keputusan yang Masih Terbuka (`[RENCANA]`)
 
-### 5. Pengubahan Bobot SAW
-- **Pertanyaan:** Apakah pelanggan diperbolehkan mengubah bobot kriteria SAW atau hanya admin? (Dokumen saat ini: hanya admin).
+### 5. Pengubahan Bobot SAW — `[ADA]` admin-only / `[RENCANA]` opsi preset pelanggan
+- **Terimplementasi (`[ADA]`):** Opsi 1 (hanya Admin melalui `GET/PUT /api/v1/admin/saw/weights` dengan persistensi `saw_criteria`; bobot mentah dari klien publik ditolak).
+- **Masih `[RENCANA]`:** Keputusan apakah perlu menyediakan opsi preset bobot tervalidasi bagi pelanggan (Opsi 2).
+- **Pertanyaan awal:** Apakah pelanggan diperbolehkan mengubah bobot kriteria SAW atau hanya admin? (Dokumen saat ini: hanya admin).
 - **Opsi:**
   1. **Hanya Admin (Terkunci):** Admin menetapkan bobot global; semua pelanggan menerima peringkat yang konsisten dan mudah diaudit.
   2. **Preset oleh Admin, Pilihan Preset oleh Pelanggan:** Admin menyediakan beberapa profil bobot tervalidasi (mis. *Hemat*, *Populer*, *Rating Tertinggi*), pelanggan memilih preset tanpa mengirim angka bobot mentah.
 - **Rekomendasi Teknis:** Opsi 1 (atau Opsi 2 jika dibutuhkan personalisasi ringan), dengan tetap mematuhi [ADR-0002](../adr/0002-backend-only-saw.md) bahwa bobot mentah dari klien tidak pernah dipercaya langsung.
-- **Dampak:** Skema tabel konfigurasi bobot SAW & parameter endpoint `/recommendations/saw`.
-- **Target Kunci:** Milestone M1 (Minggu 2).
+- **Dampak:** Parameter endpoint `/api/v1/recommendations/saw` & konfigurasi preset di `saw_criteria`.
+- **Target Kunci:** Sebelum rilis produksi final.
 
 ### 6. Ulasan & Rating — `[ADA]` sebagian
 - **Terimplementasi:** model `EbookReview` (migrasi `20261203000000_add_ebook_reviews`), `GET/POST /api/v1/ebooks/:id/reviews`, `DELETE /api/v1/ebooks/:id/reviews/me`, penanda `isVerifiedPurchase` dari `EbookAccess` aktif, dan penghitungan ulang `ratingAvg`.
@@ -48,38 +51,41 @@ Dokumen ini berfungsi sebagai *Decision Register* untuk melacak keputusan arsite
 - **Dampak:** Model `EbookReview` sudah ditambahkan pada `prisma/schema.prisma`.
 - **Target Kunci:** Milestone M1 (Minggu 2).
 
-### 7. Kebijakan E-Book Tanpa Rating
-- **Pertanyaan:** Bagaimana perlakuan skor SAW untuk e-book baru yang belum memiliki rating (`ratingAvg = 0`)?
+### 7. Kebijakan E-Book Tanpa Rating — `[ADA]` teknis / `[RENCANA]` kebijakan final
+- **Terimplementasi (`[ADA]`):** Engine SAW (`backend/src/services/saw.service.ts`) menangani `ratingAvg = 0` secara aman pada kriteria `BENEFIT` (`r_ij = 0 / maxVal = 0`, atau `0` jika semua `maxVal <= 0`, tanpa `NaN`/`Infinity`).
+- **Masih `[RENCANA]`:** Konfirmasi kebijakan bisnis/akademik final apakah e-book baru tanpa rating tetap menggunakan nilai aktual `0` atau diberi nilai baseline/penanda khusus.
+- **Pertanyaan awal:** Bagaimana perlakuan skor SAW untuk e-book baru yang belum memiliki rating (`ratingAvg = 0`)?
 - **Opsi:**
   1. **Nilai Netral / Baseline (mis. `0` atau rata-rata kategori):** Tetap diikutkan dengan nilai aktual `0` atau nilai default tertentu.
   2. **Pengecualian atau Penanda Khusus:** E-book baru tanpa rating diberi penanda *"Baru"* di katalog, dan pada SAW menggunakan nilai minimum aman agar tidak mengganggu pembagi normalisasi.
-- **Rekomendasi Teknis:** Gunakan nilai aktual `0` pada kriteria `Benefit` (normalisasi `0 / max = 0`, aman dari pembagi nol) atau nilai baseline yang didokumentasikan eksplisit di [`saw-method.md`](../03-saw/saw-method.md).
-- **Dampak:** Aturan *edge case* pada fungsi murni SAW dan dokumentasi perhitungan manual.
-- **Target Kunci:** Milestone M1 (Minggu 2).
+- **Rekomendasi Teknis:** Pertahankan nilai aktual `0` pada kriteria `Benefit` (normalisasi `0 / max = 0`, aman dari pembagi nol) sebagaimana telah diimplementasikan dan didokumentasikan eksplisit di [`saw-method.md`](../03-saw/saw-method.md).
+- **Dampak:** Konsistensi kebijakan bisnis dan dokumentasi perhitungan manual akademik.
+- **Target Kunci:** Finalisasi laporan & rilis produksi.
 
-### 8. Identitas Aplikasi
-- **Pertanyaan:** Penentuan nama final aplikasi dan desain logo.
-- **Opsi:** Mempertahankan nama sementara `E-Book Store` atau menetapkan merek/nama resmi baru beserta aset logo untuk `admin-web`, `pengunjung-web`, dan `ebook_store`.
-- **Dampak:** Teks antarmuka UI, `manifest.json`, `index.html`, `pubspec.yaml` / label aplikasi Android, dan sampul laporan akademik.
-- **Target Kunci:** Milestone M4 (Minggu 7 — sebelum rilis UI penuh).
+### 8. Identitas Aplikasi — `[ADA]` sebagian (`BUKU KITA`) / `[RENCANA]` penguncian formal & logo final
+- **Terimplementasi (`[ADA]`):** Nama merek **`BUKU KITA`** (serta `BUKUKITA` pada halaman callback verifikasi email backend) telah diterapkan konsisten pada `web/admin-web/index.html`, `web/pengunjung-web/index.html` & `app.constants.ts`, `mobile/ebook_store` (`AndroidManifest.xml`, `Info.plist`, `app.dart`, `web/index.html`, `manifest.json`, `windows/runner/main.cpp`), serta manifest deploy `vercel.json`/`render.yaml` (`bukukita-backend`).
+- **Masih `[RENCANA]`:** Pengesahan formal nama merek, logo final, dan pembaruan `applicationId` Android (`com.example.ebook_store` pada `build.gradle.kts`).
+- **Pertanyaan awal:** Penentuan nama final aplikasi dan desain logo.
+- **Dampak:** Aset logo final, `applicationId` rilis Android, dan sampul laporan akademik.
+- **Target Kunci:** Sebelum rilis produksi & publikasi APK final.
 
-### 9. Konflik Kriteria & Bobot SAW
-- **Pertanyaan:** Penyelesaian konflik antara 4 kriteria (`0,35 / 0,30 / 0,20 / 0,15`) vs 5 kriteria pada perhitungan manual awal.
+### 9. Konflik Kriteria & Bobot SAW — `[ADA]` engine & `saw_criteria` / `[RENCANA]` penguncian final
+- **Terimplementasi (`[ADA]`):** Model `SawCriterion` (`saw_criteria`, migrasi `20261126000000_add_saw_criteria`) dan `backend/src/services/saw.service.ts` berjalan dengan default **3 kriteria simulasi** (`C1 price` COST `0.40`, `C2 ratingAvg` BENEFIT `0.35`, `C3 salesCount` BENEFIT `0.25`) serta mendukung hingga **5 kolom valid `Ebook`** secara dinamis (`price`, `ratingAvg`, `salesCount`, `pageCount`, `publishedYear`).
+- **Masih `[RENCANA]`:** Penguncian final apakah bobot produksi & dokumen akademik menetapkan 3 kriteria default, 4 kriteria (`0,35 / 0,30 / 0,20 / 0,15`), atau 5 kriteria.
 - **Opsi:**
-  1. **Gunakan 4 Kriteria** yang seluruh kolom datanya sudah tersedia nyata di `Ebook` (`price`, `ratingAvg`, `salesCount`, `pageCount`/`publishedYear`).
-  2. **Gunakan 5 Kriteria** dengan memastikan seluruh kriteria ke-5 memiliki kolom sumber yang jelas di `prisma/schema.prisma`.
-- **Rekomendasi Teknis:** Pilih himpunan kriteria yang 100% datanya tersedia di tabel `ebooks` tanpa data rekayasa, lalu sinkronkan [`saw-method.md`](../03-saw/saw-method.md) dan [`perhitungan-manual.md`](../03-saw/perhitungan-manual.md).
-- **Dampak:** Skema kriteria SAW, perhitungan manual akademik, dan unit test backend.
-- **Target Kunci:** Milestone M1 (Minggu 2) — **kritis sebelum implementasi SAW**.
+  1. **Gunakan 3–4 Kriteria** yang seluruh kolom datanya sudah tersedia nyata di `Ebook` (`price`, `ratingAvg`, `salesCount`, `pageCount`/`publishedYear`).
+  2. **Gunakan 5 Kriteria** memanfaatkan kelima kolom dinamis yang telah didukung `recommendation.service.ts`.
+- **Rekomendasi Teknis:** Kunci himpunan kriteria final yang 100% datanya tersedia di tabel `ebooks` tanpa data rekayasa, lalu selaraskan [`saw-method.md`](../03-saw/saw-method.md) dan [`perhitungan-manual.md`](../03-saw/perhitungan-manual.md).
+- **Dampak:** Konfigurasi awal produksi `saw_criteria` dan perhitungan manual akademik.
+- **Target Kunci:** Finalisasi laporan & rilis produksi.
 
-### 10. Hosting Backend
-- **Pertanyaan:** Pilihan platform hosting backend (Vercel Functions vs layanan Node.js lain).
-- **Opsi:**
-  1. **PaaS Node.js Long-Running** (mis. Railway, Render, Fly.io, atau VPS) — cocok untuk Express + Prisma + `pg` pool standar tanpa batasan *cold start* atau timeout serverless.
-  2. **Serverless (Vercel Functions)** — memerlukan adaptasi handler Express dan manajemen koneksi PostgreSQL melalui pooling eksternal (Supabase Transaction Pooler).
-- **Rekomendasi Teknis:** Opsi 1 (PaaS Node.js standar) untuk kesederhanaan Express + Prisma 7 dan keandalan penerimaan webhook payment gateway.
-- **Dampak:** Konfigurasi `backend/src/server.ts`, variabel env pooling DB, dan panduan [`deployment.md`](../05-deployment/deployment.md).
-- **Target Kunci:** Milestone M5–M6 (Minggu 10).
+### 10. Hosting Backend — `[ADA]` konfigurasi (`vercel.json` & `render.yaml`) / `[RENCANA]` keputusan & verifikasi produksi final
+- **Terimplementasi (`[ADA]`):** Konfigurasi kedua platform sudah tersedia di repository:
+  1. **Vercel Multi-Services (`vercel.json`):** 1 proyek, 1 domain untuk `bukukita-backend` (native ESM `entrypoint: src/app.ts`, `buildCommand: npm run build:vercel`, auto-CORS `VERCEL_URL` & `VERCEL_PROJECT_PRODUCTION_URL`, pool `prisma.ts` `max: process.env.VERCEL ? 3 : 10`), `admin-web` (`/admin`), dan `pengunjung-web` (`/`), lihat [`render-vercel-deploy.md`](../05-deployment/render-vercel-deploy.md).
+  2. **Render Blueprint (`render.yaml`):** Alternatif PaaS Node.js long-running untuk `bukukita-backend` (region `singapore`, `healthCheckPath: /api/v1/health`, `src/server.ts` listen `0.0.0.0` saat `!process.env.VERCEL`).
+- **Masih `[RENCANA]`:** Penetapan platform hosting produksi final, aktivasi kunci produksi Xendit, serta verifikasi runtime URL publik produksi.
+- **Dampak:** Pengaturan env produksi, URL webhook Xendit, Site URL Supabase Auth, dan konfigurasi `API_BASE_URL` APK rilis mobile.
+- **Target Kunci:** Sebelum go-live produksi penuh.
 
 ### 11. Riwayat Rekomendasi
 - **Pertanyaan:** Perlu atau tidaknya menyimpan riwayat hasil rekomendasi SAW per pengguna/sesi.
@@ -94,6 +100,10 @@ Dokumen ini berfungsi sebagai *Decision Register* untuk melacak keputusan arsite
 
 ## C. Referensi Silang ADR & Dokumen Terkait
 - [`docs-proyek-ebook-ecommerce.md`](../docs-proyek-ebook-ecommerce.md) — Indeks & sumber kebenaran utama
-- [`01-single-seller-b2c`](../adr/0001-single-seller-b2c.md) — ADR-0001 Model Bisnis Single-Seller
-- [`02-backend-only-saw`](../adr/0002-backend-only-saw.md) — ADR-0002 Perhitungan SAW Hanya di Backend
-- [`03-admin-web-sebelum-mobile`](../adr/0003-admin-web-sebelum-mobile.md) — ADR-0003 Urutan Pengembangan
+- [`0001-single-seller-b2c.md`](../adr/0001-single-seller-b2c.md) — ADR-0001 Model Bisnis Single-Seller
+- [`0002-backend-only-saw.md`](../adr/0002-backend-only-saw.md) — ADR-0002 Perhitungan SAW Hanya di Backend
+- [`0003-admin-web-sebelum-mobile.md`](../adr/0003-admin-web-sebelum-mobile.md) — ADR-0003 Urutan Pengembangan
+- [`0004-supabase-auth.md`](../adr/0004-supabase-auth.md) — ADR-0004 Autentikasi Supabase Auth
+- [`0005-payment-gateway-nyata.md`](../adr/0005-payment-gateway-nyata.md) — ADR-0005 Payment Gateway Nyata (Xendit Dynamic QRIS)
+- [`0006-pdf-storage-privat-signed-url.md`](../adr/0006-pdf-storage-privat-signed-url.md) — ADR-0006 Storage PDF Privat & Signed URL
+- [`0007-pengunjung-web-dipertahankan.md`](../adr/0007-pengunjung-web-dipertahankan.md) — ADR-0007 Portal Pengunjung Web Dipertahankan

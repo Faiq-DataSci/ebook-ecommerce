@@ -1,6 +1,6 @@
 # Rencana Proyek (`Project Plan`)
 
-**Status:** `[ADA]` (Fase 0, Fase 1 Backend, Fase 2 Admin Web, & Fase 3 Pengunjung Web + Mobile remote default telah diimplementasikan dan lulus pengujian otomatis 5–6 Des 2026) | `[RENCANA]` (Fase 4: uji E2E live penuh `admin-web` & perangkat `mobile`, audit penetrasi runtime live, penguncian Keputusan #5–#11, dan deployment cloud)
+**Status:** `[ADA]` (Fase 0, Fase 1 Backend, Fase 2 Admin Web, & Fase 3 Pengunjung Web + Mobile remote default telah diimplementasikan beserta manifest deployment `vercel.json` & `render.yaml` serta guard keamanan `security-check.mjs`; pengujian otomatis diverifikasi 5–6 Des 2026 sebelum penambahan kasus uji commit `a71bdbc` & `e6e102d`) | `[RENCANA]` (Fase 4: re-eksekusi tes pasca-commit 6 Des, uji E2E live penuh `admin-web` & perangkat `mobile`, audit penetrasi runtime live & RLS detail Supabase, finalisasi Keputusan #5–#11, dan verifikasi runtime URL live produksi)
 
 Dokumen ini menjadi panduan eksekusi resmi pengembangan **Sistem Informasi E-Commerce E-Book dan SPK (Metode SAW)** dengan merujuk pada sumber kebenaran utama [`docs-proyek-ebook-ecommerce.md`](../docs-proyek-ebook-ecommerce.md) serta aturan terkunci di [`AGENTS.md`](../../AGENTS.md).
 
@@ -13,7 +13,7 @@ Dokumen ini menjadi panduan eksekusi resmi pengembangan **Sistem Informasi E-Com
 | Atribut | Keterangan | Status |
 |---|---|---|
 | **Nama Proyek** | Sistem Informasi E-Commerce E-Book dan SPK Berbasis Mobile (Metode SAW) | `[ADA]` |
-| **Nama Aplikasi** | E-Book Store *(nama final masih menunggu keputusan #8)* | `[RENCANA]` |
+| **Nama Aplikasi** | **BUKU KITA** *(diterapkan pada `admin-web`, `pengunjung-web`, `mobile/ebook_store`, & callback auth backend; pengesahan formal & logo final menunggu keputusan #8)* | `[ADA]` sebagian / `[RENCANA]` final |
 | **Konteks Akademik** | Proyek Sains Data — Sistem Informasi / SPK (Universitas Putra Bangsa, kelas 2DSRA) | `[ADA]` |
 | **Model Bisnis** | Single-Seller B2C (lihat [ADR-0001](../adr/0001-single-seller-b2c.md)) | `[ADA]` |
 | **Aktor Sistem** | Pelanggan (*Customer*) dan Admin | `[ADA]` |
@@ -61,7 +61,7 @@ flowchart LR
     G1 --> F2["Fase 2: Admin Web (ADA)"]
     F2 --> G2{"Gate 2: CRUD Data Nyata & Build PASS"}
     G2 --> F3["Fase 3: Mobile & Pengunjung Web (ADA)"]
-    F3 --> F4["Fase 4: Pengujian Terpadu, Audit Keamanan & Rilis (RENCANA)"]
+    F3 --> F4["Fase 4: Pengujian Terpadu, Keamanan & Rilis Live (ADA sebagian / RENCANA)"]
 ```
 
 ### Fase 0 — Fondasi Monorepo & Kerangka Awal (`[ADA]`)
@@ -70,13 +70,13 @@ Kondisi aktual yang telah diverifikasi pada repository (lihat [`test-results.md`
 - **Web & Mobile:** Kerangka awal Vite + React di `web/admin-web/` dan `web/pengunjung-web/`, serta kerangka Flutter di `mobile/ebook_store/` sudah tersedia.
 
 ### Fase 1 — Backend API, Migrasi DB, Transaksi & SPK SAW (`[ADA]`)
-1. **Migrasi & Seed Database (`[ADA]`):** Migrasi awal Prisma (`prisma/migrations/20261116000000_init/`), skrip seeding berlabel `"DATA SIMULASI"` untuk kategori, e-book, dan pengguna.
-2. **Autentikasi & Otorisasi (`[ADA]`):** Middleware verifikasi JWT Supabase Auth di backend, endpoint sinkronisasi profil `/api/v1/auth/sync` dan manajemen profil `/api/v1/users/me`, serta otorisasi berdasarkan `UserRole` (`CUSTOMER` / `ADMIN`).
-3. **Katalog & Kategori Publik (`[ADA]`):** Endpoint publik `/api/v1/categories`, `/api/v1/ebooks`, `/api/v1/ebooks/:id` (dengan sanitasi agar `storagePath` privat tidak pernah bocor). Endpoint CRUD admin e-book/kategori `[RENCANA]`.
-4. **Pesanan, Pembayaran Webhook & Akses E-Book (`[ADA]`):** Endpoint `/api/v1/orders`, `/api/v1/orders/me`, `/api/v1/orders/:id`, webhook payment gateway terverifikasi HMAC SHA512 & idempoten `/api/v1/payments/webhook`, serta penerbitan *signed URL* privat dengan batas waktu `/api/v1/ebooks/:id/access-url`.
-5. **Modul SPK SAW (`[ADA]`):** Implementasi fungsi murni SAW di backend (validasi bobot `Σ w_j = 1`, normalisasi Benefit/Cost, perhitungan preferensi `V_i`, tie-breaker alfabetis judul, snapshot hasil) beserta unit test yang cocok dengan perhitungan manual.
-6. **Dashboard & Laporan Admin (`[ADA]`):** Endpoint agregasi ringkasan penjualan, status pesanan, dan laporan periode.
-- **Gate Keluar Fase 1:** Seluruh endpoint lulus `typecheck`, unit & integration test (Vitest + Supertest), dan uji konektivitas ke Supabase berhasil sebelum Fase 2 dimulai.
+1. **Migrasi & Seed Database (`[ADA]`):** Skema **12 model & 4 enum** (`User`, `Category`, `Author`, `Ebook`, `Order`, `OrderItem`, `Payment`, `Transaction`, `EbookAccess`, `AuditLog`, `SawCriterion`, `EbookReview`), **4 migrasi SQL** ter-commit (`20261116000000_init/`, `20261126000000_add_saw_criteria/`, `20261203000000_add_ebook_reviews/`, `20261203120000_add_authors/`), serta skrip seeding berlabel `"DATA SIMULASI"` (`seed.ts` & `seed-data.ts`).
+2. **Autentikasi & Otorisasi (`[ADA]`):** Middleware verifikasi JWT Supabase Auth (`authCache` + kill-switch `isActive`), endpoint publik `/api/v1/auth/public-config`, halaman callback verifikasi email non-API (`GET /`, `GET /auth/verified` via `auth-verification-page.ts` + CSP nonce + auto-sync), sinkronisasi profil `/api/v1/auth/sync`, manajemen profil `GET/PATCH /api/v1/users/me`, serta otorisasi `UserRole` (`CUSTOMER` / `ADMIN`).
+3. **Katalog, Kategori, Penulis & Ulasan (`[ADA]`):** Endpoint publik `/api/v1/categories`, `/api/v1/ebooks`, `/api/v1/ebooks/:id` (tanpa bocor `storagePath`), modul ulasan `/api/v1/ebooks/:id/reviews` (`GET/POST`) & `DELETE .../reviews/me` (pembatasan pembeli sah #6 `[RENCANA]`), serta **seluruh endpoint Admin CRUD** (`/api/v1/admin/ebooks*` + `upload-cover` ke bucket publik `ebook-covers` & `upload-pdf` ke `ebooks-private`, `/admin/categories*`, `/admin/authors*`).
+4. **Pesanan, Pembayaran Webhook, Demo QRIS & Akses E-Book (`[ADA]`):** Endpoint `/api/v1/orders` (inisiasi Xendit Dynamic QRIS & alur gratis Rp 0), `/api/v1/orders/me`, `/api/v1/orders/:id`, pembatalan `POST /api/v1/orders/:id/cancel`, webhook payment gateway terverifikasi `x-callback-token` Xendit + HMAC-SHA512 & idempoten `/api/v1/payments/webhook`, utilitas `/api/v1/payments/demo-qris/*`, transaksi `/api/v1/transactions/my`, serta penerbitan *signed URL* privat **TTL default 300 detik** `/api/v1/ebooks/:id/access-url`.
+5. **Modul SPK SAW (`[ADA]` / snapshot #11 `[RENCANA]`):** Implementasi fungsi murni SAW di backend (validasi bobot ketat `w_j > 0` untuk kriteria aktif & `Σ w_j = 1.0`, normalisasi Benefit/Cost tahan `0`, perhitungan preferensi `V_i`, tie-breaker deterministik judul A–Z & ID, persistensi `saw_criteria` 5 field dinamis, & TTL cache) beserta unit/integration test; penyimpanan snapshot historis hasil SAW (`FR-S05` / Keputusan #11) tetap `[RENCANA]`.
+6. **Dashboard, Operasional & Adaptasi Cloud Admin (`[ADA]`):** Endpoint agregasi ringkasan penjualan (`/admin/dashboard`, `/admin/reports/sales`), manajemen pelanggan/order/payment/access (`/admin/customers*`, `/admin/orders*` + `simulate-payment` & `access`, `/admin/accesses/:id`), serta adaptasi runtime Vercel (`src/app.ts`, `build:vercel`, pool `prisma.ts` `max:3`) dan Render (`render.yaml`).
+- **Gate Keluar Fase 1:** Seluruh endpoint lulus `typecheck`, `build`, `prisma:validate`, unit & integration test (21 file Vitest; 185 tes lulus 5 Des + 2 tes callback baru `e6e102d` perlu re-run), dan uji konektivitas `test:cloud` ke Supabase & Xendit Test Mode berhasil.
 
 ### Fase 2 — Admin Web (`web/admin-web/`) (`[ADA]` / E2E live `[RENCANA]`)
 1. **Migrasi ke TypeScript & Desain Neo-Brutalism:** Mengonversi template `.jsx` ke `.tsx` + `tsconfig.json` dan menerapkan sistem desain neo-brutalism (3 zona intensitas).
@@ -94,10 +94,9 @@ Kondisi aktual yang telah diverifikasi pada repository (lihat [`test-results.md`
    - Menyediakan antarmuka web pelanggan untuk katalog, detail e-book, rekomendasi SAW, alur pembelian, dan akses baca daring sesuai keputusan #1.
 - **Gate Keluar Fase 3:** Seluruh skenario pelanggan di mobile dan web berjalan end-to-end dengan data nyata dari backend; `flutter analyze` dan `flutter test` PASS.
 
-### Fase 4 — Pengujian Terpadu, Audit Keamanan & Deployment (`[RENCANA]`)
-1. Eksekusi seluruh kasus uji pada [`test-cases.md`](../09-testing/test-cases.md) (fungsional, otorisasi 401/403, signed URL expiry, idempotensi webhook, dan verifikasi SAW).
-2. Audit keamanan: verifikasi tidak ada `.env` atau secret di Git, `VITE_*`, maupun kode Dart; verifikasi bucket storage tetap privat.
-3. Finalisasi dokumentasi laporan proyek dan kesiapan deployment.
+### Fase 4 — Pengujian Terpadu, Audit Keamanan & Deployment (`[ADA]` sebagian / `[RENCANA]` rilis live)
+1. **Sudah `[ADA]`:** Audit secret repository (`node scripts/security-check.mjs`, 0 kebocoran pada 6 Des 2026) & `.githooks/pre-commit`; manifest deployment **Vercel Multi-Services** (`vercel.json`, `web/*/vercel.json`) & blueprint alternatif **Render** (`render.yaml`) beserta panduan [`render-vercel-deploy.md`](../05-deployment/render-vercel-deploy.md); distribusi APK Android melalui `AppDownloadSection` pada `web/pengunjung-web`.
+2. **Masih `[RENCANA]`:** Re-eksekusi suite tes pasca-commit 6 Des (`e6e102d` & `a71bdbc`), uji E2E live penuh untuk `admin-web` & perangkat `mobile`, audit penetrasi runtime live & RLS detail Supabase, penguncian final Keputusan #5–#11, CI/CD GitHub Actions penuh, release signing keystore Android, serta verifikasi runtime URL publik produksi.
 
 ---
 
@@ -123,7 +122,7 @@ Jadwal disusun dalam rentang **12 minggu efektif** (dapat disesuaikan dengan kal
 | **R-01** | **Kebocoran file PDF e-book** akibat bucket publik atau signed URL kedaluwarsa terlalu lama | Keamanan | Tinggi | Sedang | Pastikan bucket Supabase Storage disetel **privat**; terbitkan *signed URL* berdurasi pendek hanya setelah verifikasi `EbookAccess` aktif (`!isRevoked`) di backend; gunakan *in-app reader*. |
 | **R-02** | **Inkonsistensi hasil SAW** antara perhitungan manual, backend, dan tampilan klien | Teknis / Akademik | Tinggi | Sedang | Kunci perhitungan SAW hanya di backend ([ADR-0002](../adr/0002-backend-only-saw.md)); selesaikan keputusan #9 (4 vs 5 kriteria); wajibkan unit test backend yang membandingkan output fungsi terhadap dataset manual. |
 | **R-03** | **Kegagalan sinkronisasi webhook payment gateway** di lingkungan lokal/pengujian | Integrasi | Tinggi | Tinggi | Gunakan mode *sandbox* resmi payment gateway dengan verifikasi signature; sediakan dokumentasi tunneling lokal untuk uji webhook serta mekanisme *idempotency key* pada tabel `payments`/`transactions`. |
-| **R-04** | **Ketidaksesuaian stack template** (`admin-web` masih `.jsx`, `ebook_store` belum ada Riverpod/Dio) | Teknis | Sedang | Tinggi | Jadwalkan migrasi TypeScript pada awal Fase 2 dan penambahan paket Flutter pada awal Fase 3 sebelum fitur bisnis dibangun. |
+| **R-04** | **Ketidaksesuaian stack template** (`admin-web` & `pengunjung-web` dulu `.jsx`, `ebook_store` dulu tanpa Riverpod/Dio/`pdfrx`) | Teknis | Sedang | Rendah *(Termitigasi `[ADA]`)* | **Terselesaikan (`[ADA]`):** `admin-web` & `pengunjung-web` telah menggunakan TypeScript `^6.0.3`, dan `mobile/ebook_store` telah menggunakan `flutter_riverpod`, `dio`, `flutter_secure_storage`, serta `pdfrx`. |
 | **R-05** | **Hambatan lingkungan Windows** (mis. symlink Flutter gagal atau command `EPERM` Node.js) | Lingkungan | Rendah | Sedang | Pastikan Windows Developer Mode aktif sebelum menjalankan `flutter analyze`/`build`; dokumentasikan langkah pemulihan di [`troubleshooting.md`](../10-maintenance/troubleshooting.md). |
 | **R-06** | **Keterlambatan penentuan keputusan terbuka (#5–#11)** menghambat desain skema lanjutan | Manajemen | Sedang | Sedang | Tetapkan batas waktu penguncian seluruh keputusan terbuka pada **M1 (Minggu 2)** sebelum migrasi database final dijalankan. |
 
