@@ -203,12 +203,43 @@ function AdminAppContent() {
   )
 }
 
+function normalizeAdminTelemetryRoute(rawPath: string): string {
+  if (rawPath === '/' || rawPath === '/admin' || rawPath === '/admin/') {
+    return '/admin/dashboard'
+  }
+  if (rawPath === '/login') {
+    return '/admin/login'
+  }
+  return rawPath
+}
+
+function AdminVercelTelemetry() {
+  const [route, setRoute] = useState<string>(() =>
+    normalizeAdminTelemetryRoute(window.location.pathname),
+  )
+
+  useEffect(() => {
+    const handleRouteChange = () => {
+      setRoute(normalizeAdminTelemetryRoute(window.location.pathname))
+    }
+
+    window.addEventListener('popstate', handleRouteChange)
+    return () => window.removeEventListener('popstate', handleRouteChange)
+  }, [])
+
+  return (
+    <>
+      <Analytics />
+      <SpeedInsights route={route} />
+    </>
+  )
+}
+
 export function App() {
   return (
     <AuthProvider>
       <AdminAppContent />
-      <Analytics />
-      <SpeedInsights />
+      <AdminVercelTelemetry />
     </AuthProvider>
   )
 }

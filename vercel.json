@@ -27,7 +27,7 @@
       "outputDirectory": "dist",
       "rewrites": [
         {
-          "source": "/(.*)",
+          "source": "/((?!_vercel/).*)",
           "destination": "/index.html"
         }
       ]
@@ -59,7 +59,7 @@
       }
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!_vercel/).*)",
       "destination": {
         "service": "pengunjung-web"
       }

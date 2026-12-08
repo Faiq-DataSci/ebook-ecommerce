@@ -3,9 +3,12 @@ import {
   BrowserRouter,
   Routes,
   Route,
+  matchPath,
   useLocation,
   useNavigate,
 } from 'react-router-dom';
+import { Analytics } from '@vercel/analytics/react';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 import { Lock, LogIn, UserCheck } from 'lucide-react';
 import { ROUTES } from '../constants/routes';
 import { useAuth } from '../features/auth/hooks/useAuth';
@@ -29,6 +32,28 @@ import { AccountPage } from '../features/auth/pages/AccountPage';
 import { LibraryPage } from '../features/library/pages/LibraryPage';
 import { PurchaseHistoryPage } from '../features/orders/pages/PurchaseHistoryPage';
 import { TransactionDetailPage } from '../features/orders/pages/TransactionDetailPage';
+
+function resolveSpeedInsightsRoute(pathname: string): string {
+  if (matchPath(ROUTES.BOOK_DETAIL(), pathname)) {
+    return '/books/[id]';
+  }
+  if (matchPath(ROUTES.ORDER_DETAIL(), pathname)) {
+    return '/orders/[id]';
+  }
+  return pathname;
+}
+
+function VercelTelemetry() {
+  const { pathname } = useLocation();
+  const route = resolveSpeedInsightsRoute(pathname);
+
+  return (
+    <>
+      <Analytics />
+      <SpeedInsights route={route} />
+    </>
+  );
+}
 
 function ScrollRestorationHandler() {
   const { pathname, hash } = useLocation();
@@ -239,6 +264,7 @@ function NotFoundPage() {
 export function AppRouter() {
   return (
     <BrowserRouter>
+      <VercelTelemetry />
       <PageTransitionProvider>
         <ScrollRestorationHandler />
         <Routes>
