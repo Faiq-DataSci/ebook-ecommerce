@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Analytics } from '@vercel/analytics/react'
+import { SpeedInsights } from '@vercel/speed-insights/react'
 import { AdminLayout } from './app/layouts/AdminLayout'
 import { resolveRouteMeta } from './app/navigation/adminNavigation'
 import { useSidebar } from './app/hooks/useSidebar'
@@ -207,6 +208,7 @@ export function App() {
     <AuthProvider>
       <AdminAppContent />
       <Analytics />
+      <SpeedInsights />
     </AuthProvider>
   )
 }
