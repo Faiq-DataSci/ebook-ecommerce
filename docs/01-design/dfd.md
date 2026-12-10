@@ -1,137 +1,96 @@
 # Data Flow Diagram (`DFD`)
 
-**Status:** `[RENCANA]` — Seluruh diagram aliran data di bawah ini bersifat rancangan sistem karena fitur bisnis, integrasi *payment gateway*, `SPK SAW`, dan akses *signed URL* belum diimplementasikan di `backend/`.
+**Status:** `[ADA]` — Seluruh arus data bisnis inti, integrasi **Supabase Auth**, **Supabase Storage** (privat & publik), **Xendit Dynamic QRIS**, **Ulasan (`ebook_reviews`)**, **Penulis (`authors`)**, dan **SPK SAW** telah terimplementasi di `backend/src/` serta dimodelkan lengkap dengan notasi **Yourdon & DeMarco** pada [`docs/diagram/04-system-architecture/architecture-diagrams.drawio`](../diagram/04-system-architecture/architecture-diagrams.drawio) (`DFD Context`, `DFD Level 0`, `DFD Level 1`) dan [`docs/diagram/05-spk/spk-saw.drawio`](../diagram/05-spk/spk-saw.drawio) (`SAW Data Flow`). Sisa `[RENCANA]`: tabel snapshot historis SAW (Keputusan #11).
 
 ---
 
 ## 1. Tujuan DFD & Notasi
 
-Dokumen ini memodelkan **arus data** (*data flow*) pada **Sistem Informasi E-Commerce E-Book dan SPK Metode SAW** (bukan urutan tampilan antarmuka) untuk memastikan setiap proses memiliki masukan, keluaran, penyimpanan (*data store*), dan kontrol keamanan yang jelas.
-
-- **Notasi Mermaid `flowchart`:**
-  - Kotak persegi `[Nama]`: **Entitas Eksternal** (*External Entity*)
-  - Lingkaran ganda `((No Nama))`: **Proses** (*Process*)
-  - Silinder `[(Nama)]`: **Data Store**
+Dokumen ini memodelkan **arus data** (*data flow*) pada **Sistem Informasi E-Commerce E-Book (BUKU KITA) dan SPK Metode SAW** dengan notasi **Yourdon & DeMarco**:
+- **Entitas Eksternal:** Persegi panjang (`Pengunjung`, `Pelanggan`, `Admin`, `Supabase Auth`, `Xendit Payment Gateway`, `Supabase Storage`).
+- **Proses:** Lingkaran bernomor (`0.0`, `1.0` s.d. `8.0`, sub-proses `3.1`–`3.4`, `4.1`–`6.2`).
+- **Data Store:** Dua garis paralel horizontal terbuka kiri dan kanan (`D1` s.d. `D9` yang memetakan seluruh **12 tabel PostgreSQL aktual**).
 
 ---
 
-## 2. Daftar Entitas Eksternal, Proses, & Data Store
+## 2. Daftar Entitas Eksternal, Proses & Data Store (12 Tabel Aktual)
 
-- **Entitas Eksternal:** `Pelanggan`, `Admin`, `Supabase Auth`, `Payment Gateway`, `Supabase Storage` (layanan objek privat).
-- **Proses Utama (Level 1):** `1.0` Manajemen Autentikasi & Profil, `2.0` Manajemen Katalog & Kategori, `3.0` Perhitungan Rekomendasi SAW, `4.0` Manajemen Pesanan, `5.0` Verifikasi Pembayaran & Penerbitan Akses, `6.0` Akses PDF via Signed URL, `7.0` Administrasi & Pelaporan.
-- **Data Store:** `D1 Data Pengguna (users)`, `D2 Data Kategori (categories)`, `D3 Data E-Book (ebooks)`, `D4 Data Pesanan & Item (orders, order_items)`, `D5 Data Pembayaran (payments)`, `D6 Data Transaksi (transactions)`, `D7 Data Hak Akses (ebook_accesses)`, `D8 Konfigurasi & Snapshot SAW [RENCANA]`, `D9 Storage PDF Privat`.
+- **Entitas Eksternal (6):** `Pengunjung`, `Pelanggan`, `Admin`, `Supabase Auth`, `Xendit Payment Gateway`, `Supabase Storage` (Bucket Privat `ebooks-private` & Bucket Publik `ebook-covers`).
+- **Proses Utama — DFD Level 0 (8):**
+  1. `1.0` Autentikasi & Profil
+  2. `2.0` Katalog, Kategori & Penulis
+  3. `3.0` Rekomendasi SPK SAW *(Backend-Only, Terisolasi dari Transaksi)*
+  4. `4.0` Manajemen Pesanan *(Berbayar, Gratis Rp 0 & Pembatalan)*
+  5. `5.0` Pembayaran & Webhook *(Webhook Idempoten, Sync Xendit & Demo Test Mode)*
+  6. `6.0` Hak Akses & Signed URL PDF *(TTL 300 dtk & Kontrol Admin)*
+  7. `7.0` Ulasan & Rating E-Book
+  8. `8.0` Dashboard KPI & Pelaporan
+- **Data Store (D1 s.d. D9 — 12 Tabel Aktual):**
+  - `D1`: `users`
+  - `D2`: `categories` & `authors`
+  - `D3`: `ebooks`
+  - `D4`: `saw_criteria`
+  - `D5`: `orders` & `order_items`
+  - `D6`: `payments`
+  - `D7`: `transactions` & `ebook_accesses`
+  - `D8`: `ebook_reviews`
+  - `D9`: `audit_logs`
 
 ---
 
-## 3. DFD Level 0: Diagram Konteks (`[RENCANA]`)
+## 3. DFD Context (Level Konteks — Proses `0.0`) (`[ADA]`)
 
 ```mermaid
 flowchart LR
-    Customer["Pelanggan"]
-    Admin["Admin"]
+    Guest["Pengunjung (Web & Mobile)"]
+    Customer["Pelanggan (CUSTOMER)"]
+    Admin["Admin (Admin Web)"]
     Auth["Supabase Auth"]
-    PG["Payment Gateway"]
-    Storage["Supabase Storage (Privat)"]
+    PG["Xendit Payment Gateway"]
+    Storage["Supabase Storage (Privat & Publik)"]
 
     System(("0.0 Sistem Informasi E-Commerce E-Book & SPK SAW"))
 
-    Customer -->|"Kredensial / Bearer JWT, Query Katalog & SAW, Data Checkout"| System
-    System -->|"Profil, Katalog & Rekomendasi SAW, Status Order, Signed URL PDF"| Customer
+    Guest -->|"Kueri Katalog, Ulasan & SAW, Data Registrasi"| System
+    System -->|"Katalog Aktif, Detail, Ulasan & Peringkat SAW"| Guest
 
-    Admin -->|"Bearer JWT Admin, Data Kategori/E-Book & PDF, Bobot SAW"| System
-    System -->|"Dashboard, Laporan Penjualan, Data Order/Transaksi"| Admin
+    Customer -->|"JWT, Profil, Order/Batal, Ulasan & Minta Akses PDF"| System
+    System -->|"Detail Order & QRIS, Riwayat Transaksi, Signed URL PDF"| Customer
 
-    System <-->|"Verifikasi JWT & Klaim User"| Auth
-    System -->|"Inisiasi Pembayaran"| PG
-    PG -->|"Notifikasi Status Webhook + Signature"| System
-    System <-->|"Unggah PDF & Permintaan Signed URL"| Storage
+    Admin -->|"Login Admin, CRUD Katalog/Kategori/Penulis, Bobot SAW, Cabut Akses"| System
+    System -->|"Dashboard KPI, Monitoring Order/Bayar & Laporan Penjualan"| Admin
+
+    System -->|"Validasi JWT & Verifikasi Email"| Auth
+    Auth -->|"Identitas User & Role Terverifikasi"| System
+
+    System -->|"Request Dynamic QRIS, Sync Status & ACK HTTP 200"| PG
+    PG -->|"Payload QRIS & Callback Webhook Status"| System
+
+    System -->|"Upload Cover, Signed PDF Privat & Request Signed URL"| Storage
+    Storage -->|"Cover URL, Storage Path & Signed URL (300 dtk)"| System
 ```
 
 ---
 
-## 4. DFD Level 1: Proses Utama (`[RENCANA]`)
+## 4. Ringkasan Arus Data & Kontrol Keamanan per Proses (DFD Level 0) (`[ADA]`)
 
-```mermaid
-flowchart LR
-    Customer["Pelanggan"]
-    Admin["Admin"]
-    Auth["Supabase Auth"]
-    PG["Payment Gateway"]
-
-    P1(("1.0 Autentikasi & Profil"))
-    P2(("2.0 Katalog & Kategori"))
-    P3(("3.0 Rekomendasi SAW"))
-    P4(("4.0 Manajemen Pesanan"))
-    P5(("5.0 Verifikasi Pembayaran & Penerbitan Akses"))
-    P6(("6.0 Akses PDF via Signed URL"))
-    P7(("7.0 Administrasi & Pelaporan"))
-
-    D1[("D1 Data Pengguna")]
-    D2[("D2 Data Kategori")]
-    D3[("D3 Data E-Book")]
-    D4[("D4 Data Pesanan & Item")]
-    D5[("D5 Data Pembayaran")]
-    D6[("D6 Data Transaksi")]
-    D7[("D7 Data Hak Akses")]
-    D8[("D8 Konfigurasi & Snapshot SAW [RENCANA]")]
-    D9[("D9 Storage PDF Privat")]
-
-    Customer <-->|"JWT & Profil"| P1
-    Admin <-->|"JWT Admin"| P1
-    P1 <-->|"Verifikasi Token"| Auth
-    P1 <-->|"Sinkronisasi User"| D1
-
-    Customer <-->|"Filter & Metadata Katalog"| P2
-    Admin -->|"CRUD Kategori, E-Book & PDF"| P2
-    P2 <--> D2
-    P2 <--> D3
-    P2 -->|"Simpan PDF Privat"| D9
-
-    Customer <-->|"Permintaan & Peringkat SAW"| P3
-    Admin -->|"Kelola Bobot SAW"| P3
-    D3 -->|"Atribut E-Book Aktif"| P3
-    P3 <--> D8
-
-    Customer <-->|"Daftar ebookIds & Order PENDING"| P4
-    D3 -->|"Harga Resmi Ebook"| P4
-    D7 -->|"Cek Kepemilikan"| P4
-    P4 <--> D4
-
-    Customer -->|"Inisiasi Bayar"| P5
-    P5 <-->|"Request Bayar & Webhook"| PG
-    D4 <-->|"Update Status PAID"| P5
-    P5 <--> D5
-    P5 -->|"Catat Transaksi"| D6
-    P5 -->|"Aktifkan EbookAccess"| D7
-
-    Customer <-->|"Request Akses & Signed URL"| P6
-    D7 -->|"Validasi EbookAccess"| P6
-    D3 -->|"storagePath"| P6
-    D9 <-->|"Signed URL TTL Singkat"| P6
-
-    Admin <-->|"Pantau Data & Laporan"| P7
-    D1 --> P7
-    D4 --> P7
-    D5 --> P7
-    D6 --> P7
-    D7 -->|"Cabut/Pulihkan Akses"| P7
-```
-
----
-
-## 5. Penjelasan Arus Data & Tabel Validasi per Proses (`[RENCANA]`)
-
-| Proses | Masukan | Keluaran | Data Store | Kontrol Keamanan | Status |
+| Proses | Masukan Utama | Keluaran Utama | Data Store | Kontrol Keamanan Aktual | Status |
 |---|---|---|---|---|---|
-| **1.0 Autentikasi & Profil** | *Bearer JWT* dari klien, update `fullName`/`phone`. | Profil `User` & peran (`CUSTOMER` / `ADMIN`). | `D1 (users)` | Verifikasi `JWT` ke Supabase Auth; cek `isActive`; tolak mutasi `role` oleh klien. | `[RENCANA]` |
-| **2.0 Katalog & Kategori** | Query `search`/`categoryId`/`page`, payload CRUD & file PDF Admin. | Metadata katalog aktif (tanpa `storagePath`). | `D2`, `D3`, `D9` | Publik hanya baca `isActive = true`; tulis wajib role `ADMIN` + validasi Zod & tipe PDF. | `[RENCANA]` |
-| **3.0 Rekomendasi SAW** | Query filter opsional (Pelanggan); bobot kriteria (Admin). | Daftar `e-book` berperingkat + `sawScore`. | `D3`, `D8` `[RENCANA]` | Hitung **hanya di `backend`**; tolak bobot klien publik; validasi `Σ bobot = 1.0`. | `[RENCANA]` |
-| **4.0 Manajemen Pesanan** | `ebookIds` dari Pelanggan terautentikasi. | `Order` (`PENDING`) + `OrderItem` (`unitPrice` snapshot). | `D3`, `D4`, `D7` | Wajib role `CUSTOMER`; harga diambil dari `D3`; tolak jika `EbookAccess` sudah ada (`409`). | `[RENCANA]` |
-| **5.0 Verifikasi Pembayaran & Penerbitan Akses** | Inisiasi bayar Pelanggan; *webhook* Payment Gateway. | Instruksi bayar; `Transaction` & `EbookAccess` aktif. | `D4`, `D5`, `D6`, `D7` | Verifikasi *signature webhook*, cek nominal, *idempotensi*, dan `prisma.$transaction`. | `[RENCANA]` |
-| **6.0 Akses PDF via Signed URL** | `ebookId` + *Bearer JWT* Pelanggan. | `signedUrl` sementara + `expiresInSeconds`. | `D3`, `D7`, `D9` | Wajib ada `EbookAccess` aktif (`isRevoked = false`); file PDF tidak untuk unduhan publik bebas. | `[RENCANA]` |
-| **7.0 Administrasi & Pelaporan** | Filter laporan tanggal/status, perintah `isRevoked` oleh Admin. | Ringkasan penjualan, daftar transaksi, status akses. | `D1`, `D4`, `D5`, `D6`, `D7` | Wajib role `ADMIN` di `backend`; validasi rentang tanggal via Zod. | `[RENCANA]` |
+| **1.0 Autentikasi & Profil** | Registrasi/Login (`Pengunjung`), JWT & update `fullName`/`phone` (`Pelanggan`), Login & status user (`Admin`). | Profil `User`, peran (`CUSTOMER`/`ADMIN`), callback `/auth/verified`. | `D1 (users)` | Verifikasi `JWT` ke Supabase Auth + `authCache`; cek kill-switch `isActive`; tolak mutasi `role` klien. | `[ADA]` |
+| **2.0 Katalog, Kategori & Penulis** | Query katalog (`Pengunjung`/`Pelanggan`), CRUD & upload cover/PDF (`Admin`). | Metadata katalog aktif (tanpa `storagePath`), URL sampul & path PDF. | `D2 (categories, authors)`, `D3 (ebooks)` | Publik hanya baca `isActive = true`; tulis wajib `ADMIN` + validasi Zod, magic bytes `%PDF-` / gambar, dan Signed Upload PDF. | `[ADA]` |
+| **3.0 Rekomendasi SPK SAW** | Query `categoryId`/`limit` (`Pengunjung`/`Pelanggan`), bobot kriteria (`Admin`). | Peringkat e-book terurut + `sawScore` & `displayScore`. | `D3 (ebooks)` *(read-only)*, `D4 (saw_criteria)` | Hitung **100% di backend** (`saw.service.ts`); bobot klien ditolak; validasi `w_j > 0` & `Σw_j = 1.0`; **terisolasi penuh dari `D5/D6/D7`**. | `[ADA]` |
+| **4.0 Manajemen Pesanan** | `{ ebookIds }` / pembatalan (`Pelanggan`). | `Order` (`PENDING` + QRIS, `PAID` langsung jika `Rp 0`, atau `CANCELLED`). | `D3`, `D5 (orders, order_items)`, `D6 (payments)`, `D7` | Wajib JWT + `isActive`; harga strictly dari DB; anti-duplikasi `409`; anti-IDOR; jalur gratis `Rp 0` tanpa baris `Payment`/`Transaction`. | `[ADA]` |
+| **5.0 Pembayaran & Webhook** | Callback Webhook `Xendit`, Sync `GET /orders/:id`, Demo QRIS / Admin Simulator (Test Mode). | `HTTP 200 OK`, `Payment VERIFIED/FAILED/EXPIRED`, `Transaction`, `EbookAccess`. | `D3`, `D5`, `D6`, `D7 (transactions, ebook_accesses)`, `D9 (audit_logs)` | Verifikasi `x-callback-token` / HMAC-SHA512 (`timingSafeEqual`), cek nominal, idempotent replay, `prisma.$transaction`, dan clear `catalogCache`/`sawCache`. | `[ADA]` |
+| **6.0 Hak Akses & Signed URL PDF** | `GET /ebooks/:id/access-url` (`Pelanggan`), perintah revoke/restore (`Admin`). | `signedUrl` sementara (TTL **300 dtk**), status `isRevoked`, `AuditLog`. | `D3`, `D7`, `D9` | Wajib `EbookAccess` aktif & `!isRevoked` (atau inspeksi `ADMIN`); file PDF di bucket privat `ebooks-private` tanpa unduhan publik bebas. | `[ADA]` |
+| **7.0 Ulasan & Rating E-Book** | `GET /reviews` (`Pengunjung`/`Pelanggan`), `POST`/`DELETE /reviews` (`Pelanggan`). | Daftar ulasan, ringkasan rating, pembaruan `ebooks.rating_avg`. | `D3`, `D7` *(cek verified)*, `D8 (ebook_reviews)` | Unik 1 ulasan per `(user_id, ebook_id)`; `rating CHECK (1..5)`; penanda `isVerifiedPurchase`; hitung ulang `rating_avg` & clear `catalogCache`/`sawCache`. | `[ADA]` |
+| **8.0 Dashboard KPI & Pelaporan** | Filter periode/status (`Admin`). | Ringkasan KPI dashboard, monitoring order/bayar/transaksi, laporan penjualan. | `D1`, `D3`, `D5`, `D6`, `D7` | Wajib `authenticate` + `authorize('ADMIN')` pada seluruh `/api/v1/admin/*`; validasi parameter query via Zod. | `[ADA]` |
 
-- **Contoh Data Aliran Katalog (`"DATA SIMULASI"`):** `{ "title": "DATA SIMULASI - Basis Data Terapan", "price": "65000.00", "sawScore": 0.875, "rank": 1 }`.
+---
+
+## 5. Dekomposisi Level 1 & Balancing (`[ADA]`)
+
+1. **Dekomposisi Transaksi, Pembayaran & Akses (`4.1`–`4.3`, `5.1`–`5.2`, `6.1`–`6.2`):** Tersedia dalam notasi Yourdon & DeMarco pada halaman **`DFD Level 1`** di [`architecture-diagrams.drawio`](../diagram/04-system-architecture/architecture-diagrams.drawio), balanced penuh terhadap Proses `4.0`, `5.0`, dan `6.0` pada `DFD Level 0`.
+2. **Dekomposisi SPK SAW (`3.1`–`3.4`):** Tersedia dalam notasi Yourdon & DeMarco pada halaman **`SAW Data Flow`** di [`spk-saw.drawio`](../diagram/05-spk/spk-saw.drawio), balanced penuh terhadap Proses `3.0` pada `DFD Level 0` termasuk `C1: sawCache` dan batas isolasi `D5/D6/D7`.
 
 ---
 
@@ -139,6 +98,6 @@ flowchart LR
 
 | Kategori Data | Contoh | Aturan Perlindungan |
 |---|---|---|
-| **Rahasia Server & Gateway** | `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, *webhook secret* | Disimpan hanya di `.env` `backend/` (diabaikan Git); dilarang masuk ke `VITE_*` atau kode Flutter. |
-| **File PDF & `storagePath`** | File PDF `e-book`, kolom `ebooks.storage_path` | File disimpan di `D9` (`bucket privat`); `storagePath` disaring dari respons publik; baca hanya via `signed URL` TTL singkat untuk pemilik `EbookAccess`. |
-| **Data Finansial & Token** | `JWT`, `Order`, `Payment`, `Transaction` | Transmisi via HTTPS; isolasi kepemilikan data berdasarkan `userId` dari `JWT` terverifikasi (anti-IDOR). |
+| **Rahasia Server & Gateway** | `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, `PAYMENT_GATEWAY_WEBHOOK_SECRET` | Disimpan hanya di `.env` / Env Vars `backend/` (diabaikan Git; diaudit `security-check.mjs`); dilarang masuk ke `VITE_*` atau kode Flutter. |
+| **File PDF & `storagePath`** | File PDF `e-book`, kolom `ebooks.storage_path` | Disimpan di bucket privat `ebooks-private`; `storagePath` disaring dari respons publik; baca hanya via `signed URL` TTL **300 dtk**. |
+| **Data Finansial & Token** | `JWT`, `Order`, `Payment`, `Transaction` | Transmisi via HTTPS; isolasi kepemilikan berbasis `userId` dari JWT terverifikasi (anti-IDOR) dan `no-store` cache headers. |

@@ -1,8 +1,8 @@
 # Diagram Audit Report dan Laporan Design Refinement (`docs/diagram/`)
 
-**Tanggal Audit & Refinement:** 2 Desember 2026  
-**Ruang Lingkup:** Audit codebase aktual (`backend/`, `web/admin-web/`, `web/pengunjung-web/`, `mobile/ebook_store/`), skema & migrasi PostgreSQL (`backend/prisma/`), dokumentasi proyek (`docs/`), serta **Design Refinement, Layout Optimization, Visual Quality Audit, Typography Simplification, dan penambahan `Combined Actor Business Flowchart`** terhadap seluruh 5 file `.drawio` di `docs/diagram/`.  
-**Prinsip Utama:** *Improve the visual quality without changing the system meaning.* Tidak ada source code maupun database yang diubah.
+**Tanggal Audit & Refinement:** 2 Desember 2026 *(Pembaruan Penuh Seluruh 44 Halaman: 10 Desember 2026)*  
+**Ruang Lingkup:** Sinkronisasi menyeluruh seluruh **5 file `.drawio` (44 halaman)** terhadap codebase aktual (**12 tabel & 4 migrasi SQL**, 3 aktor utama `Pengunjung` / `Pelanggan` / `Admin`, modul `reviews` & `authors`, jalur e-book gratis `Rp 0`, `/auth/verified`, `/upload-pdf-url`, `syncPendingOrderWithXendit`, Demo/Simulasi QRIS Test Mode, manifest `vercel.json` Multi-Services & `render.yaml`, notasi **Yourdon & DeMarco** pada seluruh 4 halaman DFD, serta pembaruan dokumen [use-case-diagram.md](../01-design/use-case-diagram.md) & [dfd.md](../01-design/dfd.md)).  
+**Prinsip Utama:** Menyelaraskan 100% seluruh diagram dokumentasi dengan implementasi codebase aktual tanpa mengubah source code maupun database.
 
 ---
 
@@ -22,12 +22,12 @@
 
 Sumber verifikasi langsung: [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma), [`20261116000000_init/migration.sql`](../../backend/prisma/migrations/20261116000000_init/migration.sql), dan [`20261126000000_add_saw_criteria/migration.sql`](../../backend/prisma/migrations/20261126000000_add_saw_criteria/migration.sql).
 
-- **Total Tabel Fisik:** **10 tabel** pada snapshot diagram `.drawio` 2 Des 2026 (`users`, `categories`, `ebooks`, `orders`, `order_items`, `payments`, `transactions`, `ebook_accesses`, `audit_logs`, `saw_criteria`). *(Pembaruan codebase 3–6 Des 2026: `schema.prisma` kini memuat **12 tabel** dengan tambahan `ebook_reviews` & `authors` melalui migrasi `20261203000000_add_ebook_reviews` dan `20261203120000_add_authors`; diagram `.drawio` belum diperbarui.)*
+- **Total Tabel Fisik:** **12 tabel** (telah disinkronkan penuh di seluruh 5 file `.drawio` pada 10 Des 2026: `users`, `categories`, `authors`, `ebooks`, `ebook_reviews`, `orders`, `order_items`, `payments`, `transactions`, `ebook_accesses`, `audit_logs`, `saw_criteria`) melalui **4 migrasi SQL** (`20261116000000_init`, `20261126000000_add_saw_criteria`, `20261203000000_add_ebook_reviews`, `20261203120000_add_authors`).
 - **Total PostgreSQL Enum:** **4 enum** (`UserRole`, `OrderStatus`, `PaymentStatus`, `SawCriterionType`).
-- **Total Foreign Key:** **12 FK** (seluruhnya `ON UPDATE CASCADE`; 9 `ON DELETE RESTRICT`, 2 `ON DELETE CASCADE` pada `order_items.order_id` dan `payments.order_id`, 1 `ON DELETE SET NULL` pada `audit_logs.actor_id`).
-- **Composite Unique Constraints Kritis:** `order_items(order_id, ebook_id)` dan `ebook_accesses(user_id, ebook_id)`.
-- **Domain Integrity CHECK Constraints:** **7 constraint** (`ebooks.price >= 0`, `ebooks.rating_avg BETWEEN 0 AND 5`, `ebooks.sales_count >= 0`, `orders.total_amount >= 0`, `order_items.unit_price >= 0`, `payments.amount > 0`, `transactions.amount > 0`).
-- **Normalisasi:** Memenuhi **3NF** (dan BCNF pada mayoritas tabel entitas inti) dengan denormalisasi terkontrol yang terjustifikasi (`order_items.unit_price`, `orders.total_amount`, `ebooks.sales_count`, `transactions.user_id`).
+- **Total Foreign Key:** **15 FK** (seluruhnya `ON UPDATE CASCADE`; **10 `ON DELETE RESTRICT`**, **4 `ON DELETE CASCADE`** pada `order_items.order_id`, `payments.order_id`, `ebook_reviews.ebook_id`, `ebook_reviews.user_id`, dan **1 `ON DELETE SET NULL`** pada `audit_logs.actor_id`).
+- **Composite Unique Constraints Kritis:** **3 constraint** — `order_items(order_id, ebook_id)`, `ebook_accesses(user_id, ebook_id)`, dan `ebook_reviews(user_id, ebook_id)`.
+- **Domain Integrity CHECK Constraints:** **8 constraint** (`ebooks.price >= 0`, `ebooks.rating_avg BETWEEN 0 AND 5`, `ebooks.sales_count >= 0`, `orders.total_amount >= 0`, `order_items.unit_price >= 0`, `payments.amount > 0`, `transactions.amount > 0`, dan `ebook_reviews.rating BETWEEN 1 AND 5`).
+- **Normalisasi:** Memenuhi **3NF** (dan BCNF pada mayoritas tabel entitas inti) dengan 5 denormalisasi terkontrol yang terjustifikasi (`order_items.unit_price`/`orders.total_amount`, `ebooks.sales_count`, `ebooks.rating_avg`, `ebooks.author` legacy string, dan `transactions.user_id`).
 
 ---
 
@@ -101,12 +101,12 @@ Seluruh temuan berikut **tidak diubah secara sepihak** selama visual refinement,
 
 | File `.drawio` | Halaman | Vertices | Edges | Cramped Text | Edge Crossings | Spaced Hyphens | XML & Bounds | Status |
 |---|---:|---:|---:|---:|---:|---:|---|---|
-| `01-business-process/business-process.drawio` | 8 | 212 | 206 | 0 | 0 | 0 | Valid, 0 overflow, 0 overlap | **PASS** |
-| `02-uml/uml-diagrams.drawio` | 15 | 294 | 257 | 0 | 0 | 0 | Valid, 0 overflow, 0 overlap | **PASS** |
-| `03-database/database-diagrams.drawio` | 5 | 850 | 88 | 0 | 0 | 0 | Valid, 0 overflow, 0 overlap (Native ER Table: Logical & Physical) | **PASS** |
-| `04-system-architecture/architecture-diagrams.drawio` | 9 | 146 | 135 | 0 | 0 | 0 | Valid, 0 overflow, 0 overlap | **PASS** |
-| `05-spk/spk-saw.drawio` | 7 | 234 | 94 | 0 | 0 | 0 | Valid, 0 overflow, 0 overlap (Native ER Table: SAW DB) | **PASS** |
-| **Total** | **44** | **1736** | **780** | **0** | **0** | **0** | **5/5 Valid, 0 sheet lama/duplikat** | **PASS** |
+| `01-business-process/business-process.drawio` | 8 | 229 | 233 | 0 | 0 | 0 | Valid, 0 overflow, 0 overlap (7 Flowchart + BPMN disinkronkan 10 Des 2026) | **PASS** |
+| `02-uml/uml-diagrams.drawio` | 15 | 303 | 262 | 0 | 0 | 0 | Valid, 0 overflow, 0 overlap (Use Case 3 aktor, Class 12 model, Component, Deployment, Activity & Sequence + urutan tab rapi 10 Des 2026) | **PASS** |
+| `03-database/database-diagrams.drawio` | 5 | 870 | 89 | 0 | 0 | 0 | Valid, 0 overflow, 0 overlap (Seluruh 5 ERD & Analisis Normalisasi 12 tabel, 15 FK, 8 CHECK — Native ER Table) | **PASS** |
+| `04-system-architecture/architecture-diagrams.drawio` | 9 | 149 | 161 | 0 | 0 | 0 | Valid, 0 overflow, 0 overlap (DFD Context/0/1 Yourdon-DeMarco + Architecture/Lifecycle/Integration 12 tabel) | **PASS** |
+| `05-spk/spk-saw.drawio` | 7 | 234 | 97 | 0 | 0 | 0 | Valid, 0 overflow, 0 overlap (SAW Data Flow Yourdon-DeMarco + konsistensi Pengunjung/Pelanggan & ebook_reviews) | **PASS** |
+| **Total** | **44** | **1785** | **842** | **0** | **0** | **0** | **5/5 Valid, 44/44 CLEAN, 0 sheet lama/duplikat, 0 bug guillemet `<<>>`** | **PASS** |
 
 ### B. Hasil Audit Pembersihan Sheet & Inspeksi Visual Render (Putaran 1–3)
 
@@ -135,6 +135,6 @@ Seluruh 12 kriteria semantik tetap **PASS** tanpa perubahan makna sistem: Chen E
 ## 7. Temuan yang Membutuhkan Keputusan Developer / Kelompok
 
 1. **Sinkronisasi Migrasi Default `payments.provider` (Prioritas Tinggi):** Tambahkan migrasi `ALTER TABLE "payments" ALTER COLUMN "provider" SET DEFAULT 'xendit';` (G-01).
-2. **Pembaruan Diagram `.drawio` untuk `authors` & `ebook_reviews` serta Keputusan Entitas `publishers` (Prioritas Sedang):** Model `Author` (`authors`) dan `EbookReview` (`ebook_reviews`) sudah `IMPLEMENTED` (`G-02`), sehingga 5 file `.drawio` perlu diperbarui dari 10 tabel menjadi 12 tabel dan tim perlu memutuskan apakah `publishers` perlu tabel terpisah atau cukup kolom `authors.affiliation`.
+2. **Keputusan Entitas Terpisah `publishers` (Prioritas Rendah):** Seluruh 5 file `.drawio` kini telah disinkronkan penuh dari 10 tabel menjadi **12 tabel** (termasuk `authors` dan `ebook_reviews`). Tim hanya perlu memutuskan apakah `publishers` memerlukan tabel terpisah di luar `authors.affiliation`.
 3. **Penguncian Keputusan Terbuka #5, #6, #7, #9, #10, #11:** Bobot kustom SAW (#5), model `Review` (#6–#7), jumlah kriteria SAW final (#9), platform hosting backend (#10), dan snapshot historis SAW (#11).
 4. **Pembaruan Dokumen Lama (`docs/04-database/` dan `docs/05-api/`):** Menyelaraskan dokumen tahap awal dengan implementasi aktual Supabase Auth, tabel `users`, dan endpoint aktif (`G-03`, `G-04`).

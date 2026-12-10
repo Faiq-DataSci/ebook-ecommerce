@@ -1,0 +1,1576 @@
+<mxfile host="app.diagrams.net" agent="E-Book Store Academic Documentation Generator (Refined)" version="24.7.17" type="device">
+  <diagram id="ar01" name="System Architecture Overview">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1750" pageHeight="1080" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="ar01_0" />
+        <mxCell id="ar01_1" parent="ar01_0" />
+        <mxCell id="ar01_t2" value="&lt;b&gt;System Architecture Overview: Arsitektur Client-Server Terpusat&lt;/b&gt;&lt;br/&gt;&lt;font style='font-size:10.5px'&gt;Seluruh Akses Database, Storage Privat, Pembayaran, dan SPK SAW Terpusat di Backend REST API (Deployment Diagram di uml-diagrams.drawio)&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=19;fontFamily=Times New Roman;fontColor=#000000;shadow=0;fontStyle=0;" vertex="1" parent="ar01_1">
+          <mxGeometry x="40" y="18" width="1670" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_c3" value="Tier 1: Presentation dan Client Layer (Tanpa Akses Langsung ke DB atau PDF Privat)" style="swimlane;whiteSpace=wrap;html=1;startSize=28;horizontal=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=12;fontStyle=1;" vertex="1" parent="ar01_1">
+          <mxGeometry x="40" y="95" width="1660" height="175" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_v4" value="Mobile App Pelanggan (mobile/ebook_store)&#10;Flutter, Dart, Riverpod, Dio, pdfrx In-App Reader&#10;10 Modul Fitur (Auth, Catalog, SAW, Reviews, Cart, Checkout, Library, Profile)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar01_c3">
+          <mxGeometry x="40" y="48" width="490" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_v5" value="Portal Web Pengunjung (web/pengunjung-web)&#10;React, TypeScript, Vite (13 Rute + Reviews, Demo QRIS, APK Download, pdfjs)&#10;Terhubung REST API + Vercel Analytics (Fallback 'DATA SIMULASI')" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar01_c3">
+          <mxGeometry x="585" y="48" width="490" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_v6" value="Konsol Admin Web (web/admin-web, /admin/)&#10;React, TypeScript, Vite (Neo-Brutalism, 3 Zona Intensitas)&#10;Auth RBAC, Dashboard, Katalog/Kategori/Penulis, Transaksi/Simulasi, SAW, Pelanggan" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar01_c3">
+          <mxGeometry x="1130" y="48" width="490" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_c7" value="Tier 2: API Gateway, Security, dan Middleware Pipeline (backend/src/app.ts)" style="swimlane;whiteSpace=wrap;html=1;startSize=28;horizontal=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=12;fontStyle=1;" vertex="1" parent="ar01_1">
+          <mxGeometry x="40" y="295" width="1660" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_v8" value="HTTP Hardening&#10;Helmet | CORS Allowlist | JSON 1MB dan rawBody&#10;Sanitize Request Body | noStoreCacheHeaders" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=9.5;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar01_c7">
+          <mxGeometry x="40" y="48" width="350" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_v9" value="Traffic dan Upload Protection&#10;apiRateLimiter | sensitiveEndpointLimiter&#10;Multer Upload Guard (Cover dan PDF)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=9.5;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar01_c7">
+          <mxGeometry x="435" y="48" width="350" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_v10" value="Authentication dan RBAC Guard&#10;authenticate() [JWT, authCache, isActive Kill-Switch]&#10;authorize(&amp;#x27;ADMIN&amp;#x27; | &amp;#x27;CUSTOMER&amp;#x27;)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=9.5;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar01_c7">
+          <mxGeometry x="830" y="48" width="390" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_v11" value="Contract Validation dan Error Boundary&#10;Zod validate({ params, query, body })&#10;notFoundHandler | errorHandler (AppError)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=9.5;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar01_c7">
+          <mxGeometry x="1265" y="48" width="355" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_e12" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;" edge="1" parent="ar01_1" source="ar01_v8" target="ar01_v9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_e13" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;" edge="1" parent="ar01_1" source="ar01_v9" target="ar01_v10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_e14" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;" edge="1" parent="ar01_1" source="ar01_v10" target="ar01_v11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_c15" value="Tier 3: Application dan Domain Service Layer (backend/src/modules/* dan services/*)" style="swimlane;whiteSpace=wrap;html=1;startSize=28;horizontal=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=12;fontStyle=1;" vertex="1" parent="ar01_1">
+          <mxGeometry x="40" y="470" width="1660" height="225" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_v16" value="Catalog dan Categories&#10;/api/v1/categories&#10;/api/v1/ebooks&#10;Filter, Search, Detail,&#10;TTL Cache" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=9.5;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar01_c15">
+          <mxGeometry x="35" y="50" width="235" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_v17" value="SPK SAW Engine&#10;[BACKEND-ONLY]&#10;/recommendations/saw&#10;Normalisasi dan Ranking&#10;(Terpisah dari Transaksi)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=9.5;dashed=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar01_c15">
+          <mxGeometry x="300" y="50" width="240" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_v18" value="Auth, Users &amp; Reviews&#10;/auth/verified, /auth/sync&#10;/users/me &amp; /ebooks/:id/reviews&#10;Profil, Ulasan &amp; Audit Events" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=9.5;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar01_c15">
+          <mxGeometry x="570" y="50" width="240" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_v19" value="E-Book Access Guard&#10;/ebooks/:id/access-url&#10;Validasi EbookAccess&#10;(!isRevoked) dan Terbitkan&#10;Signed URL (TTL 300s)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=9.5;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar01_c15">
+          <mxGeometry x="840" y="50" width="240" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_v20" value="Admin Operations&#10;/api/v1/admin/*&#10;Dashboard, CRUD,&#10;Laporan Penjualan,&#10;Revoke Access + AuditLog" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=9.5;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar01_c15">
+          <mxGeometry x="1110" y="50" width="230" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_v21" value="Orders, Payments, dan&#10;Transactions&#10;Server-Side Pricing, Gratis Rp 0,&#10;Xendit QRIS, Sync, Demo Test Mode&#10;&amp; Idempotent Webhook Atomic Tx" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=9.5;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar01_c15">
+          <mxGeometry x="1370" y="50" width="255" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_c22" value="Tier 4: Persistence dan External Cloud Services Layer" style="swimlane;whiteSpace=wrap;html=1;startSize=28;horizontal=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=12;fontStyle=1;" vertex="1" parent="ar01_1">
+          <mxGeometry x="40" y="720" width="1660" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_v23" value="PostgreSQL Supabase (Prisma 7)&#10;12 Tabel, 4 Enum, 8 CHECK Constraints, 4 Migrasi SQL&#10;users, categories, authors, ebooks, ebook_reviews, orders,&#10;order_items, payments, transactions, ebook_accesses, audit_logs, saw_criteria" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=9.5;spacingLeft=8;spacingRight=8;" vertex="1" parent="ar01_c22">
+          <mxGeometry x="35" y="50" width="480" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_v24" value="Supabase Auth&#10;Penerbitan JWT, Verifikasi Sesi&#10;via Service Role Admin API&#10;dan app_metadata.role (RBAC)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=9.5;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar01_c22">
+          <mxGeometry x="550" y="50" width="275" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_v25" value="Supabase Storage&#10;Bucket Privat: ebooks-private (PDF,&#10;akses eksklusif via Signed URL TTL)&#10;Bucket Publik: ebook-covers (Sampul)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=9.5;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar01_c22">
+          <mxGeometry x="860" y="50" width="445" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_v26" value="Xendit Payment Gateway&#10;POST /qr_codes (Dynamic QRIS IDR)&#10;Inbound Webhook /payments/webhook&#10;(x-callback-token / HMAC-SHA512)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=9.5;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar01_c22">
+          <mxGeometry x="1340" y="50" width="285" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_e27" value="HTTPS REST" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=0.45;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="ar01_1" source="ar01_v4" target="ar01_v8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_e28" value="HTTPS REST" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=0.45;exitY=1;exitDx=0;exitDy=0;entryX=0.65;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="ar01_1" source="ar01_v5" target="ar01_v9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_e29" value="HTTPS ADMIN" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0.8;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="ar01_1" source="ar01_v6" target="ar01_v10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_e30" value="Validated Request" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="ar01_1" source="ar01_v11" target="ar01_v21">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_e31" value="Prisma ORM" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.25;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="ar01_1" source="ar01_v16" target="ar01_v23">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_e32" value="Read ebooks/saw_criteria" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;dashed=1;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.75;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="ar01_1" source="ar01_v17" target="ar01_v23">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_e33" value="getUser()" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="ar01_1" source="ar01_v18" target="ar01_v24">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_e34" value="Signed URL" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.28;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="ar01_1" source="ar01_v19" target="ar01_v25">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_e35" value="Upload PDF/Cover" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.78;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="ar01_1" source="ar01_v20" target="ar01_v25">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_e36" value="Create QRIS" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=0.35;exitY=1;exitDx=0;exitDy=0;entryX=0.35;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="ar01_1" source="ar01_v21" target="ar01_v26">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_e37" value="Webhook" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;dashed=1;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=0.75;exitY=0;exitDx=0;exitDy=0;entryX=0.75;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="ar01_1" source="ar01_v26" target="ar01_v21">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar01_v38" value="&lt;b&gt;Referensi Silang dan Prinsip Terkunci:&lt;/b&gt; Topologi node deployment fisik ditempatkan khusus di &lt;code&gt;02-uml/uml-diagrams.drawio&lt;/code&gt; (halaman Deployment Diagram) untuk menghindari duplikasi. Prinsip inti: (1) Zero secret di klien, (2) Otorisasi penuh di backend, (3) PDF hanya di bucket privat via Signed URL, (4) SAW hanya di backend dan terisolasi dari transaksi." style="rounded=0;whiteSpace=wrap;html=1;dashed=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;spacingRight=10;spacingBottom=8;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1;fontSize=9.5;" vertex="1" parent="ar01_1">
+          <mxGeometry x="40" y="962" width="1660" height="68" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="ar02" name="DFD Context">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1680" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="ar02_t2" value="&lt;b&gt;Data Flow Diagram: Context Diagram (Level Konteks — Notasi Yourdon &amp;amp; DeMarco)&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size: 12px;&quot;&gt;Proses Utama 0.0 dengan 6 Entitas Eksternal (Pengunjung, Pelanggan, Admin, Supabase Auth, Xendit, Supabase Storage)&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=18;fontFamily=Times New Roman;fontColor=#000000;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="14" width="1600" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="ar02_p0" value="0.0&lt;br/&gt;Sistem Informasi&lt;br/&gt;E-Commerce E-Book&lt;br/&gt;&amp;amp; SPK SAW&lt;br/&gt;(BUKU KITA)" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=11;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="720" y="340" width="240" height="240" as="geometry" />
+        </mxCell>
+        <mxCell id="ar02_e_guest" value="Pengunjung&lt;br/&gt;(Web &amp;amp; Mobile)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=12;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="50" y="150" width="210" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="ar02_e_cust" value="Pelanggan&lt;br/&gt;(CUSTOMER)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=12;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="50" y="428" width="210" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="ar02_e_admin" value="Admin&lt;br/&gt;(Admin Web)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=12;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="50" y="706" width="210" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="ar02_e_auth" value="Supabase Auth" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=12;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="1420" y="150" width="210" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="ar02_e_xendit" value="Xendit Payment&lt;br/&gt;Gateway" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=12;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="1420" y="428" width="210" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="ar02_e_storage" value="Supabase Storage&lt;br/&gt;(Privat &amp;amp; Publik)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=12;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="1420" y="706" width="210" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="ar02_f1" value="Kueri Katalog, Ulasan &amp;amp; SAW, Data Registrasi" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.28;exitDx=0;exitDy=0;entryX=0.3;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar02_e_guest" target="ar02_p0">
+          <mxGeometry relative="1" as="geometry" x="-0.18">
+            <Array as="points">
+              <mxPoint x="792" y="168" />
+            </Array>
+            <mxPoint x="0" y="-11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar02_f2" value="Katalog Aktif, Detail, Ulasan &amp;amp; Peringkat SAW" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.08;exitY=0.2;exitDx=0;exitDy=0;entryX=1;entryY=0.75;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar02_p0" target="ar02_e_guest">
+          <mxGeometry relative="1" as="geometry" x="0.35">
+            <Array as="points">
+              <mxPoint x="515" y="388" />
+              <mxPoint x="515" y="198" />
+            </Array>
+            <mxPoint x="0" y="12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar02_f3" value="JWT, Profil, Order/Batal, Ulasan &amp;amp; Minta Akses PDF" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0.01;entryY=0.4333;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar02_e_cust" target="ar02_p0">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar02_f4" value="Detail Order &amp;amp; QRIS, Riwayat Transaksi, Signed URL PDF" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.01;exitY=0.5667;exitDx=0;exitDy=0;entryX=1;entryY=0.75;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar02_p0" target="ar02_e_cust">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="13" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar02_f5" value="Login Admin, CRUD Katalog/Kategori/Penulis, Bobot SAW, Cabut Akses" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0.08;entryY=0.8;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar02_e_admin" target="ar02_p0">
+          <mxGeometry relative="1" as="geometry" x="-0.32">
+            <Array as="points">
+              <mxPoint x="515" y="722" />
+              <mxPoint x="515" y="532" />
+            </Array>
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar02_f6" value="Dashboard KPI, Monitoring Order/Bayar &amp;amp; Laporan Penjualan" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.3;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.75;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar02_p0" target="ar02_e_admin">
+          <mxGeometry relative="1" as="geometry" x="0.22">
+            <Array as="points">
+              <mxPoint x="792" y="754" />
+            </Array>
+            <mxPoint x="0" y="12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar02_f7" value="Permintaan Validasi JWT &amp;amp; Verifikasi Email" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.7;exitY=0;exitDx=0;exitDy=0;entryX=0;entryY=0.28;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar02_p0" target="ar02_e_auth">
+          <mxGeometry relative="1" as="geometry" x="0.2">
+            <Array as="points">
+              <mxPoint x="888" y="168" />
+            </Array>
+            <mxPoint x="0" y="-11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar02_f8" value="Identitas User &amp;amp; Role Terverifikasi" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.75;exitDx=0;exitDy=0;entryX=0.92;entryY=0.2;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar02_e_auth" target="ar02_p0">
+          <mxGeometry relative="1" as="geometry" x="-0.35">
+            <Array as="points">
+              <mxPoint x="1165" y="198" />
+              <mxPoint x="1165" y="388" />
+            </Array>
+            <mxPoint x="0" y="12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar02_f9" value="Request Dynamic QRIS, Sync Status &amp;amp; ACK HTTP 200" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.99;exitY=0.4333;exitDx=0;exitDy=0;entryX=0;entryY=0.25;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar02_p0" target="ar02_e_xendit">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar02_f10" value="Payload QRIS &amp;amp; Callback Webhook Status" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.75;exitDx=0;exitDy=0;entryX=0.99;entryY=0.5667;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar02_e_xendit" target="ar02_p0">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="13" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar02_f11" value="Upload Cover Publik, PDF Privat &amp;amp; Request Signed URL" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.92;exitY=0.8;exitDx=0;exitDy=0;entryX=0;entryY=0.25;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar02_p0" target="ar02_e_storage">
+          <mxGeometry relative="1" as="geometry" x="0.35">
+            <Array as="points">
+              <mxPoint x="1165" y="532" />
+              <mxPoint x="1165" y="722" />
+            </Array>
+            <mxPoint x="0" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar02_f12" value="Cover URL, Storage Path &amp;amp; Signed URL (TTL 300 dtk)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.75;exitDx=0;exitDy=0;entryX=0.7;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar02_e_storage" target="ar02_p0">
+          <mxGeometry relative="1" as="geometry" x="-0.22">
+            <Array as="points">
+              <mxPoint x="888" y="754" />
+            </Array>
+            <mxPoint x="0" y="12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="ar03" name="DFD Level 0">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1840" pageHeight="1910" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="ar03_t2" value="&lt;b&gt;Data Flow Diagram: Level 0 — Dekomposisi 8 Proses Utama (Notasi Yourdon &amp;amp; DeMarco)&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size: 12px;&quot;&gt;Balanced dengan DFD Context (6 Entitas Eksternal) | 8 Proses (1.0 s.d. 8.0) | 12 Tabel Aktual dalam Data Store D1 s.d. D9&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=18;fontFamily=Times New Roman;fontColor=#000000;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="14" width="1760" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="ar03_e_guest" value="Pengunjung" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=12;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="120" y="155" width="155" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="ar03_e_cust" value="Pelanggan" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=12;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="120" y="815" width="155" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="ar03_e_admin" value="Admin" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=12;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="120" y="1705" width="155" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="ar03_e_auth" value="Supabase Auth" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=12;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="1610" y="155" width="175" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="ar03_e_storage1" value="Supabase Storage&lt;br/&gt;(Cover &amp;amp; PDF Privat)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=12;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="1610" y="405" width="175" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="ar03_e_xendit" value="Xendit Payment&lt;br/&gt;Gateway" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=12;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="1610" y="955" width="175" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="ar03_e_storage2" value="Supabase Storage&lt;br/&gt;(ebooks-private)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=12;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="1610" y="1265" width="175" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="ar03_p1" value="1.0&lt;br/&gt;Autentikasi &amp;amp;&lt;br/&gt;Profil" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=11;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="641" y="110" width="148" height="148" as="geometry" />
+        </mxCell>
+        <mxCell id="ar03_p2" value="2.0&lt;br/&gt;Katalog, Kategori&lt;br/&gt;&amp;amp; Penulis" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=11;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="641" y="360" width="148" height="148" as="geometry" />
+        </mxCell>
+        <mxCell id="ar03_p3" value="3.0&lt;br/&gt;Rekomendasi&lt;br/&gt;SPK SAW" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;dashed=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=11;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1131" y="575" width="148" height="148" as="geometry" />
+        </mxCell>
+        <mxCell id="ar03_p4" value="4.0&lt;br/&gt;Manajemen&lt;br/&gt;Pesanan" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=11;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="641" y="770" width="148" height="148" as="geometry" />
+        </mxCell>
+        <mxCell id="ar03_p5" value="5.0&lt;br/&gt;Pembayaran &amp;amp;&lt;br/&gt;Webhook" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=11;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1131" y="1000" width="148" height="148" as="geometry" />
+        </mxCell>
+        <mxCell id="ar03_p6" value="6.0&lt;br/&gt;Hak Akses &amp;amp;&lt;br/&gt;Signed URL PDF" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=11;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="641" y="1220" width="148" height="148" as="geometry" />
+        </mxCell>
+        <mxCell id="ar03_p7" value="7.0&lt;br/&gt;Ulasan &amp;amp;&lt;br/&gt;Rating E-Book" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=11;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1131" y="1430" width="148" height="148" as="geometry" />
+        </mxCell>
+        <mxCell id="ar03_p8" value="8.0&lt;br/&gt;Dashboard KPI&lt;br/&gt;&amp;amp; Pelaporan" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=11;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="641" y="1660" width="148" height="148" as="geometry" />
+        </mxCell>
+        <mxCell id="ar03_d1" value="D1: users" style="shape=partialRectangle;whiteSpace=wrap;html=1;left=0;right=0;top=1;bottom=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=11;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="985" y="162" width="165" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="ar03_d2" value="D2: categories&lt;br/&gt;&amp;amp; authors" style="shape=partialRectangle;whiteSpace=wrap;html=1;left=0;right=0;top=1;bottom=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=11;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="360" y="412" width="165" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="ar03_d3" value="D3: ebooks" style="shape=partialRectangle;whiteSpace=wrap;html=1;left=0;right=0;top=1;bottom=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=11;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="1123" y="412" width="165" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="ar03_d4" value="D4: saw_criteria" style="shape=partialRectangle;whiteSpace=wrap;html=1;left=0;right=0;top=1;bottom=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=11;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="1375" y="628" width="165" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="ar03_d5" value="D5: orders &amp;amp;&lt;br/&gt;order_items" style="shape=partialRectangle;whiteSpace=wrap;html=1;left=0;right=0;top=1;bottom=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=11;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="900" y="822" width="175" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="ar03_d6" value="D6: payments" style="shape=partialRectangle;whiteSpace=wrap;html=1;left=0;right=0;top=1;bottom=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=11;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="1375" y="1072" width="165" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="ar03_d7" value="D7: transactions &amp;amp;&lt;br/&gt;ebook_accesses" style="shape=partialRectangle;whiteSpace=wrap;html=1;left=0;right=0;top=1;bottom=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=11;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="900" y="1272" width="185" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="ar03_d8" value="D8: ebook_reviews" style="shape=partialRectangle;whiteSpace=wrap;html=1;left=0;right=0;top=1;bottom=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=11;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="1375" y="1483" width="175" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="ar03_d9" value="D9: audit_logs" style="shape=partialRectangle;whiteSpace=wrap;html=1;left=0;right=0;top=1;bottom=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=11;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="365" y="1272" width="160" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="ar03_d3b" value="D3: ebooks" style="shape=partialRectangle;whiteSpace=wrap;html=1;left=0;right=0;top=1;bottom=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=11;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="1123" y="1712" width="165" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="ar03_f01" value="Registrasi &amp;amp; Login" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_e_guest" target="ar03_p1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f02" value="Upsert User" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.88;exitY=0.18;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_p1" target="ar03_d1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1067" y="137" />
+            </Array>
+            <mxPoint x="0" y="-9" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f03" value="Data User &amp;amp; isActive" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.88;entryY=0.82;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_d1" target="ar03_p1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1067" y="231" />
+            </Array>
+            <mxPoint x="0" y="10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f04" value="Validasi JWT &amp;amp; Verifikasi Email" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_p1" target="ar03_e_auth">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="715" y="94" />
+              <mxPoint x="1697" y="94" />
+            </Array>
+            <mxPoint x="0" y="-9" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f05" value="Identitas &amp;amp; Role Verified" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.72;entryY=0.96;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_e_auth" target="ar03_p1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1697" y="275" />
+              <mxPoint x="747" y="275" />
+            </Array>
+            <mxPoint x="0" y="10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f06" value="Kueri Katalog" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.2;entryY=0.1;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_e_guest" target="ar03_p2">
+          <mxGeometry relative="1" as="geometry" x="0.1">
+            <Array as="points">
+              <mxPoint x="197" y="336" />
+              <mxPoint x="671" y="336" />
+            </Array>
+            <mxPoint x="0" y="-9" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f07" value="Metadata Katalog" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.35;exitY=0.03;exitDx=0;exitDy=0;entryX=0.78;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_p2" target="ar03_e_guest">
+          <mxGeometry relative="1" as="geometry" x="-0.1">
+            <Array as="points">
+              <mxPoint x="693" y="310" />
+              <mxPoint x="241" y="310" />
+            </Array>
+            <mxPoint x="0" y="-9" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f08" value="CRUD Kategori/Penulis" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.12;exitY=0.2;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_p2" target="ar03_d2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="442" y="390" />
+            </Array>
+            <mxPoint x="0" y="-9" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f09" value="Data Kategori/Penulis" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.12;entryY=0.8;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_d2" target="ar03_p2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="442" y="478" />
+            </Array>
+            <mxPoint x="0" y="10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f10" value="Simpan E-Book" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.88;exitY=0.22;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_p2" target="ar03_d3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1205" y="392" />
+            </Array>
+            <mxPoint x="0" y="-9" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f11" value="Katalog E-Book Aktif" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.88;entryY=0.78;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_d3" target="ar03_p2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1205" y="476" />
+            </Array>
+            <mxPoint x="0" y="10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f12" value="Upload Cover &amp;amp; PDF Privat" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.72;exitY=0.05;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_p2" target="ar03_e_storage1">
+          <mxGeometry relative="1" as="geometry" x="0.35">
+            <Array as="points">
+              <mxPoint x="747" y="342" />
+              <mxPoint x="1697" y="342" />
+            </Array>
+            <mxPoint x="0" y="-9" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f13" value="Cover URL &amp;amp; Storage Path" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.72;entryY=0.95;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_e_storage1" target="ar03_p2">
+          <mxGeometry relative="1" as="geometry" x="-0.35">
+            <Array as="points">
+              <mxPoint x="1697" y="508" />
+              <mxPoint x="747" y="508" />
+            </Array>
+            <mxPoint x="0" y="10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f14" value="Atribut E-Book Aktif" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_d3" target="ar03_p3">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="58" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f15" value="Update Bobot" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;dashed=1;exitX=0.88;exitY=0.22;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_p3" target="ar03_d4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1457" y="607" />
+            </Array>
+            <mxPoint x="0" y="-9" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f16" value="Kriteria &amp;amp; Bobot" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.88;entryY=0.78;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_d4" target="ar03_p3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1457" y="691" />
+            </Array>
+            <mxPoint x="0" y="10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f17" value="Request SAW" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;dashed=1;exitX=0.22;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.35;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_e_guest" target="ar03_p3">
+          <mxGeometry relative="1" as="geometry" x="0.42">
+            <Array as="points">
+              <mxPoint x="154" y="627" />
+            </Array>
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f18" value="Peringkat SAW (Skor V_i)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;dashed=1;exitX=0;exitY=0.65;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_p3" target="ar03_e_cust">
+          <mxGeometry relative="1" as="geometry" x="-0.25">
+            <Array as="points">
+              <mxPoint x="197" y="671" />
+            </Array>
+            <mxPoint x="0" y="10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f19" value="Token JWT &amp;amp; Profil" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.8;exitY=0;exitDx=0;exitDy=0;entryX=0.15;entryY=0.85;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_e_cust" target="ar03_p1">
+          <mxGeometry relative="1" as="geometry" x="0.05">
+            <Array as="points">
+              <mxPoint x="244" y="730" />
+              <mxPoint x="303" y="730" />
+              <mxPoint x="303" y="236" />
+            </Array>
+            <mxPoint x="48" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f20" value="Checkout / Batal Order" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0.01;entryY=0.4;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_e_cust" target="ar03_p4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="455" y="829" />
+              <mxPoint x="455" y="829" />
+            </Array>
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f21" value="Detail Order &amp;amp; QRIS" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.01;exitY=0.6;exitDx=0;exitDy=0;entryX=1;entryY=0.75;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_p4" target="ar03_e_cust">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="455" y="858" />
+              <mxPoint x="455" y="857" />
+            </Array>
+            <mxPoint x="0" y="11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f22" value="Harga &amp;amp; Status E-Book" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.15;exitY=1;exitDx=0;exitDy=0;entryX=0.8;entryY=0.08;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_d3" target="ar03_p4">
+          <mxGeometry relative="1" as="geometry" x="-0.1">
+            <Array as="points">
+              <mxPoint x="1148" y="534" />
+              <mxPoint x="840" y="534" />
+              <mxPoint x="840" y="782" />
+            </Array>
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f23" value="Insert Order &amp;amp; Items" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.92;exitY=0.25;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_p4" target="ar03_d5">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="987" y="807" />
+            </Array>
+            <mxPoint x="0" y="-9" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f24" value="Status Order" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.92;entryY=0.75;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_d5" target="ar03_p4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="987" y="881" />
+            </Array>
+            <mxPoint x="0" y="10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f25" value="Request Dynamic QRIS" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_p4" target="ar03_e_xendit">
+          <mxGeometry relative="1" as="geometry" x="0.35">
+            <Array as="points">
+              <mxPoint x="715" y="748" />
+              <mxPoint x="1697" y="748" />
+            </Array>
+            <mxPoint x="0" y="-9" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f26" value="Data Payment PENDING" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.75;exitY=0.94;exitDx=0;exitDy=0;entryX=0.25;entryY=0.06;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_p4" target="ar03_p5">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="752" y="948" />
+              <mxPoint x="1168" y="948" />
+            </Array>
+            <mxPoint x="0" y="-9" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f27" value="Webhook Status / QRIS" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.3;exitDx=0;exitDy=0;entryX=0.72;entryY=0.05;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_e_xendit" target="ar03_p5">
+          <mxGeometry relative="1" as="geometry" x="-0.2">
+            <Array as="points">
+              <mxPoint x="1238" y="973" />
+            </Array>
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f28" value="ACK HTTP 200 / Simulasi" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.92;exitY=0.22;exitDx=0;exitDy=0;entryX=0;entryY=0.78;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_p5" target="ar03_e_xendit">
+          <mxGeometry relative="1" as="geometry" x="-0.35">
+            <Array as="points">
+              <mxPoint x="1563" y="1032" />
+              <mxPoint x="1563" y="1002" />
+            </Array>
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f29" value="Update Payment" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.98;exitY=0.42;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_p5" target="ar03_d6">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1457" y="1062" />
+            </Array>
+            <mxPoint x="0" y="-9" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f30" value="Data Payment" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.85;entryY=0.85;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_d6" target="ar03_p5">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1457" y="1138" />
+            </Array>
+            <mxPoint x="0" y="10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f31" value="Update Status Order" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.38;exitDx=0;exitDy=0;entryX=0.8;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_p5" target="ar03_d5">
+          <mxGeometry relative="1" as="geometry" x="0.1">
+            <Array as="points">
+              <mxPoint x="1040" y="1056" />
+            </Array>
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f32" value="Transaksi &amp;amp; Grant Access" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.22;exitY=0.94;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_p5" target="ar03_d7">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1163" y="1196" />
+              <mxPoint x="992" y="1196" />
+            </Array>
+            <mxPoint x="0" y="-9" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f33" value="Minta Akses PDF" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.12;entryY=0.18;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_e_cust" target="ar03_p6">
+          <mxGeometry relative="1" as="geometry" x="0.15">
+            <Array as="points">
+              <mxPoint x="197" y="1200" />
+              <mxPoint x="659" y="1200" />
+            </Array>
+            <mxPoint x="0" y="-9" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f34" value="Signed URL PDF (300 dtk)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.25;exitY=0.04;exitDx=0;exitDy=0;entryX=0.78;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_p6" target="ar03_e_cust">
+          <mxGeometry relative="1" as="geometry" x="-0.1">
+            <Array as="points">
+              <mxPoint x="678" y="1164" />
+              <mxPoint x="241" y="1164" />
+            </Array>
+            <mxPoint x="0" y="-9" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f35" value="Update isRevoked" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.92;exitY=0.25;exitDx=0;exitDy=0;entryX=0.25;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_p6" target="ar03_d7">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="946" y="1257" />
+            </Array>
+            <mxPoint x="0" y="-9" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f36" value="Cek EbookAccess" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.92;entryY=0.75;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_d7" target="ar03_p6">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="992" y="1331" />
+            </Array>
+            <mxPoint x="0" y="10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f37" value="Log Cabut/Pulihkan" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_p6" target="ar03_d9">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f38" value="createSignedUrl (300 dtk)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.62;exitY=0.02;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_p6" target="ar03_e_storage2">
+          <mxGeometry relative="1" as="geometry" x="0.45">
+            <Array as="points">
+              <mxPoint x="733" y="1204" />
+              <mxPoint x="1697" y="1204" />
+            </Array>
+            <mxPoint x="0" y="-9" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f39" value="Signed URL Privat" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.72;entryY=0.96;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_e_storage2" target="ar03_p6">
+          <mxGeometry relative="1" as="geometry" x="-0.38">
+            <Array as="points">
+              <mxPoint x="1697" y="1384" />
+              <mxPoint x="747" y="1384" />
+            </Array>
+            <mxPoint x="0" y="10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f40" value="Kirim / Hapus Ulasan" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.22;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.4;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_e_cust" target="ar03_p7">
+          <mxGeometry relative="1" as="geometry" x="0.35">
+            <Array as="points">
+              <mxPoint x="154" y="1489" />
+            </Array>
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f41" value="Daftar Ulasan &amp;amp; Rating" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.68;exitDx=0;exitDy=0;entryX=0.36;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_p7" target="ar03_e_cust">
+          <mxGeometry relative="1" as="geometry" x="-0.35">
+            <Array as="points">
+              <mxPoint x="176" y="1530" />
+            </Array>
+            <mxPoint x="0" y="10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f42" value="Cek Verified Purchase" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.85;exitY=1;exitDx=0;exitDy=0;entryX=0.28;entryY=0.04;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_d7" target="ar03_p7">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1057" y="1412" />
+              <mxPoint x="1172" y="1412" />
+            </Array>
+            <mxPoint x="0" y="-9" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f43" value="Upsert/Delete Ulasan" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.88;exitY=0.22;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_p7" target="ar03_d8">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1462" y="1462" />
+            </Array>
+            <mxPoint x="0" y="-9" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f44" value="Data Ulasan" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.88;entryY=0.78;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_d8" target="ar03_p7">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1462" y="1546" />
+            </Array>
+            <mxPoint x="0" y="10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f45" value="Update rating_avg" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_p7" target="ar03_d3b">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="54" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f46" value="Data Katalog &amp;amp; Sales" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_d3b" target="ar03_p8">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f47" value="Data Transaksi" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.15;exitY=1;exitDx=0;exitDy=0;entryX=0.82;entryY=0.1;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_d7" target="ar03_p8">
+          <mxGeometry relative="1" as="geometry" x="-0.1">
+            <Array as="points">
+              <mxPoint x="928" y="1675" />
+            </Array>
+            <mxPoint x="45" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f48" value="Ringkasan Order" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.15;exitY=1;exitDx=0;exitDy=0;entryX=0.62;entryY=0.02;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_d5" target="ar03_p8">
+          <mxGeometry relative="1" as="geometry" x="-0.55">
+            <Array as="points">
+              <mxPoint x="926" y="912" />
+              <mxPoint x="835" y="912" />
+              <mxPoint x="835" y="1630" />
+              <mxPoint x="733" y="1630" />
+            </Array>
+            <mxPoint x="-44" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f49" value="Filter &amp;amp; Permintaan Laporan" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0.01;entryY=0.4;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_e_admin" target="ar03_p8">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="455" y="1719" />
+              <mxPoint x="455" y="1719" />
+            </Array>
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f50" value="Dashboard KPI &amp;amp; Laporan Penjualan" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.01;exitY=0.6;exitDx=0;exitDy=0;entryX=1;entryY=0.75;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_p8" target="ar03_e_admin">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="455" y="1749" />
+              <mxPoint x="455" y="1747" />
+            </Array>
+            <mxPoint x="0" y="12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f51" value="CRUD Katalog,&lt;br/&gt;Kategori &amp;amp; Penulis" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.35;exitDx=0;exitDy=0;entryX=0.18;entryY=0.9;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_e_admin" target="ar03_p2">
+          <mxGeometry relative="1" as="geometry" x="0.35">
+            <Array as="points">
+              <mxPoint x="62" y="1725" />
+              <mxPoint x="62" y="514" />
+              <mxPoint x="668" y="514" />
+            </Array>
+            <mxPoint x="0" y="16" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f51b" value="Bobot SAW (Σw=1)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;dashed=1;exitX=0;exitY=0.72;exitDx=0;exitDy=0;entryX=0.18;entryY=0.88;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_e_admin" target="ar03_p3">
+          <mxGeometry relative="1" as="geometry" x="0.45">
+            <Array as="points">
+              <mxPoint x="32" y="1745" />
+              <mxPoint x="32" y="706" />
+              <mxPoint x="1158" y="706" />
+            </Array>
+            <mxPoint x="0" y="11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar03_f52" value="Cabut / Pulihkan Akses" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.35;entryY=0.96;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar03_e_admin" target="ar03_p6">
+          <mxGeometry relative="1" as="geometry" x="0.1">
+            <Array as="points">
+              <mxPoint x="197" y="1618" />
+              <mxPoint x="693" y="1618" />
+            </Array>
+            <mxPoint x="0" y="-9" as="offset" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="ar04" name="DFD Level 1">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1860" pageHeight="1340" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="ar04_t2" value="&lt;b&gt;Data Flow Diagram: Level 1 — Dekomposisi Proses 4.0, 5.0 &amp;amp; 6.0 (Notasi Yourdon &amp;amp; DeMarco)&lt;/b&gt;&lt;br/&gt;&lt;font style=&quot;font-size: 12px;&quot;&gt;Balanced dengan DFD Level 0 | Checkout Server-Side (Berbayar &amp;amp; Gratis Rp 0), Webhook Idempoten, &amp;amp; Signed URL Privat&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=18;fontFamily=Times New Roman;fontColor=#000000;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="14" width="1780" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="ar04_e_cust" value="Pelanggan" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=12;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="45" y="190" width="155" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="ar04_e_admin" value="Admin" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=12;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="45" y="1055" width="155" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="ar04_e_xendit" value="Xendit Payment&lt;br/&gt;Gateway" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=12;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="1630" y="445" width="180" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="ar04_e_storage" value="Supabase Storage&lt;br/&gt;(ebooks-private)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=12;align=center;verticalAlign=middle;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="1630" y="1052" width="180" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="ar04_p41" value="4.1&lt;br/&gt;Validasi User,&lt;br/&gt;Duplikasi &amp;amp;&lt;br/&gt;E-Book Aktif" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=11;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="360" y="145" width="146" height="146" as="geometry" />
+        </mxCell>
+        <mxCell id="ar04_p42" value="4.2&lt;br/&gt;Hitung Total DB,&lt;br/&gt;Gratis Rp 0 &amp;amp;&lt;br/&gt;Request QRIS" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=11;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="770" y="145" width="146" height="146" as="geometry" />
+        </mxCell>
+        <mxCell id="ar04_p43" value="4.3&lt;br/&gt;Persistensi Order,&lt;br/&gt;Item, Payment &amp;amp;&lt;br/&gt;Batal Order" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=11;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="145" width="146" height="146" as="geometry" />
+        </mxCell>
+        <mxCell id="ar04_d1" value="D1: users" style="shape=partialRectangle;whiteSpace=wrap;html=1;left=0;right=0;top=1;bottom=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=11;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="355" y="365" width="156" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="ar04_d3" value="D3: ebooks" style="shape=partialRectangle;whiteSpace=wrap;html=1;left=0;right=0;top=1;bottom=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=11;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="355" y="445" width="156" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="ar04_d5" value="D5: orders &amp;amp;&lt;br/&gt;order_items" style="shape=partialRectangle;whiteSpace=wrap;html=1;left=0;right=0;top=1;bottom=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=11;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="1165" y="365" width="176" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="ar04_p52" value="5.2&lt;br/&gt;Finalisasi Atomik&lt;br/&gt;PAID vs FAILED&lt;br/&gt;/ EXPIRED" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=11;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="770" y="545" width="146" height="146" as="geometry" />
+        </mxCell>
+        <mxCell id="ar04_p51" value="5.1&lt;br/&gt;Verifikasi Webhook,&lt;br/&gt;Sync, Demo &amp;amp;&lt;br/&gt;Idempotensi" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=11;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="545" width="146" height="146" as="geometry" />
+        </mxCell>
+        <mxCell id="ar04_d7" value="D7: transactions &amp;amp;&lt;br/&gt;ebook_accesses" style="shape=partialRectangle;whiteSpace=wrap;html=1;left=0;right=0;top=1;bottom=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=11;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="750" y="770" width="186" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="ar04_d6" value="D6: payments" style="shape=partialRectangle;whiteSpace=wrap;html=1;left=0;right=0;top=1;bottom=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=11;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="1175" y="770" width="160" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="ar04_p61" value="6.1&lt;br/&gt;Validasi JWT,&lt;br/&gt;Role &amp;amp; Akses&lt;br/&gt;(!isRevoked)" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=11;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="360" y="1010" width="146" height="146" as="geometry" />
+        </mxCell>
+        <mxCell id="ar04_p62" value="6.2&lt;br/&gt;Terbitkan Signed&lt;br/&gt;URL (300 dtk) &amp;amp;&lt;br/&gt;Kontrol Admin" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=11;align=center;verticalAlign=middle;spacing=8;" vertex="1" parent="1">
+          <mxGeometry x="870" y="1010" width="146" height="146" as="geometry" />
+        </mxCell>
+        <mxCell id="ar04_d9" value="D9: audit_logs" style="shape=partialRectangle;whiteSpace=wrap;html=1;left=0;right=0;top=1;bottom=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=11;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="1230" y="1210" width="165" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="ar04_f01" value="{ ebookIds } &amp;amp; JWT" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar04_e_cust" target="ar04_p41">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar04_f02" value="Status isActive" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar04_d1" target="ar04_p41">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="44" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar04_f03" value="Harga &amp;amp; Status" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.18;entryY=0.88;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar04_d3" target="ar04_p41">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="312" y="466" />
+              <mxPoint x="312" y="273" />
+            </Array>
+            <mxPoint x="-44" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar04_f04" value="Cek Duplikasi Akses" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.82;entryY=0.88;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar04_d7" target="ar04_p41">
+          <mxGeometry relative="1" as="geometry" x="-0.1">
+            <Array as="points">
+              <mxPoint x="585" y="792" />
+              <mxPoint x="585" y="273" />
+            </Array>
+            <mxPoint x="56" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar04_f05" value="E-Book Valid" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar04_p41" target="ar04_p42">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar04_f06" value="POST /qr_codes (Berbayar)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar04_p42" target="ar04_e_xendit">
+          <mxGeometry relative="1" as="geometry" x="0.32">
+            <Array as="points">
+              <mxPoint x="843" y="102" />
+              <mxPoint x="1720" y="102" />
+            </Array>
+            <mxPoint x="0" y="-9" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar04_f07" value="qrPayload" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.25;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar04_e_xendit" target="ar04_p42">
+          <mxGeometry relative="1" as="geometry" x="0.45">
+            <Array as="points">
+              <mxPoint x="1520" y="460" />
+              <mxPoint x="1520" y="326" />
+              <mxPoint x="843" y="326" />
+            </Array>
+            <mxPoint x="0" y="-9" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar04_f08" value="Total, Gratis / QRIS" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar04_p42" target="ar04_p43">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar04_f09" value="Insert/Cancel Order" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar04_p43" target="ar04_d5">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="56" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar04_f10" value="Insert Payment PENDING" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar04_p43" target="ar04_d6">
+          <mxGeometry relative="1" as="geometry" x="0.35">
+            <Array as="points">
+              <mxPoint x="1455" y="218" />
+              <mxPoint x="1455" y="791" />
+            </Array>
+            <mxPoint x="64" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar04_f11" value="Detail Order &amp;amp; QRIS" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar04_p43" target="ar04_e_cust">
+          <mxGeometry relative="1" as="geometry" x="-0.1">
+            <Array as="points">
+              <mxPoint x="1253" y="120" />
+              <mxPoint x="122" y="120" />
+            </Array>
+            <mxPoint x="0" y="-9" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar04_f11b" value="Grant Akses (Rp 0)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;dashed=1;exitX=0.18;exitY=0.88;exitDx=0;exitDy=0;entryX=0.75;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar04_p43" target="ar04_d7">
+          <mxGeometry relative="1" as="geometry" x="-0.22">
+            <Array as="points">
+              <mxPoint x="1045" y="273" />
+              <mxPoint x="1045" y="738" />
+              <mxPoint x="890" y="738" />
+            </Array>
+            <mxPoint x="48" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar04_f12" value="Webhook / Sync / Demo" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.72;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar04_e_xendit" target="ar04_p51">
+          <mxGeometry relative="1" as="geometry" x="0.25">
+            <Array as="points">
+              <mxPoint x="1555" y="490" />
+              <mxPoint x="1555" y="618" />
+            </Array>
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar04_f13" value="Data Payment" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar04_d6" target="ar04_p51">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="42" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar04_f14" value="Payload Valid" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar04_p51" target="ar04_p52">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar04_f15" value="Update Status Order" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar04_p52" target="ar04_d5">
+          <mxGeometry relative="1" as="geometry" x="0.25">
+            <Array as="points">
+              <mxPoint x="843" y="387" />
+            </Array>
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar04_f16" value="Update Status Payment" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.82;exitY=0.88;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar04_p52" target="ar04_d6">
+          <mxGeometry relative="1" as="geometry" x="0.35">
+            <Array as="points">
+              <mxPoint x="1095" y="673" />
+              <mxPoint x="1095" y="791" />
+            </Array>
+            <mxPoint x="22" y="14" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar04_f17" value="Transaksi &amp;amp; Access" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar04_p52" target="ar04_d7">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-56" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar04_f18" value="sales_count (+1)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.35;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar04_p52" target="ar04_d3">
+          <mxGeometry relative="1" as="geometry" x="-0.25">
+            <Array as="points">
+              <mxPoint x="648" y="596" />
+              <mxPoint x="648" y="466" />
+            </Array>
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar04_f19" value="HTTP 200 OK" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.75;exitY=0.08;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar04_p52" target="ar04_e_xendit">
+          <mxGeometry relative="1" as="geometry" x="0.1">
+            <Array as="points">
+              <mxPoint x="880" y="476" />
+            </Array>
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar04_f20" value="GET /ebooks/:id/access-url" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.8;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar04_e_cust" target="ar04_p61">
+          <mxGeometry relative="1" as="geometry" x="0.05">
+            <Array as="points">
+              <mxPoint x="169" y="278" />
+              <mxPoint x="242" y="278" />
+              <mxPoint x="242" y="1083" />
+            </Array>
+            <mxPoint x="66" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar04_f21" value="Record EbookAccess" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar04_d7" target="ar04_p61">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="797" y="945" />
+              <mxPoint x="433" y="945" />
+            </Array>
+            <mxPoint x="0" y="-9" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar04_f22" value="Akses Terotorisasi" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar04_p61" target="ar04_p62">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar04_f23" value="PATCH Revoke / Restore" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.22;entryY=0.92;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar04_e_admin" target="ar04_p62">
+          <mxGeometry relative="1" as="geometry" x="-0.1">
+            <Array as="points">
+              <mxPoint x="122" y="1218" />
+              <mxPoint x="902" y="1218" />
+            </Array>
+            <mxPoint x="0" y="-9" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar04_f24" value="Update isRevoked" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.75;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar04_p62" target="ar04_d7">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="943" y="945" />
+              <mxPoint x="890" y="945" />
+            </Array>
+            <mxPoint x="54" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar04_f25" value="Insert AuditLog" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.75;exitY=0.94;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar04_p62" target="ar04_d9">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="980" y="1231" />
+            </Array>
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar04_f26" value="createSignedUrl(path, 300 dtk)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.99;exitY=0.394;exitDx=0;exitDy=0;entryX=0;entryY=0.25;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar04_p62" target="ar04_e_storage">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar04_f27" value="signedUrl (TTL 300 dtk)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.75;exitDx=0;exitDy=0;entryX=0.99;entryY=0.606;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar04_e_storage" target="ar04_p62">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="11" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar04_f28" value="signedUrl PDF Sementara" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontFamily=Times New Roman;fontSize=10;endArrow=block;endFill=1;strokeWidth=1.15;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="ar04_p62" target="ar04_e_cust">
+          <mxGeometry relative="1" as="geometry" x="-0.55">
+            <Array as="points">
+              <mxPoint x="943" y="1278" />
+              <mxPoint x="20" y="1278" />
+              <mxPoint x="20" y="218" />
+            </Array>
+            <mxPoint x="0" y="-9" as="offset" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="ar05" name="Data Flow and Integration">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1790" pageHeight="1020" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="ar05_0" />
+        <mxCell id="ar05_1" parent="ar05_0" />
+        <mxCell id="ar05_t2" value="&lt;b&gt;Data Flow dan Cross-Platform Integration Architecture&lt;/b&gt;&lt;br/&gt;&lt;font style='font-size:10.5px'&gt;Aliran Payload JSON, Token JWT, TTL Cache, Binary Media Stream, dan Callback Webhook Lintas Komponen&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=19;fontFamily=Times New Roman;fontColor=#000000;shadow=0;fontStyle=0;" vertex="1" parent="ar05_1">
+          <mxGeometry x="40" y="18" width="1710" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="ar05_v3" value="Flutter Mobile&#10;(ebook_store)&#10;Dio, Riverpod, pdfrx&#10;Bearer JWT / JSON / PDF Stream" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar05_1">
+          <mxGeometry x="40" y="130" width="290" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="ar05_v4" value="Web Pengunjung&#10;(pengunjung-web)&#10;Fetch Service dan AuthContext&#10;Bearer JWT / JSON" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar05_1">
+          <mxGeometry x="40" y="310" width="290" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="ar05_v5" value="Admin Web&#10;(admin-web)&#10;Supabase Auth dan Admin API&#10;JSON dan Multipart Upload" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar05_1">
+          <mxGeometry x="40" y="495" width="290" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="ar05_c6" value="Express REST API Hub (backend/src)" style="swimlane;whiteSpace=wrap;html=1;startSize=28;horizontal=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=12;fontStyle=1;" vertex="1" parent="ar05_1">
+          <mxGeometry x="450" y="95" width="620" height="760" as="geometry" />
+        </mxCell>
+        <mxCell id="ar05_v7" value="In-Memory TTL Cache (utils/ttl-cache.ts)&#10;authCache (SHA-256 Token Hash -&amp;gt; AuthenticatedUser)&#10;catalogCache (Daftar Kategori dan E-Book Publik)&#10;sawCache (saw:&amp;lt;categoryId&amp;gt;:&amp;lt;limit&amp;gt; -&amp;gt; Ranked SAW Items)&#10;Invalidasi otomatis saat mutasi oleh AdminService" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=9.5;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar05_c6">
+          <mxGeometry x="35" y="52" width="550" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="ar05_v8" value="Prisma 7 Data Access dan Transaction Coordinator&#10;@prisma/adapter-pg Pool&#10;prisma.$transaction() Atomik untuk Order dan Payment Webhook&#10;Record Security dan Access Events ke audit_logs" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=9.5;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar05_c6">
+          <mxGeometry x="35" y="184" width="550" height="108" as="geometry" />
+        </mxCell>
+        <mxCell id="ar05_v9" value="JSON API dan Zod Validation Layer&#10;Standard Envelope: { success, statusCode, message, data, meta }&#10;Error Envelope: { success: false, error: { code, message, details } }&#10;RawBody Buffer Capture (untuk HMAC-SHA512 Webhook)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=9.5;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar05_c6">
+          <mxGeometry x="35" y="322" width="550" height="114" as="geometry" />
+        </mxCell>
+        <mxCell id="ar05_v10" value="Binary Media Validation Pipeline&#10;Cover Upload: Max 5 MB, Magic Bytes (JPEG/PNG/WebP)&#10;PDF Upload: Max 25 MB (%PDF-), Multipart &amp; Signed Upload URL (/upload-pdf-url)&#10;Signed URL Read: TTL 300 dtk (tanpa proxy binary backend)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=9.5;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar05_c6">
+          <mxGeometry x="35" y="466" width="550" height="116" as="geometry" />
+        </mxCell>
+        <mxCell id="ar05_v11" value="Isolated SAW Computation Pipeline (services/saw.service.ts)&#10;Read ebooks dan saw_criteria -&amp;gt; Validate Σw=1 -&amp;gt; Normalize -&amp;gt; Score -&amp;gt; Tie-Break A-Z&#10;(Terpisah secara konseptual dari alur transaksi)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=9.5;dashed=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar05_c6">
+          <mxGeometry x="35" y="615" width="550" height="108" as="geometry" />
+        </mxCell>
+        <mxCell id="ar05_v12" value="Supabase Auth Cloud&#10;JWT Verification API (getUser)&#10;Sumber Kebenaran Identitas dan Role" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar05_1">
+          <mxGeometry x="1220" y="145" width="470" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="ar05_v13" value="PostgreSQL Supabase&#10;12 Tabel Relasional (+authors, ebook_reviews — TLS)&#10;Sumber Kebenaran Data Transaksi, Ulasan &amp; Katalog" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;spacingLeft=8;spacingRight=8;" vertex="1" parent="ar05_1">
+          <mxGeometry x="1220" y="280" width="470" height="128" as="geometry" />
+        </mxCell>
+        <mxCell id="ar05_v14" value="Supabase Storage Cloud&#10;ebooks-private (PDF biner, akses Signed URL)&#10;ebook-covers (Cover publik HTTPS CDN)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar05_1">
+          <mxGeometry x="1220" y="540" width="470" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="ar05_v15" value="Xendit Cloud API (api.xendit.co)&#10;Outbound: POST /qr_codes &amp; Sync Status (Basic Auth)&#10;Inbound: POST /payments/webhook (x-callback-token) + Demo Test Mode" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar05_1">
+          <mxGeometry x="1220" y="705" width="470" height="135" as="geometry" />
+        </mxCell>
+        <mxCell id="ar05_e16" value="REST JSON + JWT" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.25;entryDx=0;entryDy=0;" edge="1" parent="ar05_1" source="ar05_v3" target="ar05_v9">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="395" y="192" />
+              <mxPoint x="395" y="445" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar05_e17" value="REST JSON + JWT" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.55;entryDx=0;entryDy=0;" edge="1" parent="ar05_1" source="ar05_v4" target="ar05_v9">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="375" y="372" />
+              <mxPoint x="375" y="480" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar05_e18" value="JSON / Multipart" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="ar05_1" source="ar05_v5" target="ar05_v10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar05_e19" value="Verify JWT (Miss)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="ar05_1" source="ar05_v7" target="ar05_v12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar05_e20" value="SQL / Atomic Tx" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="ar05_1" source="ar05_v8" target="ar05_v13">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar05_e21" value="Upload / Signed URL" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="ar05_1" source="ar05_v10" target="ar05_v14">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar05_e22" value="Dynamic QRIS" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.65;exitDx=0;exitDy=0;entryX=0;entryY=0.3;entryDx=0;entryDy=0;" edge="1" parent="ar05_1" source="ar05_v9" target="ar05_v15">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1145" y="491" />
+              <mxPoint x="1145" y="745" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar05_e23" value="Webhook Callback" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;dashed=1;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=0;exitY=0.7;exitDx=0;exitDy=0;entryX=1;entryY=0.85;entryDx=0;entryDy=0;" edge="1" parent="ar05_1" source="ar05_v15" target="ar05_v9">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1118" y="800" />
+              <mxPoint x="1118" y="514" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar05_e24" value="Read ebooks/criteria" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;dashed=1;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="ar05_1" source="ar05_v11" target="ar05_v13">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1175" y="764" />
+              <mxPoint x="1175" y="465" />
+              <mxPoint x="1455" y="465" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar05_e25" value="Direct PDF Stream via Signed URL (TTL 300s)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;dashed=1;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="ar05_1" source="ar05_v14" target="ar05_v3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1725" y="605" />
+              <mxPoint x="1725" y="895" />
+              <mxPoint x="18" y="895" />
+              <mxPoint x="18" y="192" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar05_v26" value="&lt;b&gt;Efisiensi Stream PDF:&lt;/b&gt; Backend tidak mem-proxy file PDF berukuran besar (hingga 25 MB); backend hanya memverifikasi hak akses lalu menerbitkan Signed URL sementara agar klien men-stream PDF langsung dari Supabase Storage secara aman." style="rounded=0;whiteSpace=wrap;html=1;dashed=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;spacingRight=10;spacingBottom=8;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1;fontSize=9.5;" vertex="1" parent="ar05_1">
+          <mxGeometry x="40" y="922" width="1650" height="50" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="ar06" name="Authentication and Authorization">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1470" pageHeight="1150" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="ar06_0" />
+        <mxCell id="ar06_1" parent="ar06_0" />
+        <mxCell id="ar06_t2" value="&lt;b&gt;Authentication, RBAC Authorization, dan IDOR Protection Flow&lt;/b&gt;&lt;br/&gt;&lt;font style='font-size:10.5px'&gt;Sumber Codebase: backend/src/middlewares/auth.middleware.ts, app.ts, order.service.ts, ebook-access.service.ts&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=19;fontFamily=Times New Roman;fontColor=#000000;shadow=0;fontStyle=0;" vertex="1" parent="ar06_1">
+          <mxGeometry x="40" y="18" width="1390" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="ar06_v3" value="HTTP Request Masuk ke /api/v1/*" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.5;fontSize=11.5;fontStyle=1;spacingLeft=8;spacingRight=8;" vertex="1" parent="ar06_1">
+          <mxGeometry x="610" y="95" width="320" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="ar06_v4" value="Layer 1: Perimeter Security (app.ts)&#10;Helmet, CORS Allowlist, Rate Limiter, Body Sanitizer, noStoreCacheHeaders" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar06_1">
+          <mxGeometry x="510" y="174" width="520" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="ar06_v5" value="Endpoint Publik?&#10;(/health, /categories,&#10;/ebooks, /saw)" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;spacing=4;" vertex="1" parent="ar06_1">
+          <mxGeometry x="660" y="268" width="220" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="ar06_v6" value="Lanjut ke Controller Publik&#10;(Tanpa Token Wajib)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar06_1">
+          <mxGeometry x="1060" y="280" width="320" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="ar06_v7" value="Header Bearer&#10;JWT Tersedia?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;spacing=4;" vertex="1" parent="ar06_1">
+          <mxGeometry x="660" y="384" width="220" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="ar06_v8" value="HTTP 401 UNAUTHENTICATED&#10;&amp;#x27;Token autentikasi diperlukan&amp;#x27;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar06_1">
+          <mxGeometry x="1060" y="396" width="320" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="ar06_v9" value="Layer 2: Cek authCache (SHA-256 Token Hash)&#10;Jika Cache Miss, Panggil supabaseAdmin.auth.getUser(token)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar06_1">
+          <mxGeometry x="540" y="498" width="460" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="ar06_v10" value="Token Supabase&#10;Valid?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;spacing=4;" vertex="1" parent="ar06_1">
+          <mxGeometry x="660" y="592" width="220" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="ar06_v11" value="HTTP 401 UNAUTHENTICATED&#10;Catat audit_logs: AUTH_INVALID_TOKEN" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar06_1">
+          <mxGeometry x="1060" y="602" width="360" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="ar06_v12" value="Layer 3: Kill-Switch Database Check&#10;SELECT is_active FROM users WHERE supabase_user_id" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar06_1">
+          <mxGeometry x="540" y="706" width="460" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="ar06_v13" value="Akun Aktif&#10;(isActive == true)?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;spacing=4;" vertex="1" parent="ar06_1">
+          <mxGeometry x="660" y="798" width="220" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="ar06_v14" value="HTTP 403 FORBIDDEN&#10;Catat audit_logs: AUTH_BLOCKED_INACTIVE_USER" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar06_1">
+          <mxGeometry x="1060" y="808" width="360" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="ar06_v15" value="Layer 4: Role-Based Access Control (authorize)&#10;• /api/v1/admin/* WAJIB role === &amp;#x27;ADMIN&amp;#x27;&#10;• /api/v1/transactions/my WAJIB role === &amp;#x27;CUSTOMER&amp;#x27;&#10;• Gagal menghasilkan HTTP 403 FORBIDDEN" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar06_1">
+          <mxGeometry x="40" y="922" width="470" height="98" as="geometry" />
+        </mxCell>
+        <mxCell id="ar06_v16" value="Layer 5: Resource Ownership dan IDOR Protection&#10;• Order Detail/Cancel: order.userId == user.id || role == &amp;#x27;ADMIN&amp;#x27;&#10;• Access URL PDF: ebook_accesses(userId, ebookId) dan !isRevoked&#10;• Gagal menghasilkan HTTP 403 FORBIDDEN" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar06_1">
+          <mxGeometry x="565" y="922" width="500" height="98" as="geometry" />
+        </mxCell>
+        <mxCell id="ar06_v17" value="Eksekusi Controller Terotorisasi" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.5;fontSize=11.5;fontStyle=1;spacingLeft=8;spacingRight=8;" vertex="1" parent="ar06_1">
+          <mxGeometry x="1130" y="948" width="290" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="ar06_e18" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;" edge="1" parent="ar06_1" source="ar06_v3" target="ar06_v4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar06_e19" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;" edge="1" parent="ar06_1" source="ar06_v4" target="ar06_v5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar06_e20" value="Ya" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="ar06_1" source="ar06_v5" target="ar06_v6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar06_e21" value="Tidak (Protected)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;" edge="1" parent="ar06_1" source="ar06_v5" target="ar06_v7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar06_e22" value="Tidak" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="ar06_1" source="ar06_v7" target="ar06_v8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar06_e23" value="Ya" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;" edge="1" parent="ar06_1" source="ar06_v7" target="ar06_v9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar06_e24" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;" edge="1" parent="ar06_1" source="ar06_v9" target="ar06_v10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar06_e25" value="Tidak" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="ar06_1" source="ar06_v10" target="ar06_v11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar06_e26" value="Ya" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;" edge="1" parent="ar06_1" source="ar06_v10" target="ar06_v12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar06_e27" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;" edge="1" parent="ar06_1" source="ar06_v12" target="ar06_v13">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar06_e28" value="Tidak (Kill-Switch)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="ar06_1" source="ar06_v13" target="ar06_v14">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar06_e29" value="Ya (Attach req.user)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="ar06_1" source="ar06_v13" target="ar06_v15">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="275" y="839" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar06_e30" value="Role Lolos" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="ar06_1" source="ar06_v15" target="ar06_v16">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar06_e31" value="Ownership Lolos" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="ar06_1" source="ar06_v16" target="ar06_v17">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar06_v32" value="&lt;b&gt;Prinsip Pertahanan Berlapis:&lt;/b&gt; Menyembunyikan menu pada Admin Web atau ProtectedCustomerRoute di Web Pengunjung hanyalah kosmetik UX. Seluruh verifikasi identitas, role (&lt;code&gt;app_metadata.role&lt;/code&gt;), kill-switch akun, dan proteksi IDOR ditegakkan mutlak di backend." style="rounded=0;whiteSpace=wrap;html=1;dashed=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;spacingRight=10;spacingBottom=8;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1;fontSize=9.5;" vertex="1" parent="ar06_1">
+          <mxGeometry x="40" y="1046" width="1380" height="52" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="ar07" name="Payment Lifecycle">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1770" pageHeight="1080" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="ar07_0" />
+        <mxCell id="ar07_1" parent="ar07_0" />
+        <mxCell id="ar07_t2" value="&lt;b&gt;Payment dan Order Lifecycle: Pemisahan Tegas Status Pembayaran dan Pesanan&lt;/b&gt;&lt;br/&gt;&lt;font style='font-size:10.5px'&gt;Sumber Codebase: backend/prisma/schema.prisma (PaymentStatus dan OrderStatus), order.service.ts, payment.service.ts&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=19;fontFamily=Times New Roman;fontColor=#000000;shadow=0;fontStyle=0;" vertex="1" parent="ar07_1">
+          <mxGeometry x="40" y="18" width="1690" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="ar07_c3" value="State Machine A: PaymentStatus (Tabel payments | Lifecycle Kanal Pembayaran Xendit)" style="swimlane;whiteSpace=wrap;html=1;startSize=28;horizontal=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=12;fontStyle=1;" vertex="1" parent="ar07_1">
+          <mxGeometry x="40" y="95" width="1680" height="320" as="geometry" />
+        </mxCell>
+        <mxCell id="ar07_v4" value="" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#000000;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;" vertex="1" parent="ar07_c3">
+          <mxGeometry x="45" y="146" width="24" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ar07_v5" value="PENDING&#10;(Dynamic QRIS dibuat,&#10;menunggu webhook)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=11;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar07_c3">
+          <mxGeometry x="165" y="122" width="230" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="ar07_v6" value="VERIFIED (Final)&#10;(paidAt terisi; memicu&#10;Transaction dan EbookAccess)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=11;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar07_c3">
+          <mxGeometry x="660" y="48" width="290" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="ar07_v7" value="FAILED (Final)&#10;(Webhook: FAILED/DENY/CANCEL;&#10;Tanpa Akses)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10.5;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar07_c3">
+          <mxGeometry x="660" y="140" width="290" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="ar07_v8" value="EXPIRED (Final)&#10;(Webhook: EXPIRED;&#10;Tanpa Akses)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10.5;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar07_c3">
+          <mxGeometry x="660" y="226" width="290" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="ar07_v9" value="Idempotent Replay Guard&#10;(Webhook ulang pada state final:&#10;HTTP 200 idempotentReplay: true,&#10;ZERO mutasi ulang)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;dashed=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar07_c3">
+          <mxGeometry x="1135" y="122" width="335" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="ar07_v10" value="" style="ellipse;shape=doubleEllipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2;fontFamily=Times New Roman;fontColor=#000000;shadow=0;" vertex="1" parent="ar07_c3">
+          <mxGeometry x="1565" y="150" width="28" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="ar07_e11" value="POST /orders" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="ar07_1" source="ar07_v4" target="ar07_v5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar07_e12" value="PAID / SETTLEMENT / VERIFIED&#10;(Signature dan Nominal Cocok)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.2;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="ar07_1" source="ar07_v5" target="ar07_v6">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="465" y="232" />
+              <mxPoint x="465" y="180" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar07_e13" value="FAILED / DENY / CANCEL" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="ar07_1" source="ar07_v5" target="ar07_v7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar07_e14" value="EXPIRED" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.8;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="ar07_1" source="ar07_v5" target="ar07_v8">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="465" y="276" />
+              <mxPoint x="465" y="355" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar07_e15" value="Webhook Duplikat" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;dashed=1;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.25;entryDx=0;entryDy=0;" edge="1" parent="ar07_1" source="ar07_v6" target="ar07_v9">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1060" y="180" />
+              <mxPoint x="1060" y="238" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar07_e16" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;dashed=1;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="ar07_1" source="ar07_v7" target="ar07_v9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar07_e17" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;dashed=1;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.75;entryDx=0;entryDy=0;" edge="1" parent="ar07_1" source="ar07_v8" target="ar07_v9">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1060" y="355" />
+              <mxPoint x="1060" y="282" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar07_e18" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="ar07_1" source="ar07_v9" target="ar07_v10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar07_c19" value="State Machine B: OrderStatus (Tabel orders | Lifecycle Pesanan Komersial Pelanggan)" style="swimlane;whiteSpace=wrap;html=1;startSize=28;horizontal=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=12;fontStyle=1;" vertex="1" parent="ar07_1">
+          <mxGeometry x="40" y="440" width="1680" height="355" as="geometry" />
+        </mxCell>
+        <mxCell id="ar07_v20" value="" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#000000;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;" vertex="1" parent="ar07_c19">
+          <mxGeometry x="45" y="165" width="24" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ar07_v21" value="PENDING&#10;(Pesanan dibuat,&#10;expiresAt = +24 jam)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=11;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar07_c19">
+          <mxGeometry x="165" y="140" width="230" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="ar07_v22" value="PAID (Final Sukses)&#10;Sinkron atomik dengan Payment VERIFIED&#10;Transaction dan EbookAccess aktif" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10.5;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar07_c19">
+          <mxGeometry x="660" y="42" width="320" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="ar07_v23" value="FAILED (Final)&#10;Sinkron atomik dengan Payment FAILED&#10;Akses TIDAK diterbitkan" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar07_c19">
+          <mxGeometry x="660" y="124" width="320" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="ar07_v24" value="EXPIRED (Final)&#10;Sinkron atomik dengan Payment EXPIRED&#10;Akses TIDAK diterbitkan" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar07_c19">
+          <mxGeometry x="660" y="200" width="320" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="ar07_v25" value="CANCELLED (Final Khusus Order)&#10;Dipicu POST /orders/:id/cancel saat PENDING&#10;Tanpa mutasi akses atau transaksi" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar07_c19">
+          <mxGeometry x="660" y="276" width="320" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="ar07_v26" value="" style="ellipse;shape=doubleEllipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2;fontFamily=Times New Roman;fontColor=#000000;shadow=0;" vertex="1" parent="ar07_c19">
+          <mxGeometry x="1565" y="162" width="28" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="ar07_e27" value="POST /orders" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="ar07_1" source="ar07_v20" target="ar07_v21">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar07_e28" value="Sync: Payment VERIFIED" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.15;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="ar07_1" source="ar07_v21" target="ar07_v22">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="465" y="591" />
+              <mxPoint x="465" y="516" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar07_e29" value="Sync: Payment FAILED" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.38;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="ar07_1" source="ar07_v21" target="ar07_v23">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="482" y="608" />
+              <mxPoint x="482" y="595" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar07_e30" value="Sync: Payment EXPIRED" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.65;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="ar07_1" source="ar07_v21" target="ar07_v24">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="482" y="628" />
+              <mxPoint x="482" y="671" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar07_e31" value="POST /orders/:id/cancel" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.88;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="ar07_1" source="ar07_v21" target="ar07_v25">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="465" y="645" />
+              <mxPoint x="465" y="748" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar07_e32" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="ar07_1" source="ar07_v22" target="ar07_v26">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1495" y="516" />
+              <mxPoint x="1495" y="616" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar07_e33" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="ar07_1" source="ar07_v23" target="ar07_v26">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1495" y="595" />
+              <mxPoint x="1495" y="616" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar07_e34" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="ar07_1" source="ar07_v24" target="ar07_v26">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1495" y="671" />
+              <mxPoint x="1495" y="616" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar07_e35" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="ar07_1" source="ar07_v25" target="ar07_v26">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1495" y="748" />
+              <mxPoint x="1495" y="616" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar07_v36" value="&lt;div style='font-family:Times New Roman;color:#000000;'&gt;&lt;div style='font-size:12px;font-weight:bold;text-align:center;border-bottom:1.2px solid #000000;padding:5px 8px;'&gt;Matriks Sinkronisasi PaymentStatus dan OrderStatus serta Dampaknya terhadap Hak Akses&lt;/div&gt;&lt;div style='padding:4px 0;'&gt;&lt;div style='text-align:left;padding:2px 8px;font-size:10px;line-height:1.22;'&gt;&lt;b&gt;Event / Pemicu | PaymentStatus | OrderStatus | Record Transaction | EbookAccess &amp;amp; sales_count&lt;/b&gt;&lt;/div&gt;&lt;div style='text-align:left;padding:2px 8px;font-size:10px;line-height:1.22;'&gt;1. Checkout Berbayar (POST /api/v1/orders) | PENDING | PENDING | Belum dibuat | TIDAK diberikan&lt;/div&gt;&lt;div style='text-align:left;padding:2px 8px;font-size:10px;line-height:1.22;'&gt;2. Checkout Gratis Rp 0 (createFreeOrderTransaction) | Tidak dibuat (CHECK &amp;gt; 0) | PAID | Tidak dibuat (CHECK &amp;gt; 0) | DIBERIKAN (upsert) &amp;amp; sales_count +1&lt;/div&gt;&lt;div style='text-align:left;padding:2px 8px;font-size:10px;line-height:1.22;'&gt;3. Pembatalan Pelanggan/Admin (/orders/:id/cancel) | FAILED (atomik) | CANCELLED | Tidak dibuat | TIDAK diberikan&lt;/div&gt;&lt;div style='text-align:left;padding:2px 8px;font-size:10px;line-height:1.22;'&gt;4. Webhook / Sync / Demo Valid PAID | VERIFIED (paidAt) | PAID | Dibuat (TRX-ORD-...) | DIBERIKAN (upsert), sales_count +1 &amp;amp; Clear Cache&lt;/div&gt;&lt;div style='text-align:left;padding:2px 8px;font-size:10px;line-height:1.22;'&gt;5. Webhook Valid FAILED / EXPIRED | FAILED / EXPIRED | FAILED / EXPIRED | Tidak dibuat | TIDAK diberikan&lt;/div&gt;&lt;div style='text-align:left;padding:2px 8px;font-size:10px;line-height:1.22;'&gt;6. Webhook Duplikat pada Status Final | Tidak Berubah | Tidak Berubah | Tidak Duplikat | Tidak Duplikat (Idempotent Replay HTTP 200)&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacing=0;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=10;" vertex="1" parent="ar07_1">
+          <mxGeometry x="40" y="820" width="1680" height="212" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="ar08" name="E-Book Access Process">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1710" pageHeight="810" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="ar08_0" />
+        <mxCell id="ar08_1" parent="ar08_0" />
+        <mxCell id="ar08_t2" value="&lt;b&gt;E-Book Access Lifecycle: Kontrol Kepemilikan dan Signed URL Privat&lt;/b&gt;&lt;br/&gt;&lt;font style='font-size:10.5px'&gt;Aturan Mutlak: Hak Akses TIDAK PERNAH Diberikan Sebelum Pembayaran Terverifikasi (Payment=VERIFIED dan Order=PAID)&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=19;fontFamily=Times New Roman;fontColor=#000000;shadow=0;fontStyle=0;" vertex="1" parent="ar08_1">
+          <mxGeometry x="40" y="18" width="1630" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="ar08_v3" value="" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#000000;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;" vertex="1" parent="ar08_1">
+          <mxGeometry x="65" y="222" width="24" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ar08_v4" value="NO_ACCESS&#10;(Belum Membeli / Order PENDING /&#10;FAILED / EXPIRED / CANCELLED)&#10;&#10;GET /access-url -&amp;gt; HTTP 403 FORBIDDEN" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar08_1">
+          <mxGeometry x="160" y="172" width="295" height="126" as="geometry" />
+        </mxCell>
+        <mxCell id="ar08_v5" value="ACTIVE_ACCESS&#10;(ebook_accesses: isRevoked = false)&#10;&#10;Tercipta EKSKLUSIF melalui prisma.$transaction&#10;saat Webhook Payment=VERIFIED dan Order=PAID" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar08_1">
+          <mxGeometry x="605" y="172" width="315" height="126" as="geometry" />
+        </mxCell>
+        <mxCell id="ar08_v6" value="SIGNED_URL_ISSUED&#10;(TTL Sementara = 300 detik)&#10;&#10;Stream PDF langsung ke In-App Reader&#10;(pdfrx / Web Viewer) tanpa unduhan bebas" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar08_1">
+          <mxGeometry x="1095" y="172" width="315" height="126" as="geometry" />
+        </mxCell>
+        <mxCell id="ar08_v7" value="SIGNED_URL_EXPIRED&#10;(Setelah TTL 300 dtk Berakhir)&#10;&#10;URL lama otomatis ditolak Storage;&#10;pelanggan tetap punya ACTIVE_ACCESS" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar08_1">
+          <mxGeometry x="1095" y="420" width="315" height="114" as="geometry" />
+        </mxCell>
+        <mxCell id="ar08_v8" value="REVOKED&#10;(ebook_accesses: isRevoked = true)&#10;&#10;Dipicu Admin (/admin/accesses/:id)&#10;dan Tercatat di audit_logs&#10;GET /access-url -&amp;gt; HTTP 403 FORBIDDEN" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;fontStyle=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar08_1">
+          <mxGeometry x="605" y="420" width="315" height="122" as="geometry" />
+        </mxCell>
+        <mxCell id="ar08_v9" value="ADMIN_INSPECTION (Khusus Role ADMIN)&#10;&#10;Bypass cek ebook_accesses untuk&#10;verifikasi konten file PDF privat&#10;(tetap butuh JWT ADMIN dan ebook.isActive)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=9.5;dashed=1;align=center;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar08_1">
+          <mxGeometry x="160" y="420" width="295" height="114" as="geometry" />
+        </mxCell>
+        <mxCell id="ar08_e10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;" edge="1" parent="ar08_1" source="ar08_v3" target="ar08_v4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar08_e11" value="Webhook PAID dan VERIFIED&#10;(Atomic Upsert ebook_accesses)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;" edge="1" parent="ar08_1" source="ar08_v4" target="ar08_v5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar08_e12" value="GET /ebooks/:id/access-url&#10;(JWT, user.isActive, ebook.isActive)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;" edge="1" parent="ar08_1" source="ar08_v5" target="ar08_v6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar08_e13" value="Waktu &amp;gt; 300 Detik&#10;(TTL Habis)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;" edge="1" parent="ar08_1" source="ar08_v6" target="ar08_v7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar08_e14" value="Request Sesi Baca Baru" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.8;entryDx=0;entryDy=0;" edge="1" parent="ar08_1" source="ar08_v7" target="ar08_v5">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="995" y="477" />
+              <mxPoint x="995" y="273" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar08_e15" value="Admin: PATCH isRevoked = true&#10;(Insert audit_logs)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=0.65;exitY=1;exitDx=0;exitDy=0;entryX=0.65;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="ar08_1" source="ar08_v5" target="ar08_v8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar08_e16" value="Admin: PATCH isRevoked = false&#10;(Insert audit_logs)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=0.3;exitY=0;exitDx=0;exitDy=0;entryX=0.3;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="ar08_1" source="ar08_v8" target="ar08_v5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar08_e17" value="Inspeksi Admin -&amp;gt; Signed URL" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;dashed=1;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="ar08_1" source="ar08_v9" target="ar08_v6">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="307" y="588" />
+              <mxPoint x="1468" y="588" />
+              <mxPoint x="1468" y="235" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ar08_v18" value="&lt;div style='font-family:Times New Roman;color:#000000;'&gt;&lt;div style='font-size:12px;font-weight:bold;text-align:center;border-bottom:1.2px solid #000000;padding:5px 8px;'&gt;Invarian Keamanan Akses File PDF Privat (Terverifikasi via test:cloud dan Vitest)&lt;/div&gt;&lt;div style='padding:4px 0;'&gt;&lt;div style='text-align:left;padding:2px 8px;font-size:10px;line-height:1.25;'&gt;1. Bucket Supabase Storage &lt;b&gt;ebooks-private&lt;/b&gt; terkonfirmasi bersifat &lt;b&gt;privat (public: false)&lt;/b&gt;; akses langsung URL publik ditolak HTTP 400/403.&lt;/div&gt;&lt;div style='text-align:left;padding:2px 8px;font-size:10px;line-height:1.25;'&gt;2. Unik komposit &lt;code&gt;ebook_accesses(user_id, ebook_id)&lt;/code&gt; mencegah duplikasi record hak akses dan mendukung pemulihan terukur.&lt;/div&gt;&lt;div style='text-align:left;padding:2px 8px;font-size:10px;line-height:1.25;'&gt;3. Kill-switch akun (&lt;code&gt;users.is_active = false&lt;/code&gt;) dan arsip katalog (&lt;code&gt;ebooks.is_active = false&lt;/code&gt;) langsung memblokir penerbitan Signed URL baru.&lt;/div&gt;&lt;div style='text-align:left;padding:2px 8px;font-size:10px;line-height:1.25;'&gt;4. Kegagalan pembayaran (&lt;code&gt;FAILED&lt;/code&gt;), kedaluwarsa (&lt;code&gt;EXPIRED&lt;/code&gt;), atau pembatalan (&lt;code&gt;CANCELLED&lt;/code&gt;) tidak pernah mentransisikan state dari &lt;code&gt;NO_ACCESS&lt;/code&gt;.&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacing=0;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=10;" vertex="1" parent="ar08_1">
+          <mxGeometry x="40" y="625" width="1620" height="140" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="ar09" name="External System Integration">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1770" pageHeight="1020" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="ar09_0" />
+        <mxCell id="ar09_1" parent="ar09_0" />
+        <mxCell id="ar09_t2" value="&lt;b&gt;External System Integration: Supabase Auth, Storage Privat, dan Xendit&lt;/b&gt;&lt;br/&gt;&lt;font style='font-size:10.5px'&gt;Sumber Codebase: config/supabase.ts, integrations/storage/supabase-storage.ts, integrations/payment/xendit.client.ts, payment.service.ts&lt;/font&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=19;fontFamily=Times New Roman;fontColor=#000000;shadow=0;fontStyle=0;" vertex="1" parent="ar09_1">
+          <mxGeometry x="40" y="18" width="1690" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="ar09_c3" value="Backend Express Server (Trust Boundary dan Secret Holder)" style="swimlane;whiteSpace=wrap;html=1;startSize=28;horizontal=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=12;fontStyle=1;" vertex="1" parent="ar09_1">
+          <mxGeometry x="40" y="110" width="520" height="760" as="geometry" />
+        </mxCell>
+        <mxCell id="ar09_v4" value="Adapter 1: config/supabase.ts&#10;dan middlewares/auth.middleware.ts&#10;&#10;Secret Server-Only:&#10;• SUPABASE_URL&#10;• SUPABASE_SERVICE_ROLE_KEY&#10;Operasi: supabaseAdmin.auth.getUser(token)&#10;Cache: authCache (SHA-256 hash)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=10;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar09_c3">
+          <mxGeometry x="35" y="55" width="450" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="ar09_v5" value="Adapter 2: integrations/storage/supabase-storage.ts&#10;&#10;Secret Server-Only: SUPABASE_SERVICE_ROLE_KEY&#10;Konfigurasi Bucket:&#10;• SUPABASE_EBOOK_BUCKET = 'ebooks-private' (Privat)&#10;• SUPABASE_COVER_BUCKET = 'ebook-covers' (Publik)&#10;Guard: PDF &lt;= 25MB ('%PDF-'), Cover &lt;= 5MB (JPEG/PNG/WebP)&#10;Signed Upload PDF (/upload-pdf-url) &amp; Signed Read TTL 300 dtk" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=9.5;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar09_c3">
+          <mxGeometry x="35" y="275" width="450" height="205" as="geometry" />
+        </mxCell>
+        <mxCell id="ar09_v6" value="Adapter 3: integrations/payment/xendit.client.ts&#10;dan modules/payments/payment.service.ts&#10;&#10;Secret Server-Only:&#10;• PAYMENT_GATEWAY_SERVER_KEY (Basic Auth)&#10;• PAYMENT_GATEWAY_WEBHOOK_SECRET (Callback Token/HMAC)&#10;Guard: timingSafeEqual, Idempotent Replay, Amount Match,&#10;Sync Fallback (GET /orders/:id) &amp; Test Mode Simulator" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=9.5;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar09_c3">
+          <mxGeometry x="35" y="520" width="450" height="205" as="geometry" />
+        </mxCell>
+        <mxCell id="ar09_c7" value="Eksternal 1: Supabase Auth Cloud [LIVE VERIFIED]" style="swimlane;whiteSpace=wrap;html=1;startSize=28;horizontal=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=12;fontStyle=1;" vertex="1" parent="ar09_1">
+          <mxGeometry x="780" y="110" width="940" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="ar09_v8" value="Layanan Identitas dan Penerbitan JWT&#10;• SignUp / SignIn Klien (Anon Key)&#10;• JWT Claims: sub (supabase_user_id), email,&#10;  app_metadata.role (&amp;#x27;ADMIN&amp;#x27; | &amp;#x27;CUSTOMER&amp;#x27;)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=9.5;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar09_c7">
+          <mxGeometry x="30" y="50" width="420" height="144" as="geometry" />
+        </mxCell>
+        <mxCell id="ar09_v9" value="Penanganan Kegagalan dan Keamanan&#10;• Token invalid/expired -&amp;gt; HTTP 401 dan AuditLog&#10;• User nonaktif di DB -&amp;gt; HTTP 403 Kill-Switch&#10;• Password tidak pernah disimpan di tabel users" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=9.5;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar09_c7">
+          <mxGeometry x="485" y="50" width="420" height="144" as="geometry" />
+        </mxCell>
+        <mxCell id="ar09_c10" value="Eksternal 2: Supabase Storage Cloud [LIVE VERIFIED]" style="swimlane;whiteSpace=wrap;html=1;startSize=28;horizontal=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=12;fontStyle=1;" vertex="1" parent="ar09_1">
+          <mxGeometry x="780" y="360" width="940" height="235" as="geometry" />
+        </mxCell>
+        <mxCell id="ar09_v11" value="Bucket Privat: ebooks-private (public: false)&#10;• Path: ebooks/{timestamp}-{uuid}-{slug}.pdf&#10;• Akses langsung tanpa signature ditolak (HTTP 400)&#10;• Unggah via multipart atau Signed Upload URL; baca via Signed URL 300 dtk" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=9.5;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar09_c10">
+          <mxGeometry x="30" y="50" width="420" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="ar09_v12" value="Bucket Publik: ebook-covers (public: true)&#10;• Path: covers/&amp;lt;timestamp&amp;gt;-&amp;lt;uuid&amp;gt;-&amp;lt;slug&amp;gt;.&amp;lt;ext&amp;gt;&#10;• Auto-create bucket publik bila belum ada&#10;• Public HTTPS URL dipakai di Mobile, Web dan Admin" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=9.5;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar09_c10">
+          <mxGeometry x="485" y="50" width="420" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="ar09_c13" value="Eksternal 3: Xendit Payment Gateway (api.xendit.co) [TEST MODE VERIFIED]" style="swimlane;whiteSpace=wrap;html=1;startSize=28;horizontal=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.3;fontSize=12;fontStyle=1;" vertex="1" parent="ar09_1">
+          <mxGeometry x="780" y="625" width="940" height="245" as="geometry" />
+        </mxCell>
+        <mxCell id="ar09_v14" value="Outbound Dynamic QRIS (v2022-07-31)&#10;• POST /qr_codes { reference_id, DYNAMIC, IDR, amount }&#10;• Respons: qrId, qrString, channelCode (ID_QRIS)&#10;• Helper Uji: POST /qr_codes/:qrId/payments/simulate&#10;• Error 4xx/5xx -&amp;gt; AppError 502 PAYMENT_GATEWAY_ERROR" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=9.5;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar09_c13">
+          <mxGeometry x="30" y="50" width="420" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="ar09_v15" value="Inbound Webhook, Sync &amp; Test Mode Simulator&#10;• POST /api/v1/payments/webhook (x-callback-token / HMAC-SHA512)&#10;• Fallback Sync: getXenditQrisPayments(qrId) saat GET /orders/:id&#10;• Demo QRIS (/payments/demo-qris/*) &amp; Admin Simulator (Khusus Test Mode)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1.2;fontSize=9.5;align=left;verticalAlign=middle;spacingLeft=8;spacingRight=8;spacingTop=5;spacingBottom=5;" vertex="1" parent="ar09_c13">
+          <mxGeometry x="485" y="50" width="420" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="ar09_e16" value="HTTPS Admin API&#10;(getUser)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="ar09_1" source="ar09_v4" target="ar09_v8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar09_e17" value="HTTPS Storage API&#10;(Upload / Signed URL)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="ar09_1" source="ar09_v5" target="ar09_v11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar09_e18" value="HTTPS Basic Auth&#10;(POST /qr_codes)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=1;exitY=0.35;exitDx=0;exitDy=0;entryX=0;entryY=0.35;entryDx=0;entryDy=0;" edge="1" parent="ar09_1" source="ar09_v6" target="ar09_v14">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar09_e19" value="HTTPS Webhook&#10;(x-callback-token)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;labelBackgroundColor=#FFFFFF;shadow=0;dashed=1;endArrow=classic;endFill=1;startArrow=none;startFill=0;exitX=0;exitY=0.72;exitDx=0;exitDy=0;entryX=1;entryY=0.72;entryDx=0;entryDy=0;" edge="1" parent="ar09_1" source="ar09_v14" target="ar09_v6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ar09_v20" value="&lt;b&gt;Audit Kepatuhan Secret dan Integrasi:&lt;/b&gt; Sesuai &lt;code&gt;scripts/security-check.mjs&lt;/code&gt; (PASS, 0 kebocoran), seluruh kunci server eksternal (&lt;code&gt;SUPABASE_SERVICE_ROLE_KEY&lt;/code&gt;, &lt;code&gt;PAYMENT_GATEWAY_SERVER_KEY&lt;/code&gt;, &lt;code&gt;PAYMENT_GATEWAY_WEBHOOK_SECRET&lt;/code&gt;) hanya dikonfigurasi melalui &lt;code&gt;backend/.env&lt;/code&gt; (diabaikan oleh &lt;code&gt;.gitignore&lt;/code&gt;) dan tidak pernah diekspos ke &lt;code&gt;VITE_*&lt;/code&gt; maupun kode Flutter." style="rounded=0;whiteSpace=wrap;html=1;dashed=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;spacingRight=10;spacingBottom=8;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1;fontSize=9.5;" vertex="1" parent="ar09_1">
+          <mxGeometry x="40" y="895" width="1680" height="76" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
