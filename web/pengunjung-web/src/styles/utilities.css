@@ -658,6 +658,74 @@ body::-webkit-scrollbar {
   }
 }
 
+/* Catalog Pagination Bar */
+.nb-pagination {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nb-space-4);
+  padding: var(--nb-space-4);
+  background-color: var(--nb-paper);
+  border: var(--nb-border);
+  box-shadow: var(--nb-shadow);
+  margin-top: var(--nb-space-6);
+}
+
+.nb-pagination-summary {
+  font-size: 0.8125rem;
+  color: var(--nb-text-muted);
+  text-align: center;
+}
+
+.nb-pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.nb-pagination-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--nb-white);
+  color: var(--nb-black);
+  font-family: var(--nb-font-mono);
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nb-pagination-btn--icon {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+
+.nb-pagination-btn--active {
+  background-color: var(--nb-yellow);
+}
+
+@media (min-width: 640px) {
+  .nb-pagination {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .nb-pagination-summary {
+    text-align: left;
+  }
+
+  .nb-pagination-controls {
+    justify-content: flex-end;
+  }
+}
+
 /* Neubrutalism Catalog Hero (Zona A - Ekspresif per design.md) */
 .nb-catalog-hero {
   position: relative;
