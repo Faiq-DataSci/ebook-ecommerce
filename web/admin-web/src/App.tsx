@@ -3,6 +3,7 @@ import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import { AdminLayout } from './app/layouts/AdminLayout'
 import { resolveRouteMeta } from './app/navigation/adminNavigation'
+import type { GlobalSearchResultItem } from './app/services/adminGlobalSearch.service'
 import { useSidebar } from './app/hooks/useSidebar'
 import { DashboardPage } from './features/dashboard/pages/DashboardPage'
 import { EbookCatalogPage } from './features/ebooks/pages/EbookCatalogPage'
@@ -10,7 +11,7 @@ import { CategoryCatalogPage } from './features/categories/pages/CategoryCatalog
 import { AuthorPublisherPage } from './features/authors-publishers/pages/AuthorPublisherPage'
 import { TransactionFinancePage } from './features/transactions/pages/TransactionFinancePage'
 import { FinancePage } from './features/finance/pages/FinancePage'
-import { AnalyticsPage } from './features/analytics/pages/AnalyticsPage'
+import { BusinessIntelligencePage } from './features/business-intelligence/pages/BusinessIntelligencePage'
 import { SpkRecommendationPage } from './features/spk-recommendations/pages/SpkRecommendationPage'
 import { CustomersPage } from './features/system-management/customers/pages/CustomersPage'
 import { SettingsPage } from './features/system-management/settings/pages/SettingsPage'
@@ -29,6 +30,7 @@ import './styles/dashboard.css'
 import './styles/catalog.css'
 import './styles/transaction-finance.css'
 import './styles/analytics.css'
+import './styles/business-intelligence.css'
 import './styles/system-management.css'
 import './styles/spk-matrix.css'
 
@@ -40,8 +42,27 @@ function AdminAppContent() {
     text: string
   } | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
+  const [targetedPageSearch, setTargetedPageSearch] = useState<{
+    path: string
+    query: string
+    nonce: number
+  } | null>(null)
   const [actionNotice, setActionNotice] = useState<string | null>(null)
   const [isLogoutDialogOpen, setIsLogoutDialogOpen] = useState(false)
+
+  const handleSelectGlobalSearchResult = (result: GlobalSearchResultItem) => {
+    if (result.applySearchQuery) {
+      setTargetedPageSearch({
+        path: result.targetPath,
+        query: result.applySearchQuery,
+        nonce: Date.now(),
+      })
+    } else {
+      setTargetedPageSearch(null)
+    }
+    setSearchQuery('')
+    sidebar.navigateTo(result.targetPath)
+  }
 
   // Auto-redirect from /admin/login to /admin/dashboard if already authenticated as ADMIN
   useEffect(() => {
@@ -77,6 +98,16 @@ function AdminAppContent() {
         <EbookCatalogPage
           initialView="LIST"
           currentPath={sidebar.activePath}
+          initialSearch={
+            targetedPageSearch?.path === '/admin/katalog/ebook'
+              ? targetedPageSearch.query
+              : undefined
+          }
+          searchTriggerKey={
+            targetedPageSearch?.path === '/admin/katalog/ebook'
+              ? targetedPageSearch.nonce
+              : undefined
+          }
           onBreadcrumbChange={(text) =>
             setCustomBreadcrumb({ path: sidebar.activePath, text })
           }
@@ -97,16 +128,52 @@ function AdminAppContent() {
       )
       break
     case '/admin/katalog/kategori':
-      pageContent = <CategoryCatalogPage />
+      pageContent = (
+        <CategoryCatalogPage
+          initialSearch={
+            targetedPageSearch?.path === '/admin/katalog/kategori'
+              ? targetedPageSearch.query
+              : undefined
+          }
+          searchTriggerKey={
+            targetedPageSearch?.path === '/admin/katalog/kategori'
+              ? targetedPageSearch.nonce
+              : undefined
+          }
+        />
+      )
       break
     case '/admin/katalog/penulis':
-      pageContent = <AuthorPublisherPage />
+      pageContent = (
+        <AuthorPublisherPage
+          initialSearch={
+            targetedPageSearch?.path === '/admin/katalog/penulis'
+              ? targetedPageSearch.query
+              : undefined
+          }
+          searchTriggerKey={
+            targetedPageSearch?.path === '/admin/katalog/penulis'
+              ? targetedPageSearch.nonce
+              : undefined
+          }
+        />
+      )
       break
     case '/admin/transaksi/pesanan':
     case '/admin/transaksi/verifikasi':
       pageContent = (
         <TransactionFinancePage
           currentPath={sidebar.activePath}
+          initialSearch={
+            targetedPageSearch?.path === sidebar.activePath
+              ? targetedPageSearch.query
+              : undefined
+          }
+          searchTriggerKey={
+            targetedPageSearch?.path === sidebar.activePath
+              ? targetedPageSearch.nonce
+              : undefined
+          }
           onNavigate={sidebar.navigateTo}
         />
       )
@@ -122,7 +189,16 @@ function AdminAppContent() {
       )
       break
     case '/admin/analitik':
-      pageContent = <AnalyticsPage onNavigate={sidebar.navigateTo} />
+    case '/admin/bi':
+    case '/admin/bi/overview':
+    case '/admin/bi/insights':
+    case '/admin/bi/warehouse':
+      pageContent = (
+        <BusinessIntelligencePage
+          currentPath={sidebar.activePath}
+          onNavigate={sidebar.navigateTo}
+        />
+      )
       break
     case '/admin/spk/kriteria':
     case '/admin/spk/matriks':
@@ -134,7 +210,20 @@ function AdminAppContent() {
       )
       break
     case '/admin/sistem/pelanggan':
-      pageContent = <CustomersPage />
+      pageContent = (
+        <CustomersPage
+          initialSearch={
+            targetedPageSearch?.path === '/admin/sistem/pelanggan'
+              ? targetedPageSearch.query
+              : undefined
+          }
+          searchTriggerKey={
+            targetedPageSearch?.path === '/admin/sistem/pelanggan'
+              ? targetedPageSearch.nonce
+              : undefined
+          }
+        />
+      )
       break
     case '/admin/sistem/pengaturan':
       pageContent = <SettingsPage onNavigate={sidebar.navigateTo} />
@@ -165,6 +254,7 @@ function AdminAppContent() {
         breadcrumbText={breadcrumbText}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
+        onSelectSearchResult={handleSelectGlobalSearchResult}
         onToggleCollapse={sidebar.toggleSidebarCollapse}
         onToggleMobileMenu={sidebar.toggleMobileSidebar}
         onCloseMobileMenu={sidebar.closeMobileSidebar}
