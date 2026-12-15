@@ -16,12 +16,11 @@ export function CategoryPageHeader({
     <header className="catalog-page-header">
       <div className="catalog-title-group">
         <div className="catalog-header-title-row">
-          <h1 className="catalog-page-title">Kategori &amp; Tag</h1>
+          <h1 className="catalog-page-title">Kategori</h1>
           {isSimulation && <SimulationBadge />}
         </div>
         <p className="catalog-page-subtitle">
-          Kelola taksonomi, label klasifikasi, dan status aktivasi kategori
-          e-book.
+          Atur pengelompokan buku agar pelanggan mudah menemukan topik yang dicari.
         </p>
       </div>
 

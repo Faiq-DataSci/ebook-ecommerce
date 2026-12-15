@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { recordAdminActivity } from '../../../app/services/adminActivityBus'
 import type { ToastMessage } from '../../../shared/components/ui'
 import {
   createAdminAuthor,
@@ -20,16 +21,30 @@ const INITIAL_AUTHOR_FORM: AuthorFormData = {
   isActive: true,
 }
 
-export function useAuthorPublisher() {
+interface UseAuthorPublisherOptions {
+  initialSearch?: string
+  searchTriggerKey?: number
+}
+
+export function useAuthorPublisher(options?: UseAuthorPublisherOptions) {
+  const initialSearch = options?.initialSearch
+  const searchTriggerKey = options?.searchTriggerKey
   const [authors, setAuthors] = useState<AuthorListItem[]>([])
   const [authorFilters, setAuthorFilters] = useState<AuthorTableFilters>({
-    search: '',
+    search: initialSearch ?? '',
     status: 'ALL',
     sortBy: 'name',
     sortOrder: 'asc',
     page: 1,
     limit: 5,
   })
+  const [prevSearchTriggerKey, setPrevSearchTriggerKey] = useState(searchTriggerKey)
+  if (searchTriggerKey && searchTriggerKey !== prevSearchTriggerKey) {
+    setPrevSearchTriggerKey(searchTriggerKey)
+    if (typeof initialSearch === 'string') {
+      setAuthorFilters((prev) => ({ ...prev, search: initialSearch, page: 1 }))
+    }
+  }
 
   const [isLoading, setIsLoading] = useState<boolean>(true)
   const [isLiveFromDb, setIsLiveFromDb] = useState<boolean>(true)
@@ -49,7 +64,7 @@ export function useAuthorPublisher() {
       const message =
         err instanceof Error
           ? err.message
-          : 'Gagal memuat daftar penulis dari server backend.'
+          : 'Gagal memuat daftar penulis.'
       setAuthorErrorMessage(message)
       setIsLiveFromDb(false)
       return false
@@ -72,7 +87,7 @@ export function useAuthorPublisher() {
         const message =
           err instanceof Error
             ? err.message
-            : 'Gagal memuat daftar penulis dari server backend.'
+            : 'Gagal memuat daftar penulis.'
         setAuthorErrorMessage(message)
         setIsLiveFromDb(false)
       })
@@ -184,7 +199,7 @@ export function useAuthorPublisher() {
       errors.email = 'Format alamat email tidak valid.'
     }
     if (!authorFormData.affiliation.trim()) {
-      errors.affiliation = 'Afiliasi atau keahlian wajib diisi.'
+      errors.affiliation = 'Instansi atau bidang keahlian wajib diisi.'
     }
 
     if (Object.keys(errors).length > 0) {
@@ -197,14 +212,28 @@ export function useAuthorPublisher() {
       if (editingAuthor) {
         const res = await updateAdminAuthor(editingAuthor.id, authorFormData)
         addToast('success', res.message)
+        recordAdminActivity({
+          section: 'katalog',
+          moduleLabel: 'Penulis',
+          title: `Memperbarui penulis "${authorFormData.name.trim()}"`,
+          description: 'Profil penulis berhasil diperbarui.',
+          targetPath: '/admin/katalog/penulis',
+        })
       } else {
         const res = await createAdminAuthor(authorFormData)
         addToast('success', res.message)
+        recordAdminActivity({
+          section: 'katalog',
+          moduleLabel: 'Penulis',
+          title: `Menambahkan penulis "${authorFormData.name.trim()}"`,
+          description: 'Profil penulis baru berhasil disimpan.',
+          targetPath: '/admin/katalog/penulis',
+        })
       }
       setIsAuthorModalOpen(false)
       await loadAuthorsFromDatabase()
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Gagal menyimpan data penulis ke database.'
+      const msg = err instanceof Error ? err.message : 'Gagal menyimpan data penulis.'
       addToast('error', msg)
     } finally {
       setIsSavingAuthor(false)
@@ -226,6 +255,13 @@ export function useAuthorPublisher() {
     try {
       const res = await deleteAdminAuthor(authorToDelete.id)
       addToast('success', res.message)
+      recordAdminActivity({
+        section: 'katalog',
+        moduleLabel: 'Penulis',
+        title: `Menghapus penulis "${authorToDelete.name}"`,
+        description: 'Profil penulis telah dihapus dari daftar.',
+        targetPath: '/admin/katalog/penulis',
+      })
       await loadAuthorsFromDatabase()
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Gagal menghapus profil penulis.'

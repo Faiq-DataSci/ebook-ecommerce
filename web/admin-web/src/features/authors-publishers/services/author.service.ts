@@ -58,7 +58,7 @@ export async function createAdminAuthor(
   const res = await apiClient.post<RawBackendAuthor>('/admin/authors', payload)
   return {
     author: mapBackendAuthorToListItem(res.data),
-    message: res.message || `Penulis "${payload.name}" berhasil disimpan ke database.`,
+    message: res.message || `Penulis "${payload.name}" berhasil disimpan.`,
   }
 }
 

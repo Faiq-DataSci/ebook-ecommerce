@@ -19,13 +19,13 @@ export function SawWeightedAndRankingTables({
 }: SawWeightedAndRankingTablesProps) {
   return (
     <>
-      <section className="tf-table-card" aria-label="Matriks Terbobot W kali R">
+      <section className="tf-table-card" aria-label="Nilai Setelah Dibobot">
         <div className="saw-stage-head is-paper">
           <div>
-            <span className="saw-stage-kicker">TAHAP 4 · MATRIKS TERBOBOT (W × R)</span>
-            <h3 className="saw-stage-title">Kontribusi Setiap Kriteria terhadap Skor Preferensi</h3>
+            <span className="saw-stage-kicker">TAHAP 4 · NILAI SETELAH DIBOBOT</span>
+            <h3 className="saw-stage-title">Sumbangan Setiap Kriteria ke Skor Akhir</h3>
           </div>
-          <span className="saw-stage-note">Hasil Perkalian w_j × r_ij</span>
+          <span className="saw-stage-note">Bobot × Nilai Perbandingan</span>
         </div>
 
         <div className="tf-table-responsive">
@@ -33,14 +33,14 @@ export function SawWeightedAndRankingTables({
             <thead>
               <tr>
                 <th style={{ width: '68px', textAlign: 'center' }}>Kode</th>
-                <th>Alternatif E-Book</th>
+                <th>Judul E-Book</th>
                 {criteria.map((c) => (
                   <th key={c.id} style={{ textAlign: 'right' }}>
-                    {c.id} (w={c.weight.toFixed(2)})
+                    {c.name} ({Math.round(c.weight * 100)}%)
                   </th>
                 ))}
                 <th style={{ textAlign: 'right', backgroundColor: 'var(--nb-lavender)' }}>
-                  Total Skor (V)
+                  Total Skor
                 </th>
               </tr>
             </thead>
@@ -74,15 +74,15 @@ export function SawWeightedAndRankingTables({
         </div>
       </section>
 
-      <section className="tf-table-card" aria-label="Tabel Pemeringkatan Akhir Skor V">
+      <section className="tf-table-card" aria-label="Daftar Peringkat Rekomendasi">
         <div className="saw-stage-head is-green">
           <div>
-            <span className="saw-stage-kicker">TAHAP 5 · PEMERINGKATAN AKHIR (RANKING SKOR V)</span>
+            <span className="saw-stage-kicker">TAHAP 5 · URUTAN PERINGKAT AKHIR</span>
             <h3 className="saw-stage-title">
-              Tabel Perengkingan Hasil Perhitungan Skor Preferensi (V)
+              Daftar Peringkat Rekomendasi E-Book
             </h3>
           </div>
-          <span className="saw-stage-note">Urutan Tertinggi ke Terendah</span>
+          <span className="saw-stage-note">Dari Skor Tertinggi ke Terendah</span>
         </div>
 
         <div className="tf-table-responsive">
@@ -91,15 +91,15 @@ export function SawWeightedAndRankingTables({
               <tr>
                 <th style={{ width: '96px', textAlign: 'center' }}>Peringkat</th>
                 <th style={{ width: '68px', textAlign: 'center' }}>Kode</th>
-                <th>Alternatif E-Book</th>
+                <th>Judul E-Book</th>
                 <th style={{ textAlign: 'right', backgroundColor: 'var(--nb-yellow)' }}>
-                  Skor V (4 Desimal)
+                  Skor Akhir
                 </th>
-                <th style={{ textAlign: 'right' }}>Skor Tampilan</th>
-                <th style={{ width: '160px' }}>Visual Kontribusi</th>
+                <th style={{ textAlign: 'right' }}>Skor Ringkas</th>
+                <th style={{ width: '160px' }}>Porsi Nilai</th>
                 <th style={{ textAlign: 'right' }}>Selisih dari #1</th>
-                <th style={{ textAlign: 'center' }}>Kategori Rekomendasi</th>
-                <th style={{ textAlign: 'center' }}>Kelayakan</th>
+                <th style={{ textAlign: 'center' }}>Label Rekomendasi</th>
+                <th style={{ textAlign: 'center' }}>Kelengkapan Data</th>
               </tr>
             </thead>
             <tbody>
@@ -153,7 +153,7 @@ export function SawWeightedAndRankingTables({
                     <td>
                       <div
                         className="saw-rank-bar-track"
-                        title={`Skor V: ${cand.finalScore.toFixed(4)}`}
+                        title={`Skor Akhir: ${cand.finalScore.toFixed(4)}`}
                       >
                         {criteria.map((c, idx) => {
                           const contrib = cand.weightedContributions[c.id] ?? 0;
@@ -192,10 +192,10 @@ export function SawWeightedAndRankingTables({
         </div>
 
         <div className="saw-rank-footer-note">
-          Peringkat di atas merupakan hasil perhitungan deterministik metode Simple
-          Additive Weighting (SAW) berdasarkan kriteria dan bobot aktif yang
-          ditetapkan admin. Jika terdapat dua alternatif dengan skor V identik,
-          tie-breaker diurutkan secara alfabetis berdasarkan judul e-book (A–Z).
+          Urutan peringkat di atas dihitung otomatis menggunakan metode SAW
+          berdasarkan kriteria dan bobot yang sedang aktif. Jika ada dua buku
+          dengan skor sama persis, urutan ditentukan berdasarkan abjad judul (A
+          sampai Z).
         </div>
       </section>
     </>

@@ -87,7 +87,7 @@ export function EbookForm({
             {isSimulationData && <SimulationBadge />}
           </div>
           <p className="catalog-page-subtitle">
-            Isi rincian buku, unggah sampul publik, dan simpan berkas naskah PDF ke bucket privat.
+            Lengkapi detail buku, unggah gambar sampul, dan masukkan file PDF e-book.
           </p>
         </div>
 
@@ -96,7 +96,7 @@ export function EbookForm({
           className="nb-btn nb-dialog-btn-secondary"
           onClick={onCancel}
         >
-          Kembali ke Koleksi
+          Kembali ke Daftar
         </button>
       </div>
 
@@ -109,9 +109,9 @@ export function EbookForm({
               <div className="catalog-form-card-title-group">
                 <span className="catalog-form-card-step-badge">1</span>
                 <div>
-                  <h2 className="catalog-form-card-title">Informasi & Bibliografi E-Book</h2>
+                  <h2 className="catalog-form-card-title">Informasi E-Book</h2>
                   <p className="catalog-form-card-subtitle">
-                    Identitas buku yang akan ditampilkan pada etalase toko dan sistem pencarian.
+                    Data utama buku yang tampil di halaman toko.
                   </p>
                 </div>
               </div>
@@ -127,7 +127,7 @@ export function EbookForm({
             <div className="catalog-form-row-1col">
               <div className="catalog-field-label-row">
                 <label htmlFor="form-title-input" className="nb-form-label">
-                  Judul Lengkap E-Book <span style={{ color: 'var(--nb-pink)' }}>*</span>
+                  Judul E-Book <span style={{ color: 'var(--nb-pink)' }}>*</span>
                 </label>
                 <span
                   className={`catalog-field-char-count ${
@@ -148,7 +148,7 @@ export function EbookForm({
                   setIsFormDirty(true)
                   setFormData((prev) => ({ ...prev, title: e.target.value }))
                 }}
-                placeholder="Contoh: Arsitektur Microservices Berbasis Event & Cloud Native"
+                placeholder="Contoh: Panduan Praktis Keuangan Pribadi"
               />
               {formErrors.title && (
                 <div className="nb-form-error-box" role="alert">
@@ -162,7 +162,7 @@ export function EbookForm({
               <div className="catalog-form-row-1col">
                 <div className="catalog-field-label-row">
                   <label htmlFor="form-author-select" className="nb-form-label">
-                    Penulis / Kontributor <span style={{ color: 'var(--nb-pink)' }}>*</span>
+                    Penulis <span style={{ color: 'var(--nb-pink)' }}>*</span>
                   </label>
                   <button
                     type="button"
@@ -199,10 +199,10 @@ export function EbookForm({
                     }))
                   }}
                 >
-                  <option value="">-- Pilih Penulis dari Database --</option>
+                  <option value="">-- Pilih Penulis --</option>
                   {!formData.authorId && formData.author && (
                     <option value="__legacy__">
-                      {formData.author} (Data lama, pilih penulis untuk menautkan)
+                      {formData.author} (Data lama, silakan pilih ulang penulis)
                     </option>
                   )}
                   {selectableAuthors.map((author) => (
@@ -215,8 +215,8 @@ export function EbookForm({
                 </select>
                 <span className="nb-form-hint">
                   {selectableAuthors.length > 0
-                    ? 'Pilih penulis dari direktori database, atau klik "+ Tambah Penulis Baru".'
-                    : 'Belum ada penulis di database. Klik "+ Tambah Penulis Baru" untuk menambahkan.'}
+                    ? 'Pilih penulis yang sudah terdaftar, atau klik "+ Tambah Penulis Baru".'
+                    : 'Belum ada daftar penulis. Klik "+ Tambah Penulis Baru" untuk menambahkan.'}
                 </span>
                 {formErrors.author && (
                   <div className="nb-form-error-box" role="alert">
@@ -246,7 +246,7 @@ export function EbookForm({
                   ))}
                 </select>
                 <span className="nb-form-hint">
-                  Klasifikasi kategori utama untuk navigasi dan pembobotan SAW.
+                  Memudahkan pembeli mencari buku berdasarkan topik.
                 </span>
                 {formErrors.categoryId && (
                   <div className="nb-form-error-box" role="alert">
@@ -260,7 +260,7 @@ export function EbookForm({
             <div className="catalog-form-row-1col">
               <div className="catalog-field-label-row">
                 <label htmlFor="form-desc-textarea" className="nb-form-label">
-                  Sinopsis & Ringkasan Pembahasan <span style={{ color: 'var(--nb-pink)' }}>*</span>
+                  Ringkasan Buku <span style={{ color: 'var(--nb-pink)' }}>*</span>
                 </label>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <button
@@ -278,7 +278,7 @@ export function EbookForm({
                     }}
                     onClick={onApplySynopsisTemplate}
                   >
-                    + Sisipkan Contoh Draf
+                    + Pakai Contoh Ringkasan
                   </button>
                   <span className="catalog-field-char-count">
                     {formData.description.length}/1000
@@ -310,9 +310,9 @@ export function EbookForm({
               <div className="catalog-form-card-title-group">
                 <span className="catalog-form-card-step-badge">2</span>
                 <div>
-                  <h2 className="catalog-form-card-title">Penetapan Harga & Status Toko</h2>
+                  <h2 className="catalog-form-card-title">Harga & Status Tampil</h2>
                   <p className="catalog-form-card-subtitle">
-                    Tentukan harga jual dalam Rupiah, spesifikasi buku, dan ketersediaan di etalase pembeli.
+                    Atur harga jual, jumlah halaman, tahun terbit, dan apakah buku langsung dijual di toko.
                   </p>
                 </div>
               </div>
@@ -320,7 +320,7 @@ export function EbookForm({
                 className="catalog-form-card-tag"
                 style={{ backgroundColor: 'var(--nb-green)' }}
               >
-                Monetisasi
+                Harga & Status
               </span>
             </div>
 
@@ -328,7 +328,7 @@ export function EbookForm({
             <div className="catalog-form-row-2col">
               <div className="catalog-form-row-1col">
                 <label htmlFor="form-price-input" className="nb-form-label">
-                  Harga Jual Satuan (IDR) <span style={{ color: 'var(--nb-pink)' }}>*</span>
+                  Harga Jual (Rp) <span style={{ color: 'var(--nb-pink)' }}>*</span>
                 </label>
                 <div className="catalog-currency-group">
                   <span className="catalog-currency-prefix">Rp</span>
@@ -351,7 +351,7 @@ export function EbookForm({
                 </div>
 
                 <div className="catalog-price-presets-row">
-                  <span className="catalog-price-presets-label">Preset:</span>
+                  <span className="catalog-price-presets-label">Pilihan cepat:</span>
                   {[45000, 75000, 95000, 120000, 0].map((presetPrice) => (
                     <button
                       type="button"
@@ -379,7 +379,7 @@ export function EbookForm({
               </div>
 
               <div className="catalog-form-row-1col">
-                <label className="nb-form-label">Status Katalog Toko</label>
+                <label className="nb-form-label">Status di Toko</label>
                 <div className="catalog-status-box">
                   <div className="catalog-status-box-left">
                     <span
@@ -388,7 +388,7 @@ export function EbookForm({
                       }`}
                     />
                     <span>
-                      {formData.isActive ? 'Toko Publik (Aktif)' : 'Draf Privat (Nonaktif)'}
+                      {formData.isActive ? 'Tampil di Toko (Aktif)' : 'Disimpan sebagai Draf'}
                     </span>
                   </div>
                   <ToggleSwitch
@@ -403,8 +403,8 @@ export function EbookForm({
                 </div>
                 <span className="nb-form-hint">
                   {formData.isActive
-                    ? 'Buku langsung dapat dicari & dibeli di etalase toko.'
-                    : 'Buku disembunyikan dari pembeli (hanya admin yang dapat melihat).'}
+                    ? 'Buku bisa dilihat dan dibeli pelanggan.'
+                    : 'Buku disembunyikan dari pelanggan (hanya terlihat oleh admin).'}
                 </span>
               </div>
             </div>
@@ -413,7 +413,7 @@ export function EbookForm({
             <div className="catalog-form-row-2col">
               <div className="catalog-form-row-1col">
                 <label htmlFor="form-pages-input" className="nb-form-label">
-                  Jumlah Halaman Naskah
+                  Jumlah Halaman
                 </label>
                 <input
                   id="form-pages-input"
@@ -431,7 +431,7 @@ export function EbookForm({
 
               <div className="catalog-form-row-1col">
                 <label htmlFor="form-year-input" className="nb-form-label">
-                  Tahun Terbit Publikasi
+                  Tahun Terbit
                 </label>
                 <input
                   id="form-year-input"
@@ -456,9 +456,9 @@ export function EbookForm({
               <div className="catalog-form-card-title-group">
                 <span className="catalog-form-card-step-badge">3</span>
                 <div>
-                  <h2 className="catalog-form-card-title">Berkas Sampul & Naskah PDF Privat</h2>
+                  <h2 className="catalog-form-card-title">File Sampul & PDF</h2>
                   <p className="catalog-form-card-subtitle">
-                    Unggah gambar sampul untuk katalog dan amankan dokumen PDF resmi ke bucket privat.
+                    Unggah gambar sampul untuk tampilan toko dan file PDF buku yang aman.
                   </p>
                 </div>
               </div>
@@ -466,18 +466,18 @@ export function EbookForm({
                 className="catalog-form-card-tag"
                 style={{ backgroundColor: 'var(--nb-blue)' }}
               >
-                Supabase Storage
+                File Buku
               </span>
             </div>
 
             <div className="catalog-form-row-2col">
               {/* Uploader Sampul Publik */}
               <PrivateAssetUploader
-                label="Berkas Sampul Katalog"
+                label="Gambar Sampul"
                 accept="image/jpeg,image/png,image/webp"
                 maxSizeMB={5}
                 isPrivate={false}
-                hint="Format JPG, PNG, atau WebP (maks. 5 MB • rasio 2:3)."
+                hint="Format JPG, PNG, atau WebP (maks. 5 MB, rasio 2:3)."
                 fileName={formData.coverFileName}
                 previewUrl={coverPreviewUrl || formData.coverUrl || editingEbook?.coverUrl || null}
                 onFileSelect={onCoverSelect}
@@ -486,11 +486,11 @@ export function EbookForm({
 
               {/* Uploader PDF Privat */}
               <PrivateAssetUploader
-                label="Dokumen Naskah PDF"
+                label="File PDF E-Book"
                 accept=".pdf"
                 maxSizeMB={25}
                 isPrivate={true}
-                hint="Format .PDF dokumen resmi saja (maks. 25 MB)."
+                hint="Khusus file .PDF (maks. 25 MB)."
                 fileName={formData.pdfFileName}
                 onFileSelect={onPdfSelect}
                 onFileRemove={onPdfRemove}

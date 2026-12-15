@@ -33,7 +33,7 @@ export function EbookLivePreview({
         <div className="catalog-preview-top-bar">
           <div className="catalog-preview-top-label">
             <span className="catalog-preview-live-dot" />
-            <span>Pratinjau Etalase Toko</span>
+            <span>Pratinjau di Toko</span>
           </div>
           {isSimulationData && <SimulationBadge />}
         </div>
@@ -61,7 +61,7 @@ export function EbookLivePreview({
               >
                 <span className="catalog-card-cover-initials">{initials}</span>
                 <span className="catalog-card-cover-empty-label">
-                  Cover belum diunggah
+                  Sampul belum diunggah
                 </span>
               </div>
             )}
@@ -122,15 +122,15 @@ export function EbookLivePreview({
         {/* Storage & Delivery Info Footnote */}
         <div className="catalog-preview-security-box">
           <div className="catalog-preview-security-row">
-            <span className="catalog-preview-security-label">Bucket:</span>
-            <span className="catalog-preview-security-val">ebooks-private</span>
+            <span className="catalog-preview-security-label">Penyimpanan:</span>
+            <span className="catalog-preview-security-val">Ruang Aman</span>
           </div>
           <div className="catalog-preview-security-row">
-            <span className="catalog-preview-security-label">Akses:</span>
-            <span className="catalog-preview-security-val">Signed URL TTL 60s</span>
+            <span className="catalog-preview-security-label">Akses Baca:</span>
+            <span className="catalog-preview-security-val">Khusus Pembeli</span>
           </div>
           <div className="catalog-preview-security-row">
-            <span className="catalog-preview-security-label">PDF:</span>
+            <span className="catalog-preview-security-label">File PDF:</span>
             <span
               className="catalog-preview-security-val"
               title={formData.pdfFileName || 'Belum dipilih'}
@@ -139,12 +139,12 @@ export function EbookLivePreview({
             </span>
           </div>
           <div className="catalog-preview-security-row">
-            <span className="catalog-preview-security-label">Proteksi:</span>
+            <span className="catalog-preview-security-label">Keamanan:</span>
             <span
               className="catalog-preview-security-val"
               style={{ color: 'var(--nb-green)' }}
             >
-              Verified Direct Stream
+              Tautan Baca Terproteksi
             </span>
           </div>
         </div>

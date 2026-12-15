@@ -8,7 +8,15 @@ import { AuthorFormModal } from '../components/AuthorFormModal'
 import { AuthorTablePanel } from '../components/AuthorTablePanel'
 import { useAuthorPublisher } from '../hooks/useAuthorPublisher'
 
-export function AuthorPublisherPage() {
+interface AuthorPublisherPageProps {
+  initialSearch?: string
+  searchTriggerKey?: number
+}
+
+export function AuthorPublisherPage({
+  initialSearch,
+  searchTriggerKey,
+}: AuthorPublisherPageProps) {
   const {
     authors,
     authorFilters,
@@ -39,7 +47,7 @@ export function AuthorPublisherPage() {
     handleSaveAuthor,
     handleConfirmDeleteAuthor,
     handleRefreshDirectory,
-  } = useAuthorPublisher()
+  } = useAuthorPublisher({ initialSearch, searchTriggerKey })
 
   return (
     <>
@@ -49,11 +57,11 @@ export function AuthorPublisherPage() {
         <div className="catalog-page-header">
           <div className="catalog-title-group">
             <div className="catalog-header-title-row">
-              <h1 className="catalog-page-title">Direktori Penulis</h1>
+              <h1 className="catalog-page-title">Daftar Penulis</h1>
               {!isLiveFromDb && <SimulationBadge />}
             </div>
             <p className="catalog-page-subtitle">
-              Kelola profil penulis e-book yang tersimpan di database untuk dipilih pada form Katalog E-Book.
+              Kelola data penulis agar mudah dipilih saat menambahkan atau mengubah e-book.
             </p>
           </div>
 
@@ -69,7 +77,7 @@ export function AuthorPublisherPage() {
         {authorErrorMessage && (
           <section className="sys-banner is-error" role="alert">
             <div className="sys-banner-body">
-              <h2 className="sys-banner-title">Gagal memuat direktori penulis dari backend</h2>
+              <h2 className="sys-banner-title">Daftar penulis belum bisa dimuat</h2>
               <p className="sys-banner-text">{authorErrorMessage}</p>
             </div>
             <div className="sys-banner-actions">
@@ -85,7 +93,7 @@ export function AuthorPublisherPage() {
         )}
 
         <CatalogKpiGrid
-          ariaLabel="Ringkasan metrik direktori penulis"
+          ariaLabel="Ringkasan data penulis"
           isLoading={isLoading}
           items={[
             {
@@ -104,7 +112,7 @@ export function AuthorPublisherPage() {
               label: 'Penulis Aktif',
               value: summaryMetrics.activeAuthors,
               unit: 'aktif',
-              subtext: 'Tersedia di pilihan form Katalog E-Book',
+              subtext: 'Bisa dipilih saat menambah e-book',
               tone: 'green',
               isSelected: authorFilters.status === 'AKTIF',
               onClick: () =>
@@ -115,7 +123,7 @@ export function AuthorPublisherPage() {
               label: 'Penulis Nonaktif',
               value: summaryMetrics.inactiveAuthors,
               unit: 'nonaktif',
-              subtext: 'Disembunyikan dari pilihan e-book baru',
+              subtext: 'Tidak muncul di pilihan e-book baru',
               tone: 'muted',
               isSelected: authorFilters.status === 'NONAKTIF',
               onClick: () =>
@@ -123,10 +131,10 @@ export function AuthorPublisherPage() {
             },
             {
               id: 'ap-linked-ebooks',
-              label: 'E-Book Terhubung',
+              label: 'Total Karya',
               value: summaryMetrics.totalAuthorEbooks,
               unit: 'judul',
-              subtext: 'Total judul e-book bertautan ke direktori penulis',
+              subtext: 'Jumlah e-book yang sudah ditautkan ke penulis',
               tone: 'blue',
             },
           ]}
@@ -145,7 +153,7 @@ export function AuthorPublisherPage() {
           onOpenEdit={handleOpenEditAuthor}
           onDelete={setAuthorToDelete}
           onRefresh={() =>
-            handleRefreshDirectory('Data direktori penulis berhasil disegarkan.')
+            handleRefreshDirectory('Daftar penulis berhasil dimuat ulang.')
           }
         />
       </div>
@@ -178,8 +186,8 @@ export function AuthorPublisherPage() {
           <div className="nb-form-error-box" style={{ padding: 12 }}>
             <div>
               <strong>Penulis tidak dapat dihapus:</strong> Penulis ini masih terkait dengan{' '}
-              <strong>{authorToDelete?.ebookCount} e-book</strong> dalam katalog. Alihkan
-              kepengarangan e-book tersebut sebelum menghapus profil.
+              <strong>{authorToDelete?.ebookCount} e-book</strong> di katalog. Pindahkan dulu
+              buku tersebut ke penulis lain sebelum menghapus profil ini.
             </div>
           </div>
         ) : (

@@ -38,14 +38,14 @@ export function CustomerSummaryCards({
 
     return (
       <CatalogKpiGrid
-        ariaLabel="Ringkasan pelanggan dari backend"
+        ariaLabel="Ringkasan pelanggan"
         items={[
           {
             id: 'active-backend',
             label: 'Pelanggan Aktif',
             value: liveDashboardActiveCount,
             unit: 'akun',
-            subtext: 'Sumber: GET /api/v1/admin/dashboard',
+            subtext: 'Data terbaru dari sistem',
             tone: 'green',
           },
         ]}
@@ -59,7 +59,7 @@ export function CustomerSummaryCards({
       items={[
         {
           id: 'total',
-          label: 'Total Pengguna',
+          label: 'Total Pelanggan',
           value: summary.totalCustomers,
           unit: 'akun',
           subtext: isSimulation
@@ -74,7 +74,7 @@ export function CustomerSummaryCards({
           label: 'Akun Aktif',
           value: summary.activeCustomers,
           unit: 'akun',
-          subtext: 'Dapat masuk & bertransaksi',
+          subtext: 'Bisa masuk dan berbelanja',
           tone: 'green',
           isSelected: activeStatus === 'ACTIVE',
           onClick: () => onSelectStatus('ACTIVE'),

@@ -32,16 +32,16 @@ export const INITIAL_ADMIN_CRITERIA: SawCriterionAdminRecord[] = [
     type: 'COST',
     weight: 0.4,
     isActive: true,
-    description: 'Tingkat keterjangkauan harga nominal e-book bagi pembeli (makin rendah makin baik)',
+    description: 'Semakin terjangkau harga buku, semakin tinggi nilainya bagi pembeli.',
   },
   {
     id: 'C2',
-    name: 'Rating Rata-Rata',
+    name: 'Rating Pembaca',
     field: 'ratingAvg',
     type: 'BENEFIT',
     weight: 0.35,
     isActive: true,
-    description: 'Skor kepuasan dan ulasan kualitas buku dari pembaca terdahulu (makin tinggi makin baik)',
+    description: 'Nilai ulasan dari pembeli sebelumnya. Semakin tinggi rating, semakin baik.',
   },
   {
     id: 'C3',
@@ -50,7 +50,7 @@ export const INITIAL_ADMIN_CRITERIA: SawCriterionAdminRecord[] = [
     type: 'BENEFIT',
     weight: 0.25,
     isActive: true,
-    description: 'Indikator popularitas dan validasi pasar buku di platform (makin banyak makin baik)',
+    description: 'Seberapa laris buku dibeli pelanggan. Semakin banyak terjual, semakin baik.',
   },
 ];
 
@@ -213,8 +213,8 @@ export const spkAdminService = {
         description:
           c.description ||
           (c.type === 'COST'
-            ? 'Kriteria Biaya: makin kecil nominal nilai makin menguntungkan pembeli'
-            : 'Kriteria Manfaat: makin besar nilai capaian buku makin menguntungkan pembeli'),
+            ? 'Semakin rendah nilainya, semakin menguntungkan pembeli.'
+            : 'Semakin tinggi nilainya, semakin menguntungkan pembeli.'),
       }));
 
       return {
@@ -261,20 +261,20 @@ export const spkAdminService = {
         success: true,
         message:
           json.message ||
-          'Konfigurasi kriteria & bobot SAW berhasil diperbarui di server.',
+          'Pengaturan kriteria dan bobot rekomendasi berhasil disimpan.',
         isSimulation: false,
       };
     } catch (err: unknown) {
       if (err instanceof ApiError) {
         if (err.statusCode === 0) {
           throw new Error(
-            'Gagal menyimpan bobot SAW: server backend tidak terjangkau. Pastikan backend berjalan.',
+            'Gagal menyimpan pengaturan: server tidak dapat dihubungi. Coba lagi beberapa saat.',
             { cause: err },
           );
         }
         if (err.statusCode === 401 || err.statusCode === 403) {
           throw new Error(
-            'Gagal menyimpan bobot SAW: sesi tidak valid atau akun bukan ADMIN.',
+            'Gagal menyimpan pengaturan: sesi masuk sudah berakhir atau akun tidak memiliki akses admin.',
             { cause: err },
           );
         }
@@ -282,7 +282,7 @@ export const spkAdminService = {
       }
       throw err instanceof Error
         ? err
-        : new Error('Gagal menyimpan konfigurasi bobot SAW ke server.', {
+        : new Error('Gagal menyimpan pengaturan kriteria dan bobot.', {
             cause: err,
           });
     }
@@ -376,7 +376,7 @@ export const spkAdminService = {
           isSimulation: false,
           dataSource: 'BACKEND_EMPTY',
           sourceMessage:
-            'Backend terhubung, namun belum ada data e-book aktif di database untuk dihitung oleh engine SAW.',
+            'Belum ada e-book aktif yang bisa dihitung. Tambahkan atau aktifkan e-book di menu Katalog terlebih dahulu.',
           criteria: activeCriteria,
           extremeValues: {},
           candidates: [],
@@ -444,7 +444,7 @@ export const spkAdminService = {
         isSimulation: false,
         dataSource: 'BACKEND_LIVE',
         sourceMessage:
-          'Dihitung otomatis oleh engine SPK SAW backend dari data e-book aktif di database PostgreSQL.',
+          'Dihitung otomatis dari data e-book aktif di toko menggunakan kriteria penilaian saat ini.',
         criteria: activeCriteria,
         extremeValues,
         candidates,
@@ -467,7 +467,7 @@ export const spkAdminService = {
         isSimulation: true,
         dataSource: 'SIMULATION_FALLBACK',
         sourceMessage:
-          'Server backend tidak terjangkau. Menampilkan perhitungan otomatis menggunakan dataset DATA SIMULASI lokal.',
+          'Koneksi server belum tersedia. Menampilkan contoh perhitungan menggunakan DATA SIMULASI.',
         criteria: enabledCriteria,
         extremeValues,
         candidates,

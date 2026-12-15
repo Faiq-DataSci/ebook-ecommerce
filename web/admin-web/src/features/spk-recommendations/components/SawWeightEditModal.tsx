@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import type { SawCriterionAdminRecord } from '../types/spk.types';
+import {
+  SAW_CRITERION_FIELD_OPTIONS,
+  type SawCriterionAdminRecord,
+} from '../types/spk.types';
 
 interface SawWeightEditModalProps {
   criterion: SawCriterionAdminRecord | null;
@@ -19,10 +22,14 @@ export function SawWeightEditModal({
 
   if (!criterion) return null;
 
+  const fieldLabel =
+    SAW_CRITERION_FIELD_OPTIONS.find((opt) => opt.value === criterion.field)?.label ??
+    criterion.field;
+
   const handleSave = () => {
     const parsed = parseFloat(weightInput);
     if (isNaN(parsed) || parsed <= 0 || parsed > 1.0) {
-      setErrorMsg('Bobot harus berupa angka desimal positif antara 0.01 hingga 1.00');
+      setErrorMsg('Isi bobot dengan angka antara 0,01 sampai 1,00.');
       return;
     }
     onUpdateCriterionWeight(criterion.id, Number(parsed.toFixed(2)));
@@ -33,7 +40,7 @@ export function SawWeightEditModal({
     <div className="tf-modal-overlay" onClick={onClose} role="dialog" aria-modal="true">
       <div className="tf-modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '520px' }}>
         <div className="tf-modal-header">
-          <span className="tf-modal-title">Sesuaikan Bobot: {criterion.id} - {criterion.name}</span>
+          <span className="tf-modal-title">Ubah Bobot: {criterion.name}</span>
           <button
             type="button"
             className="tf-action-btn"
@@ -53,15 +60,15 @@ export function SawWeightEditModal({
             }}
           >
             <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--nb-text-muted)' }}>
-              TIPE & ATRIBUT KRITERIA
+              ATURAN PENILAIAN
             </div>
             <div style={{ fontSize: '13.5px', fontWeight: 800, marginTop: '2px' }}>
-              {criterion.name} ({criterion.type}) • Field: <code>{criterion.field}</code>
+              {criterion.name} ({fieldLabel})
             </div>
             <div style={{ fontSize: '12px', color: 'var(--nb-text-muted)', marginTop: '4px' }}>
               {criterion.type === 'COST'
-                ? 'Kriteria Biaya (Cost): nilai lebih kecil memberikan normalisasi lebih tinggi (menguntungkan konsumen).'
-                : 'Kriteria Manfaat (Benefit): nilai lebih besar memberikan normalisasi lebih tinggi (menguntungkan konsumen).'}
+                ? 'Semakin rendah angkanya (misalnya harga lebih terjangkau), semakin tinggi nilainya.'
+                : 'Semakin tinggi angkanya (misalnya rating atau penjualan lebih tinggi), semakin besar nilainya.'}
             </div>
           </div>
 
@@ -76,7 +83,7 @@ export function SawWeightEditModal({
                 marginBottom: '6px',
               }}
             >
-              Nilai Bobot Relatif (Rentang 0.01 - 1.00):
+              Nilai Bobot (isi 0,01 sampai 1,00, contoh 0,40 = 40%):
             </label>
             <input
               id="weight-input"
@@ -117,7 +124,7 @@ export function SawWeightEditModal({
               lineHeight: 1.45,
             }}
           >
-            <strong>Catatan Dampak:</strong> Mengubah bobot kriteria ini akan langsung memengaruhi perhitungan skor preferensi SAW e-book pada katalog toko publik setelah total bobot berjumlah 1,00 dan disimpan.
+            <strong>Catatan:</strong> Perubahan ini baru berlaku sementara. Klik &ldquo;Simpan Pengaturan&rdquo; setelah total semua bobot pas 100% (1,00) agar urutan rekomendasi di toko diperbarui.
           </div>
         </div>
 
@@ -128,7 +135,7 @@ export function SawWeightEditModal({
             style={{ backgroundColor: 'var(--nb-yellow)', minHeight: '38px', padding: '0 20px' }}
             onClick={handleSave}
           >
-            <span>Terapkan Bobot Lokal</span>
+            <span>Terapkan Sementara</span>
           </button>
           <button
             type="button"

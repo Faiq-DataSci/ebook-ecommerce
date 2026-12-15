@@ -58,7 +58,7 @@ export function AuthorTablePanel({
             onClear={() =>
               setAuthorFilters((prev) => ({ ...prev, search: '', page: 1 }))
             }
-            placeholder="Cari nama, afiliasi, atau email..."
+            placeholder="Cari nama, instansi, atau email..."
             ariaLabel="Cari penulis"
           />
 
@@ -101,9 +101,9 @@ export function AuthorTablePanel({
             className="nb-btn nb-page-btn"
             style={{ width: 'auto', padding: '0 14px', fontSize: 13 }}
             onClick={onRefresh}
-            title="Segarkan data tabel penulis"
+            title="Muat ulang daftar penulis"
           >
-            Segarkan
+            Muat Ulang
           </button>
         </div>
       </div>
@@ -164,7 +164,7 @@ export function AuthorTablePanel({
               }))
             }
           >
-            <span>Reset Filter</span>
+            <span>Hapus Filter</span>
           </button>
         </div>
       )}
@@ -208,8 +208,8 @@ export function AuthorTablePanel({
                     <span>Nama Penulis</span>
                   </div>
                 </th>
-                <th scope="col">Afiliasi & Keahlian</th>
-                <th scope="col">Email Kontak</th>
+                <th scope="col">Instansi / Keahlian</th>
+                <th scope="col">Email</th>
                 <th
                   scope="col"
                   className="is-sortable"
@@ -224,7 +224,7 @@ export function AuthorTablePanel({
                   }
                 >
                   <div className="nb-th-inner" style={{ justifyContent: 'flex-end' }}>
-                    <span>E-Book Ditulis</span>
+                    <span>Jumlah E-Book</span>
                   </div>
                 </th>
                 <th scope="col" style={{ width: 110 }}>
@@ -265,12 +265,12 @@ export function AuthorTablePanel({
                         </div>
                       )}
                     </td>
-                    <td data-label="Afiliasi & Keahlian">{author.affiliation}</td>
-                    <td data-label="Email Kontak" className="nb-td-mono">
+                    <td data-label="Instansi / Keahlian">{author.affiliation}</td>
+                    <td data-label="Email" className="nb-td-mono">
                       {author.email || '-'}
                     </td>
                     <td
-                      data-label="E-Book Ditulis"
+                      data-label="Jumlah E-Book"
                       className="nb-td-mono nb-td-right"
                       style={{ fontWeight: 700 }}
                     >

@@ -73,21 +73,21 @@ export function CustomerTable({
         }
         description={
           hasActiveFilters
-            ? 'Ubah kata kunci pencarian atau reset filter status dan peran untuk melihat akun lainnya.'
-            : 'Akun pelanggan akan tampil di tabel ini setelah pengguna mendaftar dan tersinkronisasi ke database.'
+            ? 'Ubah kata kunci pencarian atau hapus filter untuk melihat akun lainnya.'
+            : 'Daftar pelanggan akan muncul di sini setelah ada akun yang mendaftar.'
         }
-        actionLabel={hasActiveFilters ? 'Reset Filter' : undefined}
+        actionLabel={hasActiveFilters ? 'Hapus Filter' : undefined}
         onAction={hasActiveFilters ? onResetFilters : undefined}
       />
     )
   }
 
   return (
-    <section className="sys-table-card" aria-label="Daftar Pelanggan dan User">
+    <section className="sys-table-card" aria-label="Daftar Pelanggan">
       {/* Desktop & Tablet Table View */}
       <div className="sys-table-scroll">
         <table className="sys-table">
-          <caption>Daftar akun pelanggan dan user terdaftar pada sistem</caption>
+          <caption>Daftar akun pelanggan terdaftar</caption>
           <thead>
             <tr>
               <th
@@ -105,7 +105,7 @@ export function CustomerTable({
                   </span>
                 </button>
               </th>
-              <th scope="col">Email &amp; Peran</th>
+              <th scope="col">Email</th>
               <th
                 scope="col"
                 aria-sort={getAriaSort(filters.sortBy, 'createdAt', filters.sortOrder)}
@@ -146,7 +146,7 @@ export function CustomerTable({
                   className="sys-sort-btn"
                   onClick={() => onSort('totalSpent')}
                 >
-                  <span>Aktivitas Transaksi</span>
+                  <span>Total Belanja</span>
                   <span className="sys-sort-indicator">
                     {getSortSymbol(filters.sortBy, 'totalSpent', filters.sortOrder)}
                   </span>
@@ -175,7 +175,7 @@ export function CustomerTable({
                         customer.role === 'ADMIN' ? 'is-info' : 'is-muted'
                       }`}
                     >
-                      {customer.role}
+                      {customer.role === 'ADMIN' ? 'Admin' : 'Pelanggan'}
                     </span>
                   </div>
                 </td>
@@ -192,7 +192,7 @@ export function CustomerTable({
                 <td className="is-numeric">
                   <div>{formatRupiah(customer.totalSpent)}</div>
                   <div className="sys-customer-sub">
-                    {customer.ordersCount} pesanan · {customer.activeAccessCount} akses e-book
+                    {customer.ordersCount} pesanan · {customer.activeAccessCount} buku dimiliki
                   </div>
                 </td>
                 <td>
@@ -241,7 +241,9 @@ export function CustomerTable({
             <div className="sys-mobile-kv">
               <div className="sys-mobile-kv-item">
                 <span className="sys-mobile-kv-label">Peran</span>
-                <span className="sys-mobile-kv-val">{customer.role}</span>
+                <span className="sys-mobile-kv-val">
+                  {customer.role === 'ADMIN' ? 'Admin' : 'Pelanggan'}
+                </span>
               </div>
               <div className="sys-mobile-kv-item">
                 <span className="sys-mobile-kv-label">Bergabung</span>
@@ -256,9 +258,9 @@ export function CustomerTable({
                 </span>
               </div>
               <div className="sys-mobile-kv-item">
-                <span className="sys-mobile-kv-label">Pesanan &amp; Akses</span>
+                <span className="sys-mobile-kv-label">Pesanan dan Buku</span>
                 <span className="sys-mobile-kv-val">
-                  {customer.ordersCount} pesanan · {customer.activeAccessCount} akses
+                  {customer.ordersCount} pesanan · {customer.activeAccessCount} buku
                 </span>
               </div>
             </div>

@@ -92,7 +92,7 @@ export function EbookToolbar({
                 displayMode === 'TABLE' ? 'is-active' : ''
               }`}
               onClick={() => setDisplayMode('TABLE')}
-              title="Tampilan Tabel Detail"
+              title="Tampilan Tabel"
             >
               <span>Tabel</span>
             </button>
@@ -102,7 +102,7 @@ export function EbookToolbar({
                 displayMode === 'GRID' ? 'is-active' : ''
               }`}
               onClick={() => setDisplayMode('GRID')}
-              title="Tampilan Grid Kartu"
+              title="Tampilan Kartu"
             >
               <span>Kartu</span>
             </button>
@@ -113,9 +113,9 @@ export function EbookToolbar({
             className="nb-btn nb-page-btn"
             style={{ width: 'auto', padding: '0 14px', fontSize: 13 }}
             onClick={onRefresh}
-            title="Segarkan data koleksi"
+            title="Muat ulang daftar e-book"
           >
-            Segarkan
+            Muat Ulang
           </button>
         </div>
       </div>
@@ -218,7 +218,7 @@ export function EbookToolbar({
               }))
             }
           >
-            <span>Reset Filter</span>
+            <span>Hapus Filter</span>
           </button>
         </div>
       )}

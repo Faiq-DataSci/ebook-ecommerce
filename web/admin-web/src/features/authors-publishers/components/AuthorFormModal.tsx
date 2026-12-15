@@ -91,7 +91,7 @@ export function AuthorFormModal({
 
             <div className="nb-form-field">
               <label htmlFor="auth-email-input" className="nb-form-label">
-                Email Kontak (Opsional)
+                Email (Opsional)
               </label>
               <input
                 id="auth-email-input"
@@ -113,7 +113,7 @@ export function AuthorFormModal({
 
             <div className="nb-form-field">
               <label htmlFor="auth-affiliation-input" className="nb-form-label">
-                Afiliasi / Bidang Keahlian <span style={{ color: 'var(--nb-pink)' }}>*</span>
+                Instansi / Bidang Keahlian <span style={{ color: 'var(--nb-pink)' }}>*</span>
               </label>
               <input
                 id="auth-affiliation-input"
@@ -148,7 +148,7 @@ export function AuthorFormModal({
                 onChange={(e) =>
                   setFormData((prev) => ({ ...prev, bio: e.target.value }))
                 }
-                placeholder="Latar belakang pengalaman kepengarangan dan fokus riset..."
+                placeholder="Tulis profil singkat atau bidang keahlian penulis..."
               />
             </div>
 

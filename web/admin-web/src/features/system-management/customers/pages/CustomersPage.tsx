@@ -11,7 +11,15 @@ import { CustomerToolbar } from '../components/CustomerToolbar'
 import { useCustomers } from '../hooks/useCustomers'
 import type { CustomerRecord } from '../types/customer.types'
 
-export function CustomersPage() {
+interface CustomersPageProps {
+  initialSearch?: string
+  searchTriggerKey?: number
+}
+
+export function CustomersPage({
+  initialSearch,
+  searchTriggerKey,
+}: CustomersPageProps) {
   const {
     filters,
     items,
@@ -40,7 +48,7 @@ export function CustomersPage() {
     closeCustomerDetail,
     toggleCustomerStatus,
     dismissToast,
-  } = useCustomers()
+  } = useCustomers({ initialSearch, searchTriggerKey })
 
   const [pendingStatusTarget, setPendingStatusTarget] =
     useState<CustomerRecord | null>(null)
@@ -69,10 +77,9 @@ export function CustomersPage() {
               <SimulationBadge compact />
             </div>
           )}
-          <h1 className="sys-page-title">Pelanggan &amp; User</h1>
+          <h1 className="sys-page-title">Pelanggan</h1>
           <p className="sys-page-desc">
-            Kelola informasi akun pelanggan dan pantau aktivitas pengguna yang
-            terdaftar pada sistem.
+            Kelola akun pelanggan dan pantau aktivitas belanja mereka.
           </p>
         </div>
 
@@ -83,7 +90,7 @@ export function CustomersPage() {
               className="sys-btn nb-btn"
               onClick={exitSimulationPreview}
             >
-              Coba Koneksi Backend
+              Muat Data Asli
             </button>
           )}
           <button
@@ -92,7 +99,7 @@ export function CustomersPage() {
             disabled={isLoading}
             onClick={() => void loadCustomers()}
           >
-            {isLoading ? 'Memuat...' : 'Segarkan Data'}
+            {isLoading ? 'Memuat...' : 'Muat Ulang'}
           </button>
         </div>
       </header>
@@ -102,13 +109,11 @@ export function CustomersPage() {
         <section className="sys-banner is-warning" role="status">
           <div className="sys-banner-body">
             <h2 className="sys-banner-title">
-              DATA SIMULASI — Pratinjau Antarmuka Lokal
+              DATA SIMULASI: Pratinjau Lokal
             </h2>
             <p className="sys-banner-text">
-              Data yang ditampilkan saat ini adalah contoh simulasi berdasarkan
-              struktur tabel <code>users</code>, <code>orders</code>, dan{' '}
-              <code>ebook_accesses</code>. Perubahan status akun pada mode ini
-              tidak disimpan ke database backend.
+              Data yang tampil saat ini hanyalah contoh untuk pratinjau. Perubahan
+              status akun pada mode ini tidak disimpan secara permanen.
             </p>
           </div>
           <div className="sys-banner-actions">
@@ -117,7 +122,7 @@ export function CustomersPage() {
               className="sys-btn sys-btn-sm nb-btn"
               onClick={exitSimulationPreview}
             >
-              Kembali ke Mode Backend
+              Kembali ke Data Asli
             </button>
           </div>
         </section>
@@ -142,13 +147,11 @@ export function CustomersPage() {
         >
           <div className="sys-banner-body">
             <h2 className="sys-banner-title">
-              Data pelanggan belum dapat dimuat dari backend
+              Daftar pelanggan belum bisa dimuat
             </h2>
             <p className="sys-banner-text">
               {errorMessage ||
-                'Server backend tidak mengembalikan daftar pelanggan.'}{' '}
-              Periksa apakah server backend berjalan dan endpoint{' '}
-              <code>GET /api/v1/admin/customers</code> sudah tersedia.
+                'Data pelanggan belum berhasil dimuat saat ini. Coba muat ulang beberapa saat lagi.'}
             </p>
           </div>
           <div className="sys-banner-actions">
@@ -231,8 +234,8 @@ export function CustomersPage() {
       >
         <p style={{ margin: '0 0 10px', fontSize: 14, lineHeight: 1.55 }}>
           {pendingStatusTarget?.isActive
-            ? 'Menonaktifkan akun akan memblokir akses masuk pengguna dan mencegah permintaan Signed URL untuk membaca e-book. Riwayat pesanan dan transaksi lama tetap tersimpan aman di database.'
-            : 'Mengaktifkan kembali akun akan memulihkan hak masuk pengguna sesuai peran yang terdaftar di backend.'}
+            ? 'Akun ini tidak akan bisa masuk ke aplikasi maupun membuka e-book sampai diaktifkan kembali. Riwayat pesanan lama tetap tersimpan aman.'
+            : 'Akun ini akan bisa masuk kembali dan menggunakan toko seperti biasa.'}
         </p>
         {source === 'SIMULATION' && (
           <p style={{ margin: 0, fontSize: 13, fontWeight: 600 }}>

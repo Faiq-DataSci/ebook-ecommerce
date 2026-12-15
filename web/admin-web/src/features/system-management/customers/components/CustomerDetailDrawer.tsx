@@ -28,6 +28,23 @@ function getOrderStatusFill(status: string): string {
   }
 }
 
+function getOrderStatusLabel(status: string): string {
+  switch (status) {
+    case 'PAID':
+      return 'Lunas'
+    case 'PENDING':
+      return 'Menunggu'
+    case 'EXPIRED':
+      return 'Kedaluwarsa'
+    case 'CANCELLED':
+      return 'Dibatalkan'
+    case 'FAILED':
+      return 'Gagal'
+    default:
+      return status
+  }
+}
+
 export function CustomerDetailDrawer({
   customer,
   isLoadingDetail,
@@ -72,7 +89,7 @@ export function CustomerDetailDrawer({
         <header className="sys-drawer-header">
           <div>
             <h2 id="customer-detail-title" className="sys-drawer-title">
-              Detail Pelanggan &amp; Akun
+              Detail Pelanggan
             </h2>
             <p className="sys-drawer-subtitle">
               {customer.fullName} · {customer.email}
@@ -98,9 +115,7 @@ export function CustomerDetailDrawer({
                   <SimulationBadge compact />
                 </div>
                 <p className="sys-banner-text">
-                  Detail ini berasal dari mode DATA SIMULASI lokal. Data produksi
-                  akan tampil otomatis setelah endpoint backend{' '}
-                  <code>GET /api/v1/admin/customers/:id</code> tersedia.
+                  Detail ini berasal dari mode DATA SIMULASI lokal untuk pratinjau.
                 </p>
               </div>
             </div>
@@ -114,9 +129,9 @@ export function CustomerDetailDrawer({
             </div>
           ) : (
             <>
-              {/* Identitas & Informasi Akun */}
+              {/* Informasi Akun */}
               <section className="sys-detail-section">
-                <h3 className="sys-section-heading">Identitas &amp; Informasi Akun</h3>
+                <h3 className="sys-section-heading">Informasi Akun</h3>
                 <div className="sys-detail-grid">
                   <div className="sys-detail-field">
                     <span className="sys-detail-label">Nama Lengkap</span>
@@ -133,8 +148,10 @@ export function CustomerDetailDrawer({
                     </span>
                   </div>
                   <div className="sys-detail-field">
-                    <span className="sys-detail-label">Peran Sistem</span>
-                    <span className="sys-detail-value">{customer.role}</span>
+                    <span className="sys-detail-label">Peran</span>
+                    <span className="sys-detail-value">
+                      {customer.role === 'ADMIN' ? 'Admin' : 'Pelanggan'}
+                    </span>
                   </div>
                   <div className="sys-detail-field">
                     <span className="sys-detail-label">Status Akun</span>
@@ -202,7 +219,7 @@ export function CustomerDetailDrawer({
                           </div>
                           <div style={{ marginTop: 4 }}>
                             <StatusBadge
-                              status={order.status}
+                              status={getOrderStatusLabel(order.status)}
                               fill={getOrderStatusFill(order.status)}
                             />
                           </div>
@@ -217,10 +234,10 @@ export function CustomerDetailDrawer({
                 )}
               </section>
 
-              {/* Daftar E-Book & Hak Akses EbookAccess */}
+              {/* Daftar E-Book Dimiliki */}
               <section className="sys-detail-section">
                 <h3 className="sys-section-heading">
-                  E-Book Dimiliki &amp; Hak Akses Digital (EbookAccess)
+                  Daftar E-Book Dimiliki
                 </h3>
                 {customer.ebookAccesses && customer.ebookAccesses.length > 0 ? (
                   <div className="sys-list-stack">
@@ -233,12 +250,12 @@ export function CustomerDetailDrawer({
                             <span className="font-mono-nb">{access.orderNumber}</span>
                           </div>
                           <div className="sys-customer-sub">
-                            Diberikan: {formatIndonesianDateTime(access.grantedAt)}
+                            Aktif sejak: {formatIndonesianDateTime(access.grantedAt)}
                           </div>
                         </div>
                         <div>
                           {access.isRevoked ? (
-                            <StatusBadge status="Dicabut" fill="var(--nb-pink)" />
+                            <StatusBadge status="Dinonaktifkan" fill="var(--nb-pink)" />
                           ) : (
                             <StatusBadge status="Aktif" fill="var(--nb-green)" />
                           )}
@@ -248,16 +265,15 @@ export function CustomerDetailDrawer({
                   </div>
                 ) : (
                   <p className="sys-page-desc">
-                    Pelanggan ini belum memiliki hak akses e-book digital.
+                    Pelanggan ini belum memiliki e-book.
                   </p>
                 )}
               </section>
 
-              {/* Catatan Keamanan Kredensial */}
-              <section className="sys-security-note" aria-label="Kebijakan privasi kredensial">
-                <strong>Batasan Keamanan Kredensial:</strong> Kata sandi, hash kata
-                sandi, maupun token sesi autentikasi pelanggan tidak pernah ditampilkan
-                atau dapat diakses oleh administrator.
+              {/* Catatan Privasi Akun */}
+              <section className="sys-security-note" aria-label="Kebijakan privasi akun">
+                <strong>Privasi Akun:</strong> Kata sandi dan data masuk pelanggan
+                bersifat rahasia dan tidak dapat dilihat oleh admin.
               </section>
             </>
           )}

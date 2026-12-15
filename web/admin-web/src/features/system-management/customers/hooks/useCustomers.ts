@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { recordAdminActivity } from '../../../../app/services/adminActivityBus'
 import type { ToastMessage } from '../../../../shared/components/ui'
 import {
   fetchAdminCustomers,
@@ -27,8 +28,25 @@ const DEFAULT_FILTERS: CustomerTableFilters = {
   limit: 8,
 }
 
-export function useCustomers() {
-  const [filters, setFilters] = useState<CustomerTableFilters>(DEFAULT_FILTERS)
+interface UseCustomersOptions {
+  initialSearch?: string
+  searchTriggerKey?: number
+}
+
+export function useCustomers(options?: UseCustomersOptions) {
+  const initialSearch = options?.initialSearch
+  const searchTriggerKey = options?.searchTriggerKey
+  const [filters, setFilters] = useState<CustomerTableFilters>({
+    ...DEFAULT_FILTERS,
+    search: initialSearch ?? DEFAULT_FILTERS.search,
+  })
+  const [prevSearchTriggerKey, setPrevSearchTriggerKey] = useState(searchTriggerKey)
+  if (searchTriggerKey && searchTriggerKey !== prevSearchTriggerKey) {
+    setPrevSearchTriggerKey(searchTriggerKey)
+    if (typeof initialSearch === 'string') {
+      setFilters((prev) => ({ ...prev, search: initialSearch, page: 1 }))
+    }
+  }
   const [reloadTick, setReloadTick] = useState<number>(0)
 
   // Live backend state
@@ -170,7 +188,7 @@ export function useCustomers() {
     setFilters(DEFAULT_FILTERS)
     pushToast(
       'warning',
-      'Mode DATA SIMULASI diaktifkan. Data yang tampil bukan data produksi backend.',
+      'Mode DATA SIMULASI diaktifkan. Data yang tampil hanya untuk pratinjau lokal.',
     )
   }, [pushToast])
 
@@ -197,7 +215,7 @@ export function useCustomers() {
         const msg =
           err instanceof Error
             ? err.message
-            : 'Gagal memuat detail lengkap pelanggan dari backend.'
+            : 'Gagal memuat detail pelanggan.'
         pushToast('error', msg)
       } finally {
         setIsLoadingDetail(false)
@@ -230,6 +248,13 @@ export function useCustomers() {
               updated.isActive ? 'Aktif' : 'Nonaktif'
             }.`,
           )
+          recordAdminActivity({
+            section: 'sistem',
+            moduleLabel: 'Pelanggan',
+            title: `${updated.isActive ? 'Mengaktifkan' : 'Menonaktifkan'} akun ${updated.fullName}`,
+            description: `Status akun pelanggan telah diubah menjadi ${updated.isActive ? 'Aktif' : 'Nonaktif'}.`,
+            targetPath: '/admin/sistem/pelanggan',
+          })
           setIsLoadingLive(true)
           setReloadTick((prev) => prev + 1)
         } else if (source === 'SIMULATION') {
@@ -248,9 +273,9 @@ export function useCustomers() {
           }
           pushToast(
             'info',
-            `DATA SIMULASI: Status akun ${customer.fullName} diubah lokal menjadi ${
+            `DATA SIMULASI: Status akun ${customer.fullName} diubah menjadi ${
               nextStatus ? 'Aktif' : 'Nonaktif'
-            } (belum tersimpan ke backend).`,
+            } (pratinjau lokal).`,
           )
         }
       } catch (err) {

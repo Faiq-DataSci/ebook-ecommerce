@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { recordAdminActivity } from '../../../app/services/adminActivityBus';
 import {
   ConfirmDialog,
   PageContentSkeleton,
@@ -116,7 +117,10 @@ export function SpkRecommendationPage({
     setCriteria((prev) =>
       prev.map((c) => (c.id === id ? { ...c, weight: newWeight } : c)),
     );
-    showToast('info', `Bobot kriteria ${id} diubah menjadi ${newWeight.toFixed(2)} (Lokal). Periksa total bobot sebelum menyimpan.`);
+    showToast(
+      'info',
+      `Bobot ${id} diubah sementara menjadi ${Math.round(newWeight * 100)}% (${newWeight.toFixed(2)}). Pastikan total 100% sebelum disimpan.`,
+    );
   };
 
   // Handler: Simpan Konfigurasi Kriteria & Bobot ke Server (dengan Dialog Konfirmasi)
@@ -124,18 +128,21 @@ export function SpkRecommendationPage({
     const activeItems = weightsToSave.filter((c) => c.isActive);
     const total = activeItems.reduce((sum, c) => sum + c.weight, 0);
     if (activeItems.length === 0) {
-      showToast('error', 'Gagal menyimpan: Minimal harus ada 1 kriteria yang aktif.');
+      showToast('error', 'Gagal menyimpan: minimal harus ada 1 kriteria yang aktif.');
       return;
     }
     if (Math.abs(total - 1.0) > 1e-4) {
-      showToast('error', `Gagal menyimpan: Total bobot kriteria aktif harus berjumlah 1,00 (aktual: ${total.toFixed(2)}).`);
+      showToast(
+        'error',
+        `Gagal menyimpan: total bobot kriteria aktif harus pas 100% atau 1,00 (saat ini: ${Math.round(total * 100)}%).`,
+      );
       return;
     }
 
     setConfirmDialog({
       open: true,
-      title: 'Terapkan Konfigurasi Kriteria & Bobot SAW Baru?',
-      description: `Anda akan menyimpan ${weightsToSave.length} kriteria (${activeItems.length} aktif, total bobot 1,00). Perubahan ini akan langsung memengaruhi urutan peringkat rekomendasi e-book di seluruh etalase toko publik.`,
+      title: 'Simpan Pengaturan Penilaian Baru?',
+      description: `Anda akan menyimpan ${weightsToSave.length} kriteria (${activeItems.length} aktif, total bobot 100%). Urutan buku rekomendasi di halaman toko akan langsung mengikuti aturan baru ini.`,
       onConfirm: async () => {
         setConfirmDialog((prev) => ({ ...prev, open: false }));
         setIsSaving(true);
@@ -157,6 +164,13 @@ export function SpkRecommendationPage({
           );
           setCriteria(weightsToSave);
           showToast('success', res.message);
+          recordAdminActivity({
+            section: 'rekomendasi',
+            moduleLabel: 'Atur Penilaian',
+            title: `Memperbarui ${activeItems.length} kriteria penilaian`,
+            description: 'Pengaturan bobot rekomendasi e-book telah disimpan.',
+            targetPath: '/admin/spk/kriteria',
+          });
           setIsSimulation(res.isSimulation);
           await refreshMatrix(weightsToSave);
         } catch (err: unknown) {
@@ -172,7 +186,7 @@ export function SpkRecommendationPage({
   // Handler: Reset Default
   const handleResetWeights = () => {
     setCriteria(INITIAL_ADMIN_CRITERIA);
-    showToast('info', 'Bobot kriteria dikembalikan ke konfigurasi standar simulasi.');
+    showToast('info', 'Pengaturan bobot dikembalikan ke nilai bawaan.');
   };
 
   return (
@@ -188,15 +202,15 @@ export function SpkRecommendationPage({
               <span className="tf-badge-simulation">DATA SIMULASI</span>
             </div>
           )}
-          <h1 className="tf-page-title">Sistem Pendukung Keputusan (Metode SAW)</h1>
+          <h1 className="tf-page-title">Rekomendasi E-Book</h1>
           <p className="tf-page-subtitle">
-            Pengelolaan Bobot Kriteria Simple Additive Weighting &amp; Live Matrix Auditor Transparansi Rekomendasi E-Book
+            Atur faktor penilaian dan lihat urutan rekomendasi buku terbaik untuk pelanggan (metode SAW).
           </p>
         </div>
       </div>
 
       {/* Sub-Navigation Tabs Strip */}
-      <div className="tf-nav-tabs" role="tablist" aria-label="Navigasi Submenu SPK SAW">
+      <div className="tf-nav-tabs" role="tablist" aria-label="Navigasi Submenu Rekomendasi">
         <button
           type="button"
           role="tab"
@@ -204,8 +218,7 @@ export function SpkRecommendationPage({
           className={`tf-tab-btn ${activeTab === 'kriteria' ? 'is-active' : ''}`}
           onClick={() => handleTabChange('kriteria')}
         >
-          <span>Kriteria &amp; Bobot</span>
-          <span className="tf-tab-badge">{criteria.length} Kriteria</span>
+          <span>Atur Penilaian</span>
         </button>
 
         <button
@@ -215,10 +228,7 @@ export function SpkRecommendationPage({
           className={`tf-tab-btn ${activeTab === 'matriks' ? 'is-active' : ''}`}
           onClick={() => handleTabChange('matriks')}
         >
-          <span>Audit Matriks SAW</span>
-          <span className="tf-tab-badge" style={{ backgroundColor: 'var(--nb-lavender)', color: 'var(--nb-black)' }}>
-            Live Engine
-          </span>
+          <span>Hasil Peringkat</span>
         </button>
       </div>
 
@@ -257,7 +267,7 @@ export function SpkRecommendationPage({
       <ConfirmDialog
         open={confirmDialog.open}
         title={confirmDialog.title}
-        confirmLabel="Terapkan Bobot Baru"
+        confirmLabel="Simpan Pengaturan"
         confirmVariant="primary"
         onConfirm={confirmDialog.onConfirm}
         onCancel={() => setConfirmDialog((prev) => ({ ...prev, open: false }))}

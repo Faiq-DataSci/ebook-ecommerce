@@ -255,18 +255,18 @@ export async function fetchAdminCustomers(
   } catch (err) {
     const dashboard = await dashboardPromise
     let errorMessage =
-      'Data pelanggan belum dapat dimuat dari backend. Pastikan server backend berjalan.'
+      'Data pelanggan belum bisa dimuat saat ini. Coba lagi beberapa saat.'
 
     if (err instanceof ApiError) {
       if (err.statusCode === 404) {
         errorMessage =
-          'Endpoint backend GET /api/v1/admin/customers belum tersedia (status [RENCANA] pada dokumentasi proyek).'
+          'Layanan daftar pelanggan belum tersedia pada server saat ini.'
       } else if (err.statusCode === 401 || err.statusCode === 403) {
         errorMessage =
-          'Akses ditolak oleh backend. Pastikan Anda masuk dengan akun ber-role ADMIN yang aktif.'
+          'Akses ditolak. Pastikan Anda masuk menggunakan akun admin yang aktif.'
       } else if (err.statusCode === 0) {
         errorMessage =
-          'Tidak dapat terhubung ke server backend API. Periksa koneksi jaringan atau status server.'
+          'Tidak dapat terhubung ke server. Periksa koneksi internet atau status server.'
       } else {
         errorMessage = err.message
       }

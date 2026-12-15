@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { recordAdminActivity } from '../../../app/services/adminActivityBus'
 import type { ToastMessage } from '../../../shared/components/ui'
 import { DEFAULT_CATEGORY_FILTERS } from '../constants/category.constants'
 import {
@@ -22,11 +23,26 @@ import {
   sortCategories,
 } from '../utils/category.utils'
 
-export function useCategoryDirectory() {
+interface UseCategoryDirectoryOptions {
+  initialSearch?: string
+  searchTriggerKey?: number
+}
+
+export function useCategoryDirectory(options?: UseCategoryDirectoryOptions) {
+  const initialSearch = options?.initialSearch
+  const searchTriggerKey = options?.searchTriggerKey
   const [categories, setCategories] = useState<CategoryListItem[]>([])
-  const [filters, setFilters] = useState<CategoryTableFilters>(
-    DEFAULT_CATEGORY_FILTERS,
-  )
+  const [filters, setFilters] = useState<CategoryTableFilters>({
+    ...DEFAULT_CATEGORY_FILTERS,
+    search: initialSearch ?? DEFAULT_CATEGORY_FILTERS.search,
+  })
+  const [prevSearchTriggerKey, setPrevSearchTriggerKey] = useState(searchTriggerKey)
+  if (searchTriggerKey && searchTriggerKey !== prevSearchTriggerKey) {
+    setPrevSearchTriggerKey(searchTriggerKey)
+    if (typeof initialSearch === 'string') {
+      setFilters((prev) => ({ ...prev, search: initialSearch, page: 1 }))
+    }
+  }
   const [isLoading, setIsLoading] = useState<boolean>(true)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [toasts, setToasts] = useState<ToastMessage[]>([])
@@ -51,13 +67,13 @@ export function useCategoryDirectory() {
         const list = await fetchAdminCategories()
         setCategories(list)
         if (showFeedback) {
-          addToast('info', 'Data kategori berhasil disinkronkan dari server.')
+          addToast('info', 'Daftar kategori berhasil dimuat ulang.')
         }
       } catch (err) {
         const message =
           err instanceof Error
             ? err.message
-            : 'Gagal memuat daftar kategori dari server backend.'
+            : 'Gagal memuat daftar kategori.'
         setErrorMessage(message)
         if (showFeedback) {
           addToast('error', message)
@@ -82,7 +98,7 @@ export function useCategoryDirectory() {
         const message =
           err instanceof Error
             ? err.message
-            : 'Gagal memuat daftar kategori dari server backend.'
+            : 'Gagal memuat daftar kategori.'
         setErrorMessage(message)
       })
       .finally(() => {
@@ -169,6 +185,13 @@ export function useCategoryDirectory() {
         setFilters((prev) => ({ ...prev, page: 1 }))
         await loadCategories(false)
         addToast('success', res.message)
+        recordAdminActivity({
+          section: 'katalog',
+          moduleLabel: 'Kategori',
+          title: `Menambahkan kategori "${data.name.trim()}"`,
+          description: 'Kategori baru berhasil ditambahkan ke katalog.',
+          targetPath: '/admin/katalog/kategori',
+        })
       } catch (err) {
         const message =
           err instanceof Error ? err.message : 'Gagal menambahkan kategori.'
@@ -185,6 +208,13 @@ export function useCategoryDirectory() {
         const res = await updateAdminCategory(categoryId, data)
         await loadCategories(false)
         addToast('success', res.message)
+        recordAdminActivity({
+          section: 'katalog',
+          moduleLabel: 'Kategori',
+          title: `Memperbarui kategori "${data.name.trim()}"`,
+          description: 'Informasi kategori telah diperbarui.',
+          targetPath: '/admin/katalog/kategori',
+        })
       } catch (err) {
         const message =
           err instanceof Error ? err.message : 'Gagal memperbarui kategori.'
@@ -202,6 +232,15 @@ export function useCategoryDirectory() {
         const res = await toggleAdminCategoryStatus(target.id, nextActive)
         await loadCategories(false)
         addToast('success', res.message)
+        recordAdminActivity({
+          section: 'katalog',
+          moduleLabel: 'Kategori',
+          title: `${nextActive ? 'Mengaktifkan' : 'Mengarsipkan'} kategori "${target.name}"`,
+          description: nextActive
+            ? 'Kategori tampil kembali di toko.'
+            : 'Kategori disembunyikan dari toko.',
+          targetPath: '/admin/katalog/kategori',
+        })
         return true
       } catch (err) {
         const message =
@@ -221,6 +260,13 @@ export function useCategoryDirectory() {
         const res = await deleteAdminCategory(target.id)
         await loadCategories(false)
         addToast('success', res.message)
+        recordAdminActivity({
+          section: 'katalog',
+          moduleLabel: 'Kategori',
+          title: `Menghapus kategori "${target.name}"`,
+          description: 'Kategori telah dihapus dari daftar.',
+          targetPath: '/admin/katalog/kategori',
+        })
         return true
       } catch (err) {
         const message =

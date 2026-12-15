@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { recordAdminActivity } from '../../../app/services/adminActivityBus'
 import type { ToastMessage } from '../../../shared/components/ui'
 import {
   createAdminAuthor,
@@ -28,6 +29,8 @@ import type {
 interface UseEbookCatalogOptions {
   initialView?: 'LIST' | 'FORM'
   currentPath?: string
+  initialSearch?: string
+  searchTriggerKey?: number
   onBreadcrumbChange?: (text: string) => void
   onNavigate?: (path: string) => void
 }
@@ -55,11 +58,13 @@ const INITIAL_QUICK_AUTHOR_FORM: AuthorFormData = {
   isActive: true,
 }
 
-const SYNOPSIS_TEMPLATE = `Ringkasan Buku:\nBuku ini memberikan panduan komprehensif mengenai konsep fundamental, metodologi terkini, dan implementasi nyata di industri teknologi informasi modern.\n\nTarget Pembaca:\nPraktisi rekayasa perangkat lunak, mahasiswa ilmu komputer/sistem informasi, dan profesional yang ingin memperdalam kompetensi teknis.\n\nTopik Utama:\n1. Konsep & Arsitektur Inti\n2. Pola Desain & Praktik Terbaik\n3. Studi Kasus Implementasi Nyata`
+const SYNOPSIS_TEMPLATE = `Ringkasan Buku:\nBuku ini membahas konsep dasar hingga contoh penerapan praktis yang mudah diikuti.\n\nCocok Untuk:\nPembaca umum, pelajar, mahasiswa, dan siapa saja yang ingin memperdalam topik ini.\n\nPembahasan Utama:\n1. Pengenalan dan Konsep Dasar\n2. Panduan Langkah demi Langkah\n3. Contoh Kasus dan Tips Praktis`
 
 export function useEbookCatalog({
   initialView = 'LIST',
   currentPath,
+  initialSearch,
+  searchTriggerKey,
   onBreadcrumbChange,
   onNavigate,
 }: UseEbookCatalogOptions) {
@@ -86,7 +91,7 @@ export function useEbookCatalog({
     if (currentPath === '/admin/katalog/tambah') {
       onBreadcrumbChange?.('KATALOG / TAMBAH E-BOOK')
     } else if (currentPath === '/admin/katalog/ebook') {
-      onBreadcrumbChange?.('KATALOG / KOLEKSI E-BOOK')
+      onBreadcrumbChange?.('KATALOG / DAFTAR E-BOOK')
     }
   }, [currentPath, onBreadcrumbChange])
 
@@ -103,7 +108,7 @@ export function useEbookCatalog({
   const [isSavingQuickAuthor, setIsSavingQuickAuthor] = useState<boolean>(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [filters, setFilters] = useState<EbookTableFilters>({
-    search: '',
+    search: initialSearch ?? '',
     categoryId: '',
     status: 'ALL',
     sortBy: 'createdAt',
@@ -111,6 +116,13 @@ export function useEbookCatalog({
     page: 1,
     limit: 6,
   })
+  const [prevSearchTriggerKey, setPrevSearchTriggerKey] = useState(searchTriggerKey)
+  if (searchTriggerKey && searchTriggerKey !== prevSearchTriggerKey) {
+    setPrevSearchTriggerKey(searchTriggerKey)
+    if (typeof initialSearch === 'string') {
+      setFilters((prev) => ({ ...prev, search: initialSearch, page: 1 }))
+    }
+  }
   const [isLoading, setIsLoading] = useState<boolean>(true)
 
   const [editingEbook, setEditingEbook] = useState<EbookListItem | null>(null)
@@ -149,7 +161,7 @@ export function useEbookCatalog({
       const message =
         err instanceof Error
           ? err.message
-          : 'Gagal memuat daftar e-book dari server backend.'
+          : 'Gagal memuat daftar e-book.'
       setErrorMessage(message)
       setEbooks([])
       setTotalCount(0)
@@ -218,7 +230,7 @@ export function useEbookCatalog({
           const message =
             err instanceof Error
               ? err.message
-              : 'Gagal memuat daftar e-book dari server backend.'
+              : 'Gagal memuat daftar e-book.'
           setErrorMessage(message)
           setEbooks([])
           setTotalCount(0)
@@ -262,7 +274,7 @@ export function useEbookCatalog({
   const handleApplySynopsisTemplate = () => {
     setIsFormDirty(true)
     setFormData((prev) => ({ ...prev, description: SYNOPSIS_TEMPLATE }))
-    addToast('info', 'Templat kerangka sinopsis berhasil diterapkan ke formulir.')
+    addToast('info', 'Contoh ringkasan buku berhasil dimasukkan ke formulir.')
   }
 
   const clearCoverPreviewUrl = useCallback(() => {
@@ -329,7 +341,7 @@ export function useEbookCatalog({
     setFormErrors({})
     setIsFormDirty(false)
     setViewMode('FORM')
-    onBreadcrumbChange?.('KATALOG / KOLEKSI E-BOOK / UBAH E-BOOK')
+    onBreadcrumbChange?.('KATALOG / DAFTAR E-BOOK / UBAH E-BOOK')
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -341,7 +353,7 @@ export function useEbookCatalog({
       setViewMode('LIST')
       setEditingEbook(null)
       onNavigate?.('/admin/katalog/ebook')
-      onBreadcrumbChange?.('KATALOG / KOLEKSI E-BOOK')
+      onBreadcrumbChange?.('KATALOG / DAFTAR E-BOOK')
     }
   }
 
@@ -351,7 +363,7 @@ export function useEbookCatalog({
     setIsFormDirty(false)
     setViewMode('LIST')
     setEditingEbook(null)
-    onBreadcrumbChange?.('KATALOG / KOLEKSI E-BOOK')
+    onBreadcrumbChange?.('KATALOG / DAFTAR E-BOOK')
   }
 
   const handleOpenQuickAuthorModal = () => {
@@ -402,7 +414,7 @@ export function useEbookCatalog({
       addToast('success', `${res.message} Penulis langsung dipilih di formulir e-book.`)
     } catch (err) {
       const msg =
-        err instanceof Error ? err.message : 'Gagal menambahkan penulis ke database.'
+        err instanceof Error ? err.message : 'Gagal menambahkan penulis baru.'
       addToast('error', msg)
     } finally {
       setIsSavingQuickAuthor(false)
@@ -415,17 +427,17 @@ export function useEbookCatalog({
     const errors: Record<string, string> = {}
     if (!formData.title.trim()) errors.title = 'Judul e-book wajib diisi.'
     if (!formData.authorId && !formData.author.trim()) {
-      errors.author = 'Penulis wajib dipilih dari daftar penulis database.'
+      errors.author = 'Penulis wajib dipilih.'
     }
     if (!formData.categoryId) errors.categoryId = 'Kategori wajib dipilih.'
-    if (!formData.description.trim()) errors.description = 'Deskripsi e-book wajib diisi.'
+    if (!formData.description.trim()) errors.description = 'Ringkasan buku wajib diisi.'
     if (!formData.price.trim() || isNaN(Number(formData.price)) || Number(formData.price) < 0) {
-      errors.price = 'Harga wajib diisi dengan angka valid minimal 0.'
+      errors.price = 'Harga wajib diisi dengan angka minimal 0.'
     }
 
     if (Object.keys(errors).length > 0) {
       setFormErrors(errors)
-      addToast('error', 'Silakan periksa kembali kolom yang bertanda error.')
+      addToast('error', 'Periksa kembali kolom yang masih belum sesuai.')
       return
     }
 
@@ -434,9 +446,23 @@ export function useEbookCatalog({
       if (editingEbook) {
         const res = await updateAdminEbook(editingEbook.id, formData)
         addToast('success', res.message)
+        recordAdminActivity({
+          section: 'katalog',
+          moduleLabel: 'Daftar E-Book',
+          title: `Mengubah e-book "${formData.title.trim()}"`,
+          description: 'Data e-book pada katalog telah diperbarui.',
+          targetPath: '/admin/katalog/ebook',
+        })
       } else {
         const res = await createAdminEbook(formData)
         addToast('success', res.message)
+        recordAdminActivity({
+          section: 'katalog',
+          moduleLabel: 'Daftar E-Book',
+          title: `Menambahkan e-book "${formData.title.trim()}"`,
+          description: 'E-book baru berhasil ditambahkan ke daftar katalog.',
+          targetPath: '/admin/katalog/ebook',
+        })
       }
       await loadEbooks()
       clearCoverPreviewUrl()
@@ -444,7 +470,7 @@ export function useEbookCatalog({
       setViewMode('LIST')
       setEditingEbook(null)
       onNavigate?.('/admin/katalog/ebook')
-      onBreadcrumbChange?.('KATALOG / KOLEKSI E-BOOK')
+      onBreadcrumbChange?.('KATALOG / DAFTAR E-BOOK')
     } catch (saveErr) {
       const msg = saveErr instanceof Error ? saveErr.message : 'Gagal menyimpan e-book'
       addToast('error', msg)
@@ -471,14 +497,14 @@ export function useEbookCatalog({
       clearCoverPreviewUrl()
       addToast(
         'success',
-        `Sampul "${uploaded.fileName}" berhasil diunggah ke Supabase Storage (${uploaded.bucket}).`,
+        `Sampul "${uploaded.fileName}" berhasil diunggah.`,
       )
     } catch (uploadErr) {
       clearCoverPreviewUrl()
       const msg =
         uploadErr instanceof Error
           ? uploadErr.message
-          : 'Gagal mengunggah gambar sampul ke Supabase Storage.'
+          : 'Gagal mengunggah gambar sampul.'
       addToast('error', msg)
     } finally {
       setIsSubmitting(false)
@@ -499,13 +525,13 @@ export function useEbookCatalog({
       setFormData((prev) => ({ ...prev, pdfFileName: uploaded.storagePath }))
       addToast(
         'success',
-        `Berkas PDF "${uploaded.fileName}" berhasil diunggah ke bucket privat (${uploaded.bucket}).`,
+        `File PDF "${uploaded.fileName}" berhasil diunggah dengan aman.`,
       )
     } catch (uploadErr) {
       const msg =
         uploadErr instanceof Error
           ? uploadErr.message
-          : 'Gagal mengunggah berkas PDF ke bucket privat.'
+          : 'Gagal mengunggah file PDF.'
       addToast('error', msg)
     } finally {
       setIsSubmitting(false)
@@ -523,6 +549,15 @@ export function useEbookCatalog({
     try {
       const res = await toggleAdminEbookStatus(ebookToToggleStatus.id, newStatus)
       addToast('success', res.message)
+      recordAdminActivity({
+        section: 'katalog',
+        moduleLabel: 'Daftar E-Book',
+        title: `${newStatus ? 'Mengaktifkan' : 'Mengarsipkan'} "${ebookToToggleStatus.title}"`,
+        description: newStatus
+          ? 'E-book ditampilkan kembali di halaman toko.'
+          : 'E-book disembunyikan dari halaman toko.',
+        targetPath: '/admin/katalog/ebook',
+      })
       await loadEbooks()
     } catch (toggleErr) {
       const msg = toggleErr instanceof Error ? toggleErr.message : 'Gagal mengubah status e-book'
@@ -539,6 +574,13 @@ export function useEbookCatalog({
       const res = await deleteAdminEbook(ebookToDelete.id)
       const hasWarnings = Boolean(res.storageCleanup?.warnings?.length)
       addToast(hasWarnings ? 'warning' : 'success', res.message)
+      recordAdminActivity({
+        section: 'katalog',
+        moduleLabel: 'Daftar E-Book',
+        title: `Menghapus e-book "${ebookToDelete.title}"`,
+        description: 'E-book dan file terkait telah dihapus permanen.',
+        targetPath: '/admin/katalog/ebook',
+      })
       if (ebooks.length === 1 && filters.page > 1) {
         setFilters((prev) => ({ ...prev, page: prev.page - 1 }))
       } else {
@@ -556,7 +598,7 @@ export function useEbookCatalog({
 
   const handleRefreshList = () => {
     void loadEbooks().then(() => {
-      addToast('info', 'Data koleksi e-book berhasil disegarkan.')
+      addToast('info', 'Daftar e-book berhasil dimuat ulang.')
     })
   }
 

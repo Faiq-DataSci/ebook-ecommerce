@@ -141,12 +141,12 @@ export function PrivateAssetUploader({
         </div>
 
         {isPrivate ? (
-          <span className="nb-private-bucket-badge" title="Disimpan pada bucket privat Supabase Storage">
-            <span>BUCKET PRIVAT</span>
+          <span className="nb-private-bucket-badge" title="Disimpan aman, hanya bisa dibuka pembeli resmi">
+            <span>FILE AMAN</span>
           </span>
         ) : (
-          <span className="nb-public-bucket-badge" title="Disimpan pada bucket publik Supabase Storage">
-            <span>PUBLIK</span>
+          <span className="nb-public-bucket-badge" title="Gambar ditampilkan di halaman toko">
+            <span>TAMPIL DI TOKO</span>
           </span>
         )}
       </div>
@@ -174,10 +174,10 @@ export function PrivateAssetUploader({
                 <div className="nb-file-attached-sub">
                   <span className="nb-file-status-badge">
                     <span className="nb-status-dot" aria-hidden="true" />
-                    {isPrivate ? 'Tersimpan di Bucket Privat' : 'Tersimpan di Katalog Publik'}
+                    {isPrivate ? 'File PDF aman tersimpan' : 'Sampul siap ditampilkan'}
                   </span>
                   {isPrivate && (
-                    <span className="nb-signed-url-tag">Signed URL 60s</span>
+                    <span className="nb-signed-url-tag">Khusus Pembeli</span>
                   )}
                 </div>
               </div>

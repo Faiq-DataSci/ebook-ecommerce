@@ -34,7 +34,7 @@ export function CategoryToolbar({
             value={filters.search}
             onChange={onSearchChange}
             onClear={() => onSearchChange('')}
-            placeholder="Cari nama, slug, atau deskripsi..."
+            placeholder="Cari nama kategori atau keterangan..."
             ariaLabel="Cari kategori"
           />
 
@@ -55,10 +55,10 @@ export function CategoryToolbar({
             className="nb-btn catalog-toolbar-icon-btn"
             style={{ width: 'auto', padding: '0 14px', fontSize: 13, fontWeight: 700, fontFamily: 'var(--font-heading)' }}
             onClick={onRefresh}
-            title="Segarkan data tabel"
-            aria-label="Segarkan data kategori"
+            title="Muat ulang daftar kategori"
+            aria-label="Muat ulang data kategori"
           >
-            Segarkan
+            Muat Ulang
           </button>
         </div>
       </div>
@@ -105,7 +105,7 @@ export function CategoryToolbar({
             className="nb-btn nb-reset-filters-btn"
             onClick={onResetFilters}
           >
-            <span>Reset Filter</span>
+            <span>Hapus Filter</span>
           </button>
         </div>
       )}

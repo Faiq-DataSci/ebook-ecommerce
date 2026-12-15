@@ -8,7 +8,15 @@ import { CategoryToolbar } from '../components/CategoryToolbar'
 import { useCategoryDirectory } from '../hooks/useCategoryDirectory'
 import type { CategoryFormData, CategoryListItem } from '../types/category'
 
-export function CategoryCatalogPage() {
+interface CategoryCatalogPageProps {
+  initialSearch?: string
+  searchTriggerKey?: number
+}
+
+export function CategoryCatalogPage({
+  initialSearch,
+  searchTriggerKey,
+}: CategoryCatalogPageProps) {
   const addButtonRef = useRef<HTMLButtonElement | null>(null)
   const {
     categories,
@@ -33,7 +41,7 @@ export function CategoryCatalogPage() {
     toggleCategoryStatus,
     deleteCategory,
     dismissToast,
-  } = useCategoryDirectory()
+  } = useCategoryDirectory({ initialSearch, searchTriggerKey })
 
   const [isFormOpen, setIsFormOpen] = useState<boolean>(false)
   const [editingCategory, setEditingCategory] =
@@ -101,7 +109,7 @@ export function CategoryCatalogPage() {
           <section className="sys-banner is-error" role="alert">
             <div className="sys-banner-body">
               <h2 className="sys-banner-title">
-                Gagal memuat daftar kategori dari backend
+                Daftar kategori belum bisa dimuat
               </h2>
               <p className="sys-banner-text">{errorMessage}</p>
             </div>
@@ -175,15 +183,14 @@ export function CategoryCatalogPage() {
       >
         {categoryToToggle?.isActive ? (
           <p className="nb-confirm-copy">
-            Mengarsipkan kategori ini akan menyembunyikan kategori beserta{' '}
+            Kategori ini beserta{' '}
             <strong>{categoryToToggle.ebookCount} e-book</strong> di dalamnya
-            dari katalog Web Pengunjung dan Aplikasi Mobile tanpa menghapus data
-            riwayat pembelian.
+            akan disembunyikan dari halaman toko web dan aplikasi. Riwayat
+            belanja pembeli tetap aman.
           </p>
         ) : (
           <p className="nb-confirm-copy">
-            Mengaktifkan kembali kategori ini akan menampilkannya kembali di
-            katalog publik Web Pengunjung dan Aplikasi Mobile.
+            Kategori ini akan ditampilkan kembali di toko web dan aplikasi.
           </p>
         )}
       </ConfirmDialog>
@@ -197,10 +204,9 @@ export function CategoryCatalogPage() {
         onCancel={() => setCategoryToDelete(null)}
       >
         <p className="nb-confirm-copy">
-          Tindakan ini akan menghapus kategori secara permanen dari database
-          PostgreSQL. Jika kategori masih digunakan oleh e-book (
-          <strong>{categoryToDelete?.ebookCount ?? 0} e-book</strong>), server
-          akan menolak penghapusan dengan kode konflik 409.
+          Kategori ini akan dihapus permanen. Jika masih ada e-book di dalamnya (
+          <strong>{categoryToDelete?.ebookCount ?? 0} e-book</strong>),
+          penghapusan akan ditolak otomatis agar buku tidak kehilangan kategori.
         </p>
       </ConfirmDialog>
     </>

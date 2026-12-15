@@ -73,19 +73,19 @@ export function SawWeightSummaryBar({
         <div>
           <div style={{ fontFamily: 'var(--font-heading)', fontSize: '14px', fontWeight: 800 }}>
             {isAllValid
-              ? `Total Bobot Aktif: 1,00 (${activeCount} Kriteria Aktif — VALID)`
-              : `Total Bobot Aktif: ${totalWeight.toFixed(2)} (${
+              ? `Total Bobot: 100% (${activeCount} kriteria aktif, siap disimpan)`
+              : `Total Bobot: ${Math.round(totalWeight * 100)}% (${
                   weightDiff > 0
-                    ? `Kurang ${weightDiff.toFixed(2)}`
+                    ? `kurang ${Math.round(weightDiff * 100)}%`
                     : weightDiff < 0
-                      ? `Lebih ${Math.abs(weightDiff).toFixed(2)}`
-                      : 'Periksa isian kriteria'
+                      ? `lebih ${Math.round(Math.abs(weightDiff) * 100)}%`
+                      : 'periksa isian kriteria'
                 })`}
           </div>
           <div style={{ fontSize: '12px', color: 'var(--nb-text-muted)', marginTop: '2px' }}>
             {isBulkEditing
-              ? 'Mode Edit Banyak aktif: ubah nama, field, tipe, bobot, status, atau tambah/hapus kriteria sekaligus.'
-              : 'Klik "Edit Banyak Kriteria" untuk mengubah banyak kriteria sekaligus, atau "+ Tambah Kriteria" untuk menambah kriteria baru.'}
+              ? 'Mode ubah semua aktif: atur nama, data yang dinilai, aturan nilai, bobot, atau tambah/hapus kriteria sekaligus.'
+              : 'Pastikan total bobot kriteria aktif pas 100% (1,00). Klik "Ubah Semua" untuk mengatur banyak kriteria sekaligus.'}
           </div>
         </div>
       </div>
@@ -103,9 +103,9 @@ export function SawWeightSummaryBar({
                 padding: '0 14px',
               }}
               onClick={onEnterBulkEdit}
-              title="Edit semua kriteria dan bobot sekaligus di dalam tabel"
+              title="Ubah semua kriteria dan bobot sekaligus di dalam tabel"
             >
-              <span>Edit Banyak Kriteria</span>
+              <span>Ubah Semua</span>
             </button>
 
             <button
@@ -117,7 +117,7 @@ export function SawWeightSummaryBar({
                 padding: '0 14px',
               }}
               onClick={onAddCriterion}
-              title="Tambah baris kriteria SAW baru"
+              title="Tambah faktor penilaian baru"
             >
               <span>+ Tambah Kriteria</span>
             </button>
@@ -136,11 +136,11 @@ export function SawWeightSummaryBar({
               onClick={onSaveViewWeights}
               title={
                 canSave
-                  ? 'Simpan konfigurasi bobot ke backend server'
-                  : 'Total bobot kriteria aktif harus berjumlah 1,00'
+                  ? 'Simpan pengaturan penilaian ke sistem'
+                  : 'Total bobot kriteria aktif harus pas 100% (1,00)'
               }
             >
-              <span>{isSaving ? 'Menyimpan...' : 'Simpan Konfigurasi'}</span>
+              <span>{isSaving ? 'Menyimpan...' : 'Simpan Pengaturan'}</span>
             </button>
 
             <button
@@ -148,9 +148,9 @@ export function SawWeightSummaryBar({
               className="tf-action-btn"
               style={{ minHeight: '38px', padding: '0 14px' }}
               onClick={onResetWeights}
-              title="Kembalikan ke bobot awal default"
+              title="Kembalikan bobot ke pengaturan bawaan"
             >
-              <span>Reset Default</span>
+              <span>Kembalikan Bawaan</span>
             </button>
           </>
         ) : (
@@ -164,7 +164,7 @@ export function SawWeightSummaryBar({
                 padding: '0 14px',
               }}
               onClick={onAddCriterion}
-              title="Tambah kriteria baru ke daftar edit"
+              title="Tambah kriteria baru ke daftar"
             >
               <span>+ Tambah Kriteria</span>
             </button>
@@ -179,9 +179,9 @@ export function SawWeightSummaryBar({
               }}
               onClick={onDistributeEvenly}
               disabled={activeCount === 0}
-              title="Bagi rata bobot 1,00 ke semua kriteria aktif"
+              title="Bagi rata bobot 100% ke semua kriteria aktif"
             >
-              <span>Bagi Rata Bobot</span>
+              <span>Bagi Rata</span>
             </button>
 
             <button
@@ -198,11 +198,11 @@ export function SawWeightSummaryBar({
               onClick={onSaveBulk}
               title={
                 canSave
-                  ? 'Simpan seluruh perubahan kriteria & bobot ke server'
-                  : 'Lengkapi semua kriteria & pastikan total bobot aktif = 1,00'
+                  ? 'Simpan semua perubahan kriteria dan bobot'
+                  : 'Lengkapi semua kriteria dan pastikan total bobot aktif pas 100%'
               }
             >
-              <span>{isSaving ? 'Menyimpan...' : 'Simpan Semua Kriteria'}</span>
+              <span>{isSaving ? 'Menyimpan...' : 'Simpan Semua'}</span>
             </button>
 
             <button
@@ -210,9 +210,9 @@ export function SawWeightSummaryBar({
               className="tf-action-btn"
               style={{ minHeight: '38px', padding: '0 14px' }}
               onClick={onCancelBulkEdit}
-              title="Batalkan perubahan dan kembali ke mode lihat"
+              title="Batalkan perubahan dan kembali"
             >
-              <span>Batal Edit</span>
+              <span>Batal</span>
             </button>
           </>
         )}

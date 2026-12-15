@@ -98,7 +98,7 @@ export function CategoryTable({
                 className="nb-th-sort-btn"
                 onClick={() => onSort('slug')}
               >
-                <span>Slug</span>
+                <span>Kode Tautan</span>
               </button>
             </th>
             <th scope="col">Deskripsi</th>
@@ -133,14 +133,14 @@ export function CategoryTable({
                   {category.name}
                 </span>
               </td>
-              <td data-label="Slug" className="nb-td-mono">
+              <td data-label="Kode Tautan" className="nb-td-mono">
                 {category.slug}
               </td>
               <td data-label="Deskripsi">
                 {category.description ? (
                   <span className="nb-td-clamp-2">{category.description}</span>
                 ) : (
-                  <span className="nb-td-muted-italic">—</span>
+                  <span className="nb-td-muted-italic">-</span>
                 )}
               </td>
               <td

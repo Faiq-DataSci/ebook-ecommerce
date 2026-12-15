@@ -15,6 +15,8 @@ import { useEbookCatalog } from '../hooks/useEbookCatalog'
 interface EbookCatalogPageProps {
   initialView?: 'LIST' | 'FORM'
   currentPath?: string
+  initialSearch?: string
+  searchTriggerKey?: number
   onBreadcrumbChange?: (text: string) => void
   onNavigate?: (path: string) => void
 }
@@ -22,6 +24,8 @@ interface EbookCatalogPageProps {
 export function EbookCatalogPage({
   initialView = 'LIST',
   currentPath,
+  initialSearch,
+  searchTriggerKey,
   onBreadcrumbChange,
   onNavigate,
 }: EbookCatalogPageProps) {
@@ -85,6 +89,8 @@ export function EbookCatalogPage({
   } = useEbookCatalog({
     initialView,
     currentPath,
+    initialSearch,
+    searchTriggerKey,
     onBreadcrumbChange,
     onNavigate,
   })
@@ -98,10 +104,10 @@ export function EbookCatalogPage({
           <div className="catalog-page-header">
             <div className="catalog-title-group">
               <div className="catalog-header-title-row">
-                <h1 className="catalog-page-title">Koleksi E-Book</h1>
+                <h1 className="catalog-page-title">Daftar E-Book</h1>
               </div>
               <p className="catalog-page-subtitle">
-                Inventaris master buku digital, status penjualan, dan manajemen aset bucket privat.
+                Kelola daftar e-book, harga jual, status tampil di toko, serta file sampul dan PDF.
               </p>
             </div>
 
@@ -118,7 +124,7 @@ export function EbookCatalogPage({
             <section className="sys-banner is-error" role="alert">
               <div className="sys-banner-body">
                 <h2 className="sys-banner-title">
-                  Gagal memuat koleksi e-book dari backend
+                  Daftar e-book belum bisa dimuat
                 </h2>
                 <p className="sys-banner-text">{errorMessage}</p>
               </div>
@@ -135,15 +141,15 @@ export function EbookCatalogPage({
           )}
 
           <CatalogKpiGrid
-            ariaLabel="Ringkasan metrik koleksi e-book"
+            ariaLabel="Ringkasan daftar e-book"
             isLoading={isLoading}
             items={[
               {
                 id: 'ebook-total',
-                label: 'Total Koleksi',
+                label: 'Total E-Book',
                 value: totalCount,
                 unit: 'e-book',
-                subtext: 'Judul buku terdaftar di katalog',
+                subtext: 'Semua judul yang terdaftar',
                 tone: 'yellow',
                 isSelected: filters.status === 'ALL',
                 onClick: () =>
@@ -151,10 +157,10 @@ export function EbookCatalogPage({
               },
               {
                 id: 'ebook-active',
-                label: 'Katalog Publik',
+                label: 'Tampil di Toko',
                 value: activeCount,
                 unit: 'aktif',
-                subtext: 'Aktif di etalase pembeli',
+                subtext: 'Bisa dilihat dan dibeli pelanggan',
                 tone: 'green',
                 isSelected: filters.status === 'AKTIF',
                 onClick: () =>
@@ -162,10 +168,10 @@ export function EbookCatalogPage({
               },
               {
                 id: 'ebook-archive',
-                label: 'Arsip Digital',
+                label: 'Diarsipkan',
                 value: archiveCount,
                 unit: 'arsip',
-                subtext: 'Nonaktif / simpanan draf',
+                subtext: 'Disembunyikan dari toko',
                 tone: 'muted',
                 isSelected: filters.status === 'ARSIP',
                 onClick: () =>
@@ -173,9 +179,9 @@ export function EbookCatalogPage({
               },
               {
                 id: 'ebook-private-storage',
-                label: 'Storage Privat',
-                value: '100% Aman',
-                subtext: 'Akses PDF via Signed URL berumur pendek',
+                label: 'Keamanan File PDF',
+                value: 'Terlindungi',
+                subtext: 'Hanya bisa dibuka oleh pembeli resmi',
                 tone: 'blue',
               },
             ]}
@@ -279,10 +285,10 @@ export function EbookCatalogPage({
         title={
           ebookToToggleStatus?.isActive
             ? `Arsipkan e-book "${ebookToToggleStatus.title}"?`
-            : `Aktifkan kembali e-book "${ebookToToggleStatus?.title}"?`
+            : `Tampilkan kembali e-book "${ebookToToggleStatus?.title}"?`
         }
         confirmLabel={
-          ebookToToggleStatus?.isActive ? 'Arsipkan E-Book' : 'Aktifkan E-Book'
+          ebookToToggleStatus?.isActive ? 'Arsipkan E-Book' : 'Tampilkan di Toko'
         }
         confirmVariant={ebookToToggleStatus?.isActive ? 'danger' : 'primary'}
         onConfirm={handleConfirmToggleStatus}
@@ -290,8 +296,8 @@ export function EbookCatalogPage({
       >
         <p style={{ margin: 0 }}>
           {ebookToToggleStatus?.isActive
-            ? 'Mengarsipkan e-book akan menyembunyikannya dari katalog toko publik. Pengguna yang sudah membeli e-book ini tetap memiliki hak akses penuh membaca di perpustakaan digital.'
-            : 'Mengaktifkan kembali e-book akan mempublikasikan ulang buku ini ke dalam etalase toko dan perhitungan SPK rekomendasi pelanggan.'}
+            ? 'E-book ini akan disembunyikan dari halaman toko. Pembeli yang sudah membayar tetap bisa membacanya di perpustakaan mereka.'
+            : 'E-book ini akan muncul kembali di toko dan ikut masuk dalam daftar rekomendasi pelanggan.'}
         </p>
       </ConfirmDialog>
 
@@ -307,27 +313,26 @@ export function EbookCatalogPage({
         }}
       >
         <p style={{ margin: 0 }}>
-          Tindakan ini akan menghapus data e-book secara permanen dari database serta
-          menghapus berkas PDF dan sampul terkait di Supabase Storage. Data yang dihapus
-          tidak dapat dipulihkan.
+          E-book beserta file PDF dan gambar sampulnya akan dihapus permanen dan tidak bisa
+          dikembalikan.
         </p>
         <p style={{ margin: 0, color: 'var(--nb-text-muted)' }}>
-          Jika e-book sudah pernah dipesan atau dimiliki pelanggan, penghapusan permanen
-          akan ditolak otomatis agar riwayat transaksi dan pustaka pembeli tetap aman.
+          Jika buku ini sudah pernah dibeli pelanggan, penghapusan akan ditolak otomatis agar
+          riwayat belanja dan koleksi pembaca tetap aman.
         </p>
       </ConfirmDialog>
 
       <ConfirmDialog
         open={showUnsavedConfirm}
-        title="Tinggalkan formulir tanpa menyimpan?"
+        title="Keluar tanpa menyimpan perubahan?"
         confirmLabel="Ya, Buang Perubahan"
         confirmVariant="danger"
         onConfirm={handleDiscardForm}
         onCancel={() => setShowUnsavedConfirm(false)}
       >
         <p style={{ margin: 0 }}>
-          Perubahan yang Anda masukkan pada formulir e-book ini belum disimpan ke basis
-          data. Jika keluar sekarang, seluruh input yang baru diubah akan hilang.
+          Perubahan pada formulir e-book ini belum disimpan. Jika keluar sekarang, data yang baru
+          diisi akan hilang.
         </p>
       </ConfirmDialog>
     </>

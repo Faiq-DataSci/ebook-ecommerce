@@ -230,7 +230,7 @@ async function validatePdfFileBeforeDirectUpload(file: File): Promise<string> {
   const headerMagic = String.fromCharCode(...headerBytes)
   if (headerMagic !== '%PDF-') {
     throw new ApiError(
-      'Konten berkas bukan dokumen PDF yang valid (header %PDF- tidak ditemukan).',
+      'File yang dipilih bukan dokumen PDF yang valid.',
       400,
       'VALIDATION_ERROR',
     )
@@ -247,10 +247,10 @@ function resolveSupabaseUploadErrorMessage(status: number, rawMessage?: string):
     normalized.includes('payload too large') ||
     normalized.includes('maximum allowed size')
   ) {
-    return 'Ukuran PDF melebihi batas pada pengaturan bucket Supabase Storage. Pastikan batas file bucket "ebooks-private" di Dashboard Supabase minimal 25 MB.'
+    return 'Ukuran file PDF terlalu besar untuk diunggah. Pastikan ukurannya tidak melebihi batas penyimpanan (maks. 25 MB).'
   }
 
-  return rawMessage || `Gagal mengunggah PDF ke bucket privat (HTTP ${status})`
+  return rawMessage || `Gagal mengunggah file PDF (kode ${status}).`
 }
 
 /**
@@ -274,7 +274,7 @@ export async function uploadAdminEbookPdf(file: File): Promise<UploadedPdfAsset>
   const signedData = signedRes.data
   if (!signedData?.signedUrl || !signedData?.storagePath || !signedData?.bucket) {
     throw new ApiError(
-      'Backend tidak mengembalikan signed upload URL yang valid untuk bucket privat.',
+      'Gagal menyiapkan proses unggah PDF. Coba lagi beberapa saat.',
       500,
       'STORAGE_UPLOAD_URL_FAILED',
     )
@@ -377,7 +377,7 @@ export async function createAdminEbook(
   const res = await apiClient.post<RawBackendEbook>('/admin/ebooks', payload)
   return {
     ebook: mapBackendEbookToListItem(res.data),
-    message: res.message || `E-book "${payload.title}" berhasil disimpan ke backend.`,
+    message: res.message || `E-book "${payload.title}" berhasil disimpan.`,
   }
 }
 
@@ -421,7 +421,7 @@ export async function updateAdminEbook(
   const res = await apiClient.patch<RawBackendEbook>(`/admin/ebooks/${id}`, payload)
   return {
     ebook: mapBackendEbookToListItem(res.data),
-    message: res.message || 'Data e-book berhasil diperbarui di backend.',
+    message: res.message || 'Data e-book berhasil diperbarui.',
   }
 }
 
@@ -467,7 +467,7 @@ export async function deleteAdminEbook(id: string): Promise<{
 
   return {
     message:
-      res.message || 'E-book beserta berkas terkait di Supabase berhasil dihapus permanen.',
+      res.message || 'E-book beserta file terkait berhasil dihapus permanen.',
     storageCleanup: res.data?.storageCleanup,
   }
 }

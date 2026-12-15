@@ -40,7 +40,7 @@ function CardCoverPreview({
       title="Sampul belum diunggah"
     >
       <span className="catalog-card-cover-initials">{initials}</span>
-      <span className="catalog-card-cover-empty-label">Cover belum diunggah</span>
+      <span className="catalog-card-cover-empty-label">Sampul belum diunggah</span>
     </div>
   )
 }
@@ -166,7 +166,7 @@ export function EbookCardGrid({
                       className="nb-btn nb-table-action-btn is-danger"
                       onClick={() => onDelete(book)}
                       aria-label={`Hapus permanen e-book ${book.title}`}
-                      title="Hapus permanen e-book dan file di Supabase"
+                      title="Hapus permanen e-book beserta file PDF dan sampul"
                     >
                       Hapus
                     </button>

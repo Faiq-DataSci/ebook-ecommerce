@@ -25,46 +25,45 @@ export function SawCalculationWalkthroughPanel({
   onSelectCandidate,
 }: SawCalculationWalkthroughPanelProps) {
   return (
-    <section className="saw-calc-panel" aria-label="Panel Bedah Perhitungan Metode SAW">
+    <section className="saw-calc-panel" aria-label="Rincian Cara Hitung Rekomendasi">
       <div className="saw-stage-head is-lavender">
         <div>
-          <span className="saw-stage-kicker">TAHAP 3 · RUANG BEDAH PERHITUNGAN SAW</span>
+          <span className="saw-stage-kicker">TAHAP 3 · CARA HITUNG PER BUKU</span>
           <h3 className="saw-stage-title">
-            Penjabaran Rumus Normalisasi &amp; Perhitungan Skor Preferensi (V)
+            Rincian Perhitungan Skor Rekomendasi
           </h3>
         </div>
-        <span className="saw-stage-note">Transparansi Langkah per Langkah</span>
+        <span className="saw-stage-note">Langkah demi Langkah</span>
       </div>
 
       <div className="saw-calc-body">
         <div className="saw-formula-grid">
           <div className="saw-formula-card">
-            <h4 className="saw-formula-title">1. Rumus Normalisasi Matriks (R)</h4>
+            <h4 className="saw-formula-title">1. Cara Membandingkan Nilai (Skala 0 sampai 1)</h4>
             <div className="saw-formula-box">
-              <div>Kriteria BENEFIT : r_ij = x_ij / Max(x_j)</div>
-              <div>Kriteria COST    : r_ij = Min(x_j) / x_ij</div>
+              <div>Makin tinggi makin baik : Nilai buku / Nilai tertinggi</div>
+              <div>Makin rendah makin baik : Nilai terendah / Nilai buku</div>
             </div>
             <p className="saw-formula-note">
-              Nilai optimal pada setiap kriteria bernilai 1.0000. Perhitungan di
-              memori mempertahankan presisi penuh tanpa pembulatan antara.
+              Buku dengan angka terbaik pada suatu kriteria akan mendapat nilai penuh 1,0000.
             </p>
           </div>
 
           <div className="saw-formula-card">
-            <h4 className="saw-formula-title">2. Rumus Nilai Preferensi Akhir (V)</h4>
+            <h4 className="saw-formula-title">2. Cara Menghitung Skor Akhir</h4>
             <div className="saw-formula-box">
-              <div>V_i = Σ (w_j × r_ij)</div>
+              <div>Skor Akhir = Jumlah dari (Bobot × Nilai perbandingan tiap kriteria)</div>
               <div>
-                V_i ={' '}
+                Skor ={' '}
                 {criteria
-                  .map((c) => `(${c.weight.toFixed(2)} × r_${c.id})`)
+                  .map((c) => `(${Math.round(c.weight * 100)}% × ${c.id})`)
                   .join(' + ')}
               </div>
             </div>
             <p className="saw-formula-note">
               Total bobot aktif saat ini:{' '}
-              <strong className="font-mono-nb">{totalWeight.toFixed(2)}</strong>.
-              Semakin besar nilai V_i, semakin tinggi peringkat rekomendasi e-book.
+              <strong className="font-mono-nb">{Math.round(totalWeight * 100)}%</strong>.
+              Semakin tinggi skor akhirnya, semakin tinggi peringkat rekomendasi e-book.
             </p>
           </div>
         </div>
@@ -73,12 +72,12 @@ export function SawCalculationWalkthroughPanel({
           <>
             <div className="saw-selector-section">
               <span className="saw-selector-label">
-                Pilih Alternatif E-Book untuk Melihat Detail Perhitungan:
+                Pilih E-Book untuk Melihat Rincian Hitungannya:
               </span>
               <div
                 className="saw-selector-strip"
                 role="tablist"
-                aria-label="Pilih alternatif e-book"
+                aria-label="Pilih e-book"
               >
                 {candidates.map((cand) => {
                   const code = candidateCodeMap.get(cand.id) ?? '-';
@@ -124,13 +123,13 @@ export function SawCalculationWalkthroughPanel({
                 </div>
 
                 <div className="saw-walkthrough-score-pill">
-                  Skor V = {selectedCandidate.finalScore.toFixed(4)}
+                  Skor Akhir = {selectedCandidate.finalScore.toFixed(4)}
                 </div>
               </div>
 
               <div>
                 <h5 className="saw-step-heading">
-                  Langkah A — Perhitungan Normalisasi (r_ij)
+                  Langkah 1: Nilai Perbandingan per Kriteria
                 </h5>
                 <div className="saw-norm-steps-grid">
                   {criteria.map((c) => {
@@ -151,15 +150,15 @@ export function SawCalculationWalkthroughPanel({
                           <span
                             className={`saw-badge ${c.type === 'COST' ? 'is-pink' : 'is-green'}`}
                           >
-                            {c.type}
+                            {c.type === 'COST' ? 'Makin Rendah Baik' : 'Makin Tinggi Baik'}
                           </span>
                         </div>
                         <div style={{ fontWeight: 700, fontSize: '13px' }}>{c.name}</div>
                         <div className="saw-norm-equation">
-                          r_{c.id} = {expression}
+                          {c.id} = {expression}
                         </div>
                         <div className="saw-norm-result">
-                          <span>Hasil Normalisasi:</span>
+                          <span>Hasil Nilai:</span>
                           <span>{norm.toFixed(4)}</span>
                         </div>
                       </div>
@@ -170,11 +169,11 @@ export function SawCalculationWalkthroughPanel({
 
               <div>
                 <h5 className="saw-step-heading">
-                  Langkah B — Pembobotan (w_j × r_ij) &amp; Penjumlahan Skor Akhir (V)
+                  Langkah 2: Perkalian Bobot &amp; Total Skor Akhir
                 </h5>
                 <div className="saw-v-equation-box">
                   <div className="saw-v-line">
-                    <strong>Substitusi:</strong> V({candidateCodeMap.get(selectedCandidate.id)}) ={' '}
+                    <strong>Perkalian Bobot:</strong>{' '}
                     {criteria
                       .map((c) => {
                         const norm = selectedCandidate.normalizedValues[c.id] ?? 0;
@@ -184,7 +183,7 @@ export function SawCalculationWalkthroughPanel({
                   </div>
 
                   <div className="saw-v-line">
-                    <strong>Kontribusi:</strong> V({candidateCodeMap.get(selectedCandidate.id)}) ={' '}
+                    <strong>Hasil per Kriteria:</strong>{' '}
                     {criteria
                       .map((c) =>
                         (selectedCandidate.weightedContributions[c.id] ?? 0).toFixed(4),
@@ -195,10 +194,10 @@ export function SawCalculationWalkthroughPanel({
                   <div>
                     <span className="saw-v-total-line">
                       <span>
-                        Skor Akhir V({candidateCodeMap.get(selectedCandidate.id)}) ={' '}
+                        Skor Akhir ({candidateCodeMap.get(selectedCandidate.id)}) ={' '}
                         {selectedCandidate.finalScore.toFixed(4)}
                       </span>
-                      <span>(Tampilan 3 desimal: {selectedCandidate.displayScore})</span>
+                      <span>(Dibulatkan: {selectedCandidate.displayScore})</span>
                     </span>
                   </div>
 

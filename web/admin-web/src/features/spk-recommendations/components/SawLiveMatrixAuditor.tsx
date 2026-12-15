@@ -37,31 +37,30 @@ export function SawLiveMatrixAuditor({
 
   return (
     <div className="saw-auditor">
-      <section className="saw-header-card" aria-label="Ringkasan Audit Matriks SAW">
+      <section className="saw-header-card" aria-label="Ringkasan Peringkat Rekomendasi">
         <div className="saw-header-copy">
           <div className="saw-badge-row">
-            <span className="saw-badge is-lavender">AUDIT MATRIKS SAW</span>
+            <span className="saw-badge is-lavender">PERINGKAT REKOMENDASI</span>
             {auditData.dataSource === 'BACKEND_LIVE' && (
-              <span className="saw-badge is-green">LIVE BACKEND SAW</span>
+              <span className="saw-badge is-green">DATA LANGSUNG</span>
             )}
             {auditData.dataSource === 'BACKEND_EMPTY' && (
-              <span className="saw-badge">DATABASE KOSONG</span>
+              <span className="saw-badge">BELUM ADA DATA</span>
             )}
             {auditData.dataSource === 'SIMULATION_FALLBACK' && (
               <span className="saw-badge is-yellow">DATA SIMULASI</span>
             )}
-            <span className="saw-badge">VERSI: {auditData.criteriaVersion}</span>
           </div>
 
           <h2 className="saw-header-title">
-            Inspeksi Transparansi Matriks &amp; Perhitungan Algoritma SAW
+            Peringkat Rekomendasi &amp; Rincian Perhitungan
           </h2>
           <p className="saw-header-desc">
             {auditData.sourceMessage ||
-              'Audit lengkap 5 tahap: Referensi Nilai Ekstrem, Matriks Keputusan (X), Matriks Normalisasi (R), Bedah Langkah Perhitungan Interaktif, Matriks Terbobot (W × R), hingga Tabel Pemeringkatan Skor Akhir (V).'}
+              'Lihat urutan buku yang direkomendasikan sistem beserta rincian langkah penilaiannya (metode SAW).'}
           </p>
           <span className="saw-header-meta">
-            Terakhir dihitung: {auditData.calculatedAt} · Total alternatif:{' '}
+            Terakhir dihitung: {auditData.calculatedAt} · Total buku dinilai:{' '}
             {auditData.totalAlternatives} e-book
           </span>
         </div>
@@ -73,15 +72,15 @@ export function SawLiveMatrixAuditor({
           onClick={onRefreshMatrix}
           disabled={isLoading}
         >
-          <span>{isLoading ? 'Menyinkronkan...' : 'Sinkronkan Matriks'}</span>
+          <span>{isLoading ? 'Menghitung...' : 'Hitung Ulang'}</span>
         </button>
       </section>
 
       {candidates.length === 0 && (
         <EmptyState
-          title="Belum ada data e-book aktif untuk dihitung SAW"
-          description="Tambahkan dan aktifkan minimal satu e-book pada menu Katalog E-Book agar engine SAW backend dapat menghitung matriks keputusan, normalisasi, dan peringkat skor V secara otomatis."
-          actionLabel="Sinkronkan Ulang"
+          title="Belum ada e-book aktif untuk dinilai"
+          description="Tambahkan dan aktifkan minimal satu e-book di menu Katalog agar sistem bisa menyusun peringkat rekomendasinya."
+          actionLabel="Hitung Ulang"
           onAction={onRefreshMatrix}
         />
       )}
@@ -89,36 +88,36 @@ export function SawLiveMatrixAuditor({
       {candidates.length > 0 && (
         <>
           <CatalogKpiGrid
-            ariaLabel="Ringkasan Matriks SPK SAW"
+            ariaLabel="Ringkasan Peringkat Rekomendasi"
             items={[
               {
                 id: 'saw-alt',
-                label: 'Alternatif E-Book',
+                label: 'Buku Dinilai',
                 value: auditData.totalAlternatives,
                 unit: 'buku',
-                subtext: 'Kandidat aktif dianalisis',
+                subtext: 'E-book aktif di toko',
                 tone: 'lavender',
               },
               {
                 id: 'saw-crit',
-                label: 'Kriteria Aktif',
+                label: 'Kriteria Dipakai',
                 value: auditData.activeCriteriaCount,
                 unit: 'kriteria',
-                subtext: criteria.map((c) => c.id).join(', '),
+                subtext: criteria.map((c) => c.name).join(', '),
                 tone: 'yellow',
               },
               {
                 id: 'saw-weight',
-                label: 'Integritas Bobot',
-                value: `${auditData.totalWeight.toFixed(2)} / 1.00`,
+                label: 'Total Bobot',
+                value: `${Math.round(auditData.totalWeight * 100)}%`,
                 subtext: auditData.isWeightValid
-                  ? 'Akumulasi bobot valid'
-                  : 'Bobot belum seimbang',
+                  ? 'Sudah pas 100%'
+                  : 'Belum pas 100%',
                 tone: 'green',
               },
               {
                 id: 'saw-top',
-                label: 'Skor Tertinggi (V1)',
+                label: 'Skor Tertinggi',
                 value: topScore.toFixed(4),
                 subtext: candidates[0]
                   ? `${candidateCodeMap.get(candidates[0].id)} · ${candidates[0].title.slice(0, 26)}...`
@@ -128,24 +127,24 @@ export function SawLiveMatrixAuditor({
             ]}
           />
 
-          <section aria-label="Referensi Kriteria dan Nilai Ekstrem">
+          <section aria-label="Ringkasan Kriteria dan Nilai Terbaik">
             <div className="saw-criteria-ref-grid">
               {criteria.map((c) => {
                 const ext = extremeValues[c.id];
                 const extremeVal = c.type === 'COST' ? ext?.min ?? 0 : ext?.max ?? 0;
-                const extremeLabel = c.type === 'COST' ? 'Min' : 'Max';
+                const extremeLabel = c.type === 'COST' ? 'Terendah' : 'Tertinggi';
 
                 return (
                   <article key={c.id} className="saw-criteria-ref-card">
                     <div className="saw-criteria-ref-top">
                       <span className="saw-criteria-code">{c.id}</span>
                       <span className={`saw-badge ${c.type === 'COST' ? 'is-pink' : 'is-green'}`}>
-                        {c.type}
+                        {c.type === 'COST' ? 'Makin Rendah Baik' : 'Makin Tinggi Baik'}
                       </span>
                     </div>
                     <div className="saw-criteria-name">{c.name}</div>
                     <div className="saw-criteria-stats">
-                      <span>Bobot: {c.weight.toFixed(2)}</span>
+                      <span>Bobot: {Math.round(c.weight * 100)}%</span>
                       <span>
                         {extremeLabel}: {formatRawCriterionValue(c, extremeVal)}
                       </span>

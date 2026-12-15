@@ -20,13 +20,13 @@ export function SawDecisionAndNormTables({
 }: SawDecisionAndNormTablesProps) {
   return (
     <>
-      <section className="tf-table-card" aria-label="Matriks Keputusan Asli">
+      <section className="tf-table-card" aria-label="Data Asli E-Book">
         <div className="saw-stage-head is-yellow">
           <div>
-            <span className="saw-stage-kicker">TAHAP 1 · MATRIKS KEPUTUSAN (X)</span>
-            <h3 className="saw-stage-title">Nilai Mentah Alternatif E-Book per Kriteria</h3>
+            <span className="saw-stage-kicker">TAHAP 1 · DATA ASLI BUKU</span>
+            <h3 className="saw-stage-title">Data Setiap E-Book per Kriteria</h3>
           </div>
-          <span className="saw-stage-note">Skala Asli Basis Data</span>
+          <span className="saw-stage-note">Angka Asli dari Katalog</span>
         </div>
 
         <div className="tf-table-responsive">
@@ -34,11 +34,11 @@ export function SawDecisionAndNormTables({
             <thead>
               <tr>
                 <th style={{ width: '68px', textAlign: 'center' }}>Kode</th>
-                <th>Alternatif E-Book</th>
+                <th>Judul E-Book</th>
                 <th>Kategori</th>
                 {criteria.map((c) => (
                   <th key={c.id} style={{ textAlign: 'right' }}>
-                    {c.id} · {c.name} ({c.type})
+                    {c.id} · {c.name}
                   </th>
                 ))}
               </tr>
@@ -75,12 +75,12 @@ export function SawDecisionAndNormTables({
                   colSpan={3}
                   style={{ textAlign: 'right', padding: '10px 14px', textTransform: 'uppercase' }}
                 >
-                  Nilai Ekstrem Pembagi (Max Benefit / Min Cost)
+                  Nilai Acuan Terbaik (Tertinggi / Terendah)
                 </td>
                 {criteria.map((c) => {
                   const ext = extremeValues[c.id];
                   const val = c.type === 'COST' ? ext?.min ?? 0 : ext?.max ?? 0;
-                  const prefix = c.type === 'COST' ? 'Min' : 'Max';
+                  const prefix = c.type === 'COST' ? 'Terendah' : 'Tertinggi';
                   return (
                     <td key={c.id} className="tf-money" style={{ padding: '10px 14px' }}>
                       <span>
@@ -95,13 +95,13 @@ export function SawDecisionAndNormTables({
         </div>
       </section>
 
-      <section className="tf-table-card" aria-label="Matriks Normalisasi R">
+      <section className="tf-table-card" aria-label="Perbandingan Skala Nilai">
         <div className="saw-stage-head is-paper">
           <div>
-            <span className="saw-stage-kicker">TAHAP 2 · MATRIKS NORMALISASI (R)</span>
-            <h3 className="saw-stage-title">Hasil Nilai Ternormalisasi (r_ij)</h3>
+            <span className="saw-stage-kicker">TAHAP 2 · PERBANDINGAN SKALA (0 SAMPAI 1)</span>
+            <h3 className="saw-stage-title">Nilai Perbandingan Setiap Kriteria</h3>
           </div>
-          <span className="saw-stage-note">Rentang 0.0000 – 1.0000</span>
+          <span className="saw-stage-note">Skala 0,0000 sampai 1,0000</span>
         </div>
 
         <div className="tf-table-responsive">
@@ -109,10 +109,10 @@ export function SawDecisionAndNormTables({
             <thead>
               <tr>
                 <th style={{ width: '68px', textAlign: 'center' }}>Kode</th>
-                <th>Alternatif E-Book</th>
+                <th>Judul E-Book</th>
                 {criteria.map((c) => (
                   <th key={c.id} style={{ textAlign: 'right' }}>
-                    R_{c.id} ({c.type})
+                    Nilai {c.name}
                   </th>
                 ))}
               </tr>

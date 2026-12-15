@@ -170,8 +170,8 @@ function CategoryFormDialogContent({
             </div>
             <p id="category-dialog-desc" className="nb-category-dialog-desc">
               {isEditMode
-                ? 'Perbarui nama, slug URL, deskripsi, atau status aktivasi kategori.'
-                : 'Lengkapi detail kategori e-book untuk mengelompokkan produk di katalog.'}
+                ? 'Ubah nama, kode tautan, keterangan, atau status kategori.'
+                : 'Isi data kategori untuk mengelompokkan e-book di toko.'}
             </p>
           </div>
 
@@ -241,7 +241,7 @@ function CategoryFormDialogContent({
               <div className="nb-form-field">
                 <div className="nb-form-label-row">
                   <label htmlFor="cat-slug-input" className="nb-form-label">
-                    Slug Kategori{' '}
+                    Kode Tautan{' '}
                     <span className="nb-form-required" aria-hidden="true">
                       *
                     </span>
@@ -274,7 +274,7 @@ function CategoryFormDialogContent({
                   placeholder="sains-data-ai"
                 />
                 <span id="cat-slug-hint" className="nb-form-hint">
-                  Huruf kecil, angka, dan tanda hubung tanpa spasi (unik).
+                  Dipakai sebagai alamat kategori. Gunakan huruf kecil dan tanda hubung tanpa spasi.
                 </span>
                 {errors.slug && (
                   <div
@@ -327,7 +327,7 @@ function CategoryFormDialogContent({
 
             <div className="nb-form-field nb-category-status-panel">
               <label htmlFor="cat-status-switch" className="nb-form-label">
-                Status Aktivasi
+                Status Kategori
               </label>
               <ToggleSwitch
                 id="cat-status-switch"
@@ -338,7 +338,7 @@ function CategoryFormDialogContent({
                 inactiveLabel="Nonaktif"
               />
               <span className="nb-form-hint">
-                Kategori aktif dapat dipilih saat menambah atau menyunting
+                Kategori aktif tampil di toko dan bisa dipilih saat menambah
                 e-book.
               </span>
             </div>

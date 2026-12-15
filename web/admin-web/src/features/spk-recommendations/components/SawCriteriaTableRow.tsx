@@ -28,6 +28,9 @@ export function SawCriterionViewRow({
 }: SawCriterionViewRowProps) {
   const isBenefit = criterion.type === 'BENEFIT';
   const percent = Math.round((criterion.isActive ? criterion.weight : 0) * 100);
+  const fieldLabel =
+    SAW_CRITERION_FIELD_OPTIONS.find((opt) => opt.value === criterion.field)?.label ??
+    criterion.field;
 
   return (
     <tr style={{ opacity: criterion.isActive ? 1 : 0.65 }}>
@@ -56,15 +59,18 @@ export function SawCriterionViewRow({
       </td>
 
       <td>
-        <code
+        <span
           style={{
-            fontSize: '11.5px',
+            fontSize: '12px',
+            fontWeight: 700,
             backgroundColor: 'var(--nb-paper)',
-            padding: '2px 6px',
+            border: '1px solid var(--nb-black)',
+            padding: '2px 8px',
+            display: 'inline-block',
           }}
         >
-          {criterion.field}
-        </code>
+          {fieldLabel}
+        </span>
       </td>
 
       <td>
@@ -81,10 +87,7 @@ export function SawCriterionViewRow({
             color: isBenefit ? 'var(--nb-black)' : 'var(--nb-white)',
           }}
         >
-          <span>{criterion.type}</span>
-          <span style={{ fontSize: '10px' }}>
-            ({isBenefit ? 'Makin tinggi makin baik' : 'Makin rendah makin baik'})
-          </span>
+          <span>{isBenefit ? 'Makin tinggi makin baik' : 'Makin rendah makin baik'}</span>
         </span>
       </td>
 
@@ -132,7 +135,7 @@ export function SawCriterionViewRow({
           title={
             criterion.isActive
               ? `Ubah bobot kriteria ${criterion.name}`
-              : 'Aktifkan kriteria melalui mode Edit Banyak untuk mengubah bobot'
+              : 'Aktifkan kriteria melalui tombol Ubah Semua untuk mengubah bobot'
           }
           style={{ opacity: criterion.isActive ? 1 : 0.5 }}
         >
@@ -215,7 +218,7 @@ export function SawCriterionEditRow({
 
       <td>
         <select
-          aria-label={`Field basis data ${row.id}`}
+          aria-label={`Data yang dinilai ${row.id}`}
           value={row.field}
           onChange={(e) =>
             onFieldChange(row.rowKey, e.target.value as SawCriterionField)
@@ -232,7 +235,7 @@ export function SawCriterionEditRow({
 
       <td>
         <select
-          aria-label={`Tipe kriteria ${row.id}`}
+          aria-label={`Aturan nilai ${row.id}`}
           value={row.type}
           onChange={(e) =>
             onUpdateRow(row.rowKey, { type: e.target.value as CriterionType })
@@ -243,8 +246,8 @@ export function SawCriterionEditRow({
             backgroundColor: row.type === 'BENEFIT' ? '#E6FCF5' : '#FFF0F6',
           }}
         >
-          <option value="BENEFIT">BENEFIT (Tinggi)</option>
-          <option value="COST">COST (Rendah)</option>
+          <option value="BENEFIT">Makin tinggi makin baik</option>
+          <option value="COST">Makin rendah makin baik</option>
         </select>
       </td>
 

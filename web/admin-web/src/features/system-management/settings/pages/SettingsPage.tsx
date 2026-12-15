@@ -35,64 +35,28 @@ export function SettingsPage({ onNavigate }: SettingsPageProps) {
   const tabs: Array<{
     id: SettingsTabId
     label: string
-    badge?: string
-    badgeBg?: string
-    badgeColor?: string
   }> = [
-    {
-      id: 'general',
-      label: 'Umum',
-    },
-    {
-      id: 'account',
-      label: 'Akun Admin',
-      badge: profile?.source === 'BACKEND' ? 'Live' : 'Sesi',
-      badgeBg:
-        profile?.source === 'BACKEND' ? 'var(--nb-green)' : 'var(--nb-orange)',
-      badgeColor: 'var(--nb-black)',
-    },
-    {
-      id: 'system',
-      label: 'Sistem',
-      badge:
-        isCheckingHealth && !health
-          ? 'Cek...'
-          : health?.backendReachable
-            ? 'Aktif'
-            : 'Offline',
-      badgeBg:
-        isCheckingHealth && !health
-          ? 'var(--nb-muted)'
-          : health?.backendReachable
-            ? 'var(--nb-green)'
-            : 'var(--nb-pink)',
-      badgeColor: 'var(--nb-black)',
-    },
-    {
-      id: 'security',
-      label: 'Keamanan',
-      badge: session ? 'JWT' : 'Lokal',
-      badgeBg: session ? 'var(--nb-blue)' : 'var(--nb-muted)',
-      badgeColor: 'var(--nb-black)',
-    },
+    { id: 'general', label: 'Umum' },
+    { id: 'account', label: 'Akun Admin' },
+    { id: 'system', label: 'Sistem' },
+    { id: 'security', label: 'Keamanan' },
   ]
 
   return (
     <div className="tf-page-container">
       <Toast toasts={toasts} onDismiss={dismissToast} />
 
-      {/* Page Header — konsisten dengan halaman admin lain */}
+      {/* Page Header */}
       <div className="tf-page-header">
         <div className="tf-title-group">
-          <h1 className="tf-page-title">Pengaturan Sistem</h1>
+          <h1 className="tf-page-title">Pengaturan</h1>
           <p className="tf-page-subtitle">
-            Konfigurasi profil akun administrator, pemantauan konektivitas
-            backend, dan kebijakan keamanan akses.
+            Kelola profil akun admin, pantau status layanan, dan atur keamanan akses.
           </p>
         </div>
       </div>
 
-      {/* Sub-Navigation Tabs Strip — identik dengan Transaksi, Keuangan, & SPK */}
+      {/* Sub-Navigation Tabs Strip */}
       <div
         className="tf-nav-tabs"
         role="tablist"
@@ -112,17 +76,6 @@ export function SettingsPage({ onNavigate }: SettingsPageProps) {
               onClick={() => setActiveTab(tab.id)}
             >
               <span>{tab.label}</span>
-              {tab.badge && (
-                <span
-                  className="tf-tab-badge"
-                  style={{
-                    backgroundColor: tab.badgeBg,
-                    color: tab.badgeColor,
-                  }}
-                >
-                  {tab.badge}
-                </span>
-              )}
             </button>
           )
         })}

@@ -24,8 +24,8 @@ const STATUS_OPTIONS = [
 
 const ROLE_OPTIONS = [
   { value: 'ALL', label: 'Semua Peran' },
-  { value: 'CUSTOMER', label: 'Pelanggan (CUSTOMER)' },
-  { value: 'ADMIN', label: 'Admin (ADMIN)' },
+  { value: 'CUSTOMER', label: 'Pelanggan' },
+  { value: 'ADMIN', label: 'Admin' },
 ]
 
 export function CustomerToolbar({
@@ -87,7 +87,7 @@ export function CustomerToolbar({
       <div className="sys-toolbar-meta">
         <span>
           Ditemukan <strong className="font-mono-nb">{totalMatched}</strong> akun
-          pengguna sesuai kriteria saat ini.
+          pelanggan.
         </span>
 
         {hasActiveFilter && (
@@ -96,7 +96,7 @@ export function CustomerToolbar({
             className="sys-btn sys-btn-sm nb-btn"
             onClick={onResetFilters}
           >
-            Reset Filter
+            Hapus Filter
           </button>
         )}
       </div>

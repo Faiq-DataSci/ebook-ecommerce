@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { recordAdminActivity } from '../../../../app/services/adminActivityBus'
 import type { ToastMessage } from '../../../../shared/components/ui'
 import { useAuth } from '../../../authentication/hooks/useAuth'
 import {
@@ -86,7 +87,14 @@ export function useSettings() {
         const updated = await updateAdminProfile(payload)
         setProfile(updated)
         setProfileWarning(null)
-        pushToast('success', 'Profil akun admin berhasil diperbarui di backend.')
+        pushToast('success', 'Profil akun admin berhasil diperbarui.')
+        recordAdminActivity({
+          section: 'sistem',
+          moduleLabel: 'Pengaturan',
+          title: 'Memperbarui profil akun admin',
+          description: `Nama profil diperbarui menjadi ${updated.fullName}.`,
+          targetPath: '/admin/sistem/pengaturan',
+        })
         return true
       } catch (err) {
         const msg =
@@ -109,8 +117,15 @@ export function useSettings() {
         await updateOwnAdminPassword(newPassword)
         pushToast(
           'success',
-          'Kata sandi akun admin berhasil diperbarui melalui Supabase Auth.',
+          'Kata sandi akun admin berhasil diperbarui.',
         )
+        recordAdminActivity({
+          section: 'sistem',
+          moduleLabel: 'Pengaturan',
+          title: 'Mengubah kata sandi akun admin',
+          description: 'Kata sandi baru sudah aktif digunakan.',
+          targetPath: '/admin/sistem/pengaturan',
+        })
         return true
       } catch (err) {
         const msg =

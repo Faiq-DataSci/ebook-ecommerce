@@ -17,33 +17,33 @@ export interface SawCriterionFieldOption {
 export const SAW_CRITERION_FIELD_OPTIONS: SawCriterionFieldOption[] = [
   {
     value: 'price',
-    label: 'Harga E-Book (price)',
+    label: 'Harga E-Book',
     defaultType: 'COST',
-    defaultDescription: 'Tingkat keterjangkauan harga nominal e-book bagi pembeli (makin rendah makin baik)',
+    defaultDescription: 'Semakin terjangkau harga buku, semakin tinggi nilainya bagi pembeli.',
   },
   {
     value: 'ratingAvg',
-    label: 'Rating Rata-Rata (ratingAvg)',
+    label: 'Rating Pembaca',
     defaultType: 'BENEFIT',
-    defaultDescription: 'Skor kepuasan dan ulasan kualitas buku dari pembaca terdahulu (makin tinggi makin baik)',
+    defaultDescription: 'Nilai ulasan dari pembeli sebelumnya. Semakin tinggi rating, semakin baik.',
   },
   {
     value: 'salesCount',
-    label: 'Jumlah Terjual (salesCount)',
+    label: 'Jumlah Terjual',
     defaultType: 'BENEFIT',
-    defaultDescription: 'Indikator popularitas dan validasi pasar buku di platform (makin banyak makin baik)',
+    defaultDescription: 'Seberapa laris buku dibeli pelanggan. Semakin banyak terjual, semakin baik.',
   },
   {
     value: 'pageCount',
-    label: 'Jumlah Halaman (pageCount)',
+    label: 'Jumlah Halaman',
     defaultType: 'BENEFIT',
-    defaultDescription: 'Kedalaman dan kelengkapan isi materi buku berdasarkan jumlah halaman',
+    defaultDescription: 'Kelengkapan isi buku berdasarkan jumlah halaman.',
   },
   {
     value: 'publishedYear',
-    label: 'Tahun Terbit (publishedYear)',
+    label: 'Tahun Terbit',
     defaultType: 'BENEFIT',
-    defaultDescription: 'Kebaruan edisi dan relevansi terbitan e-book terhadap perkembangan terkini',
+    defaultDescription: 'Seberapa baru edisi buku yang diterbitkan.',
   },
 ];
 

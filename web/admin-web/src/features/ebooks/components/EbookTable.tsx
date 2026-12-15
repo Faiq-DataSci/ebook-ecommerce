@@ -31,7 +31,7 @@ export function EbookTable({
   return (
     <div className="nb-table-container">
       <table className="nb-table">
-        <caption className="visually-hidden">Daftar Koleksi E-Book Toko</caption>
+        <caption className="visually-hidden">Daftar E-Book Toko</caption>
         <thead>
           <tr>
             <th scope="col" style={{ width: 60, textAlign: 'center' }}>
@@ -221,7 +221,7 @@ export function EbookTable({
                       className="nb-btn nb-table-action-btn is-danger"
                       onClick={() => onDelete(book)}
                       aria-label={`Hapus permanen e-book ${book.title}`}
-                      title="Hapus permanen e-book dan file di Supabase"
+                      title="Hapus permanen e-book beserta file PDF dan sampul"
                     >
                       Hapus
                     </button>

@@ -49,14 +49,14 @@ export function CategorySummaryCards({
       label: 'Kategori Nonaktif',
       value: metrics.inactiveCategories,
       unit: 'nonaktif',
-      subtext: 'Disembunyikan dari pilihan form e-book',
+      subtext: 'Disembunyikan dari toko dan formulir e-book',
       tone: 'muted',
       isSelected: activeStatus === 'NONAKTIF',
       onClick: () => onSelectStatus('NONAKTIF'),
     },
     {
       id: 'linked-ebooks',
-      label: 'Total E-Book Terkait',
+      label: 'Total E-Book',
       value: metrics.totalLinkedEbooks,
       unit: 'e-book',
       subtext: `Rata-rata ${metrics.avgEbooksPerCategory} e-book per kategori`,
@@ -67,7 +67,7 @@ export function CategorySummaryCards({
   return (
     <CatalogKpiGrid
       items={items}
-      ariaLabel="Ringkasan metrik kategori dan tag"
+      ariaLabel="Ringkasan data kategori"
       isLoading={isLoading}
     />
   )

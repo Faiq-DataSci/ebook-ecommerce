@@ -77,14 +77,14 @@ export function validateCategoryForm(
 
   if (!trimmedSlug) {
     errors.slug =
-      'Slug kategori wajib diisi. Gunakan huruf kecil, angka, dan tanda hubung.'
+      'Kode tautan wajib diisi. Gunakan huruf kecil, angka, dan tanda hubung.'
   } else if (trimmedSlug.length > CATEGORY_SLUG_MAX_LENGTH) {
-    errors.slug = `Slug kategori maksimal ${CATEGORY_SLUG_MAX_LENGTH} karakter. Persingkat slug.`
+    errors.slug = `Kode tautan maksimal ${CATEGORY_SLUG_MAX_LENGTH} karakter.`
   } else if (!CATEGORY_SLUG_PATTERN.test(trimmedSlug)) {
     errors.slug =
-      'Format slug tidak valid. Gunakan huruf kecil, angka, dan tanda hubung tanpa spasi (contoh: sains-data).'
+      'Format kode tautan belum sesuai. Gunakan huruf kecil, angka, dan tanda hubung tanpa spasi (contoh: sains-data).'
   } else if (isDuplicateSlug(trimmedSlug, existingCategories, editingId)) {
-    errors.slug = 'Slug sudah dipakai. Gunakan slug lain.'
+    errors.slug = 'Kode tautan sudah dipakai. Gunakan kode lain.'
   }
 
   if (trimmedDescription.length > CATEGORY_DESCRIPTION_MAX_LENGTH) {

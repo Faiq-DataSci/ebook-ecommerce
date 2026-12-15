@@ -189,11 +189,11 @@ export function SawCriteriaTablePanel({
             <thead>
               <tr>
                 <th style={{ width: isBulkEditing ? '90px' : '80px' }}>Kode</th>
-                <th>Nama &amp; Deskripsi Kriteria</th>
-                <th style={{ width: isBulkEditing ? '210px' : '160px' }}>Field Basis Data</th>
-                <th style={{ width: isBulkEditing ? '150px' : '220px' }}>Tipe Kriteria</th>
-                <th style={{ textAlign: 'right', width: '120px' }}>Bobot (w)</th>
-                <th style={{ textAlign: 'center', width: '95px' }}>Persentase</th>
+                <th>Kriteria Penilaian</th>
+                <th style={{ width: isBulkEditing ? '210px' : '160px' }}>Data yang Dinilai</th>
+                <th style={{ width: isBulkEditing ? '180px' : '220px' }}>Aturan Nilai</th>
+                <th style={{ textAlign: 'right', width: '110px' }}>Bobot</th>
+                <th style={{ textAlign: 'center', width: '95px' }}>Porsi</th>
                 <th style={{ width: '105px' }}>Status</th>
                 <th style={{ textAlign: 'center', width: isBulkEditing ? '95px' : '130px' }}>
                   Aksi
@@ -228,7 +228,7 @@ export function SawCriteriaTablePanel({
                   colSpan={4}
                   style={{ textAlign: 'right', textTransform: 'uppercase', padding: '12px 14px' }}
                 >
-                  Total Akumulasi Bobot Kriteria Aktif ({activeCount} Kriteria):
+                  Total Bobot Kriteria Aktif ({activeCount} kriteria):
                 </td>
                 <td className="tf-money" style={{ padding: '12px 14px', fontSize: '15px' }}>
                   <span style={{ color: isWeightValid ? 'var(--nb-black)' : 'var(--nb-pink)' }}>
@@ -248,7 +248,7 @@ export function SawCriteriaTablePanel({
                       color: isWeightValid ? '#087F5B' : '#C92A2A',
                     }}
                   >
-                    {isWeightValid ? 'Lolos Validasi Σ w = 1.0' : 'Wajib bernilai 1.0'}
+                    {isWeightValid ? 'Sudah pas 100%' : 'Harus pas 100% (1,00)'}
                   </span>
                 </td>
               </tr>

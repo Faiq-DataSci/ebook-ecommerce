@@ -172,7 +172,7 @@ export function SystemConfigSection({
                 className="sys-btn sys-btn-primary sys-btn-sm nb-btn"
                 onClick={() => onNavigate('/admin/spk/kriteria')}
               >
-                Kelola Bobot SAW
+                Atur Penilaian Rekomendasi
               </button>
             )}
           </div>
