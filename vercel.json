@@ -33,6 +33,12 @@
       ]
     }
   },
+  "crons": [
+    {
+      "path": "/api/v1/internal/bi/etl/run",
+      "schedule": "0 18 * * *"
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/(.*)",

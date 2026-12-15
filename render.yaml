@@ -45,3 +45,7 @@ services:
         sync: false
       - key: PAYMENT_GATEWAY_WEBHOOK_SECRET
         sync: false
+      - key: CRON_SECRET
+        sync: false
+      - key: BI_MONTHLY_REVENUE_TARGET
+        sync: false

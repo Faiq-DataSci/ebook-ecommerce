@@ -411,7 +411,7 @@
     </mxGraphModel>
   </diagram>
   <diagram id="db02" name="ERD Martin">
-    <mxGraphModel dx="1517" dy="1100" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2680" pageHeight="1420" math="0" shadow="0">
+    <mxGraphModel dx="2666" dy="2200" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2680" pageHeight="1420" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -1717,14 +1717,11 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="db02_note" parent="1" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;align=left;verticalAlign=top;spacingLeft=10;spacingRight=10;spacingTop=6;spacingBottom=6;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1;fontSize=10;" value="&lt;b&gt;Ringkasan Model Logis (12 Entitas &amp;amp; 15 Relasi FK):&lt;/b&gt; Seluruh relasi Many-to-Many diselesaikan melalui entitas asosiatif (&lt;code&gt;OrderItem&lt;/code&gt;, &lt;code&gt;EbookAccess&lt;/code&gt;, &lt;code&gt;EbookReview&lt;/code&gt;). &lt;code&gt;Author&lt;/code&gt; berelasi opsional (&lt;code&gt;0..1&lt;/code&gt;) dengan &lt;code&gt;Ebook.authorId&lt;/code&gt; (mendampingi kolom string &lt;code&gt;author&lt;/code&gt;). &lt;code&gt;SawCriterion&lt;/code&gt; berdiri terpisah secara relasional dari tabel transaksi." vertex="1">
-          <mxGeometry height="62" width="2480" x="40" y="1255" as="geometry" />
-        </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
   <diagram id="db03" name="Physical ERD PostgreSQL">
-    <mxGraphModel dx="1517" dy="1100" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="3040" pageHeight="1540" math="0" shadow="0">
+    <mxGraphModel dx="3110" dy="2567" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="3040" pageHeight="1540" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -3029,9 +3026,6 @@
               <mxPoint x="340" y="1300" />
             </Array>
           </mxGeometry>
-        </mxCell>
-        <mxCell id="db03_note" parent="1" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;align=left;verticalAlign=top;spacingLeft=10;spacingRight=10;spacingTop=6;spacingBottom=6;fillColor=#FFFFFF;strokeColor=#000000;fontFamily=Times New Roman;fontColor=#000000;shadow=0;strokeWidth=1;fontSize=10;" value="&lt;b&gt;Verifikasi Migrasi SQL (4 File):&lt;/b&gt; &lt;code&gt;20261116000000_init&lt;/code&gt;, &lt;code&gt;20261126000000_add_saw_criteria&lt;/code&gt;, &lt;code&gt;20261203000000_add_ebook_reviews&lt;/code&gt;, &amp;amp; &lt;code&gt;20261203120000_add_authors&lt;/code&gt;. &lt;b&gt;PostgreSQL Enums (4):&lt;/b&gt; &lt;code&gt;UserRole&lt;/code&gt; (CUSTOMER, ADMIN), &lt;code&gt;OrderStatus&lt;/code&gt; (PENDING, PAID, FAILED, EXPIRED, CANCELLED), &lt;code&gt;PaymentStatus&lt;/code&gt; (PENDING, VERIFIED, FAILED, EXPIRED), &lt;code&gt;SawCriterionType&lt;/code&gt; (BENEFIT, COST).&lt;br/&gt;&lt;b&gt;*Catatan Drift Migrasi (G-01):&lt;/b&gt; DDL &lt;code&gt;20261116000000_init&lt;/code&gt; menetapkan &lt;code&gt;payments.provider DEFAULT &#39;midtrans&#39;&lt;/code&gt;, sedangkan &lt;code&gt;schema.prisma&lt;/code&gt; memakai &lt;code&gt;@default(&quot;xendit&quot;)&lt;/code&gt; dan runtime aktif menggunakan &lt;code&gt;xendit.client.ts&lt;/code&gt;." vertex="1">
-          <mxGeometry height="118" width="2960" x="40" y="1358" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
