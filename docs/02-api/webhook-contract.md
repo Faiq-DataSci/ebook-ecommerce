@@ -1,6 +1,6 @@
 # Kontrak Webhook Payment Gateway (`Webhook Contract`)
 
-**Status:** `[ADA]` — Endpoint webhook, adapter pembuatan QRIS dinamis **Xendit** (`POST /qr_codes`), verifikasi `x-callback-token` (Xendit) serta `x-webhook-signature` (kontrak internal HMAC-SHA512), pengujian unit/integrasi (**21 file Vitest**, 185/185 tes lulus pada verifikasi 5 Des 2026 + 2 tes callback baru `e6e102d` perlu re-run), serta verifikasi live Xendit Dynamic QRIS Test Mode (`npm run test:cloud` 4/4 lulus 27 Nov 2026) telah terverifikasi di `backend/`.
+**Status:** `[ADA]` — Endpoint webhook, adapter pembuatan QRIS dinamis **Xendit** (`POST /qr_codes`), verifikasi `x-callback-token` (Xendit) serta `x-webhook-signature` (kontrak internal HMAC-SHA512), pengujian unit/integrasi (**21 file / 191 kasus Vitest**, 185/185 lulus 5 Des + 6 tes baru 6–7 Des perlu re-run), serta verifikasi live Xendit Dynamic QRIS Test Mode (`npm run test:cloud` 4/4 lulus 27 Nov 2026) telah terverifikasi di `backend/`.
 
 ---
 

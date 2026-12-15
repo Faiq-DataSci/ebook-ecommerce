@@ -1,6 +1,6 @@
 # Lingkungan Pengujian (`Test Environment`)
 
-> **Status Dokumen:** `[ADA]` (Dokumentasi prasyarat & lingkungan aktual) | **Lingkungan Integrasi Penuh:** `[RENCANA]`
+> **Status Dokumen:** `[ADA]` (Prasyarat & lingkungan aktual lintas 4 aplikasi — sinkron dengan [`docs/09-testing/test-execution.md`](../09-testing/test-execution.md)) | **Lingkungan CI & Staging Terisolasi:** `[RENCANA]`
 > **Referensi:** [`docs/09-testing/test-results.md`](../09-testing/test-results.md), [`backend/vitest.config.ts`](../../backend/vitest.config.ts), [`AGENTS.md`](../../AGENTS.md)
 
 ---
@@ -18,11 +18,11 @@
 
 | Komponen | Prasyarat | Konfigurasi | Catatan | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| **Backend (`backend/`)** | `npm --prefix backend install`, `backend/.env` (dari `.env.example`), `DATABASE_URL` & `DIRECT_URL` (untuk uji DB) | `vitest.config.ts` (`node`, `tests/**/*.test.ts`), ESM `.js` import | Saat ini baru 2 file tes fondasi berjalan tanpa koneksi DB nyata | `[ADA]` (fondasi) / `[RENCANA]` (DB integrasi) |
-| **Admin Web (`web/admin-web/`)** | `npm --prefix web/admin-web install`, `web/admin-web/.env` | `package.json` (`eslint`, `tsc --noEmit`, `vite build`) | Variabel `VITE_*` hanya boleh berisi konfigurasi publik | `[ADA]` (lint/build) / `[RENCANA]` (UI test) |
-| **Pengunjung Web (`web/pengunjung-web/`)** | `npm --prefix web/pengunjung-web install`, `web/pengunjung-web/.env` | `package.json` (`eslint`, `vite build`) | Tidak ada secret di bundle frontend | `[ADA]` (lint/build) / `[RENCANA]` (UI test) |
-| **Mobile (`mobile/ebook_store/`)** | `flutter pub get` pada `mobile/ebook_store` | `pubspec.yaml` (`flutter_test`, `flutter_lints`, `Dart ^3.12.0`) | Pada Windows, `flutter analyze` / build symlink plugin mungkin memerlukan **Windows Developer Mode** aktif | `[ADA]` (analyze/template) / `[RENCANA]` (bisnis) |
-| **Integrasi Eksternal (`[RENCANA]`)** | Sandbox payment gateway (Xendit QRIS), tunneling lokal webhook (mis. ngrok), PostgreSQL Supabase test/staging, bucket Storage test | `.env.test` terpisah dengan `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `WEBHOOK_SECRET` sandbox | Terpisah total dari lingkungan production | `[RENCANA]` |
+| **Backend (`backend/`)** | `npm --prefix backend install`, `backend/.env` (dari `.env.example`), `DATABASE_URL` & `DIRECT_URL` untuk `test:cloud` / migrasi | `vitest.config.ts` (`node`, `tests/**/*.test.ts`), ESM `.js` import | **21 file / 191 kasus** Vitest (mock repo/service) + `verify-cloud-live.ts` (`test:cloud`) | `[ADA]` (re-run 6–13 Des & DB test CI `[RENCANA]`) |
+| **Admin Web (`web/admin-web/`)** | `npm --prefix web/admin-web install`, `web/admin-web/.env` | `package.json` (`eslint`, `npm test` 2 skrip `node:test`, `tsc --noEmit`, `vite build`) | Variabel `VITE_*` hanya boleh berisi konfigurasi publik | `[ADA]` (component test UI `[RENCANA]`) |
+| **Pengunjung Web (`web/pengunjung-web/`)** | `npm --prefix web/pengunjung-web install`, `web/pengunjung-web/.env` | `package.json` (`eslint`, `typecheck`, `tsc --noEmit` + `vite build`, 100% TypeScript) | 18+15 E2E CDP lulus 2 Des; tidak ada secret di bundle frontend | `[ADA]` (otomatisasi CI `[RENCANA]`) |
+| **Mobile (`mobile/ebook_store/`)** | `flutter pub get` pada `mobile/ebook_store` | `pubspec.yaml` (`flutter_test`, `flutter_lints`, `pdfrx`, `Dart ^3.12.0`) | **26 file `*_test.dart`** + `test_fakes.dart`; Windows Developer Mode diperlukan | `[ADA]` (re-run 26 file & perangkat fisik `[RENCANA]`) |
+| **Integrasi Eksternal (Test Mode vs Prod)** | Xendit Dynamic QRIS Test Mode, Supabase DB/Auth/Storage privat | `verify-cloud-live.ts` (`test:cloud` PASS 4/4) & `smoke-e2e-crud.ts` | `.env.test` terisolasi khusus CI & Xendit Production Mode live masih terbuka | `[ADA]` Test Mode / `[RENCANA]` CI & Live Prod |
 
 ---
 

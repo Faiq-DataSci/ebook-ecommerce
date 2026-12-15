@@ -1,7 +1,7 @@
 # Spesifikasi Pengujian Metode SAW (`Backend Test Specification`)
 
 > **Status Dokumen:** `[ADA]` (Dokumentasi spesifikasi pengujian)
-> **Status Pengujian Aktual:** `[ADA]` (**14 unit test** pada `backend/tests/unit/saw.service.test.ts` dan **6 integration test** pada `backend/tests/integration/saw-routes.test.ts` telah diimplementasikan dan lulus 100% pada 5 Des 2026).
+> **Status Pengujian Aktual:** `[ADA]` (**14 unit test** pada `backend/tests/unit/saw.service.test.ts`, **6 integration test** pada `backend/tests/integration/saw-routes.test.ts`, serta uji endpoint bobot SAW pada `admin-routes.test.ts` lulus 100% pada 5 Des 2026; dilengkapi pembuktian silang Excel/Python pada `datasets/saw/dataset_saw.xlsx` & `notebooks/saw/index.ipynb` — **11/11 check PASS** pada 11 Des 2026). *(Catatan: re-run suite penuh backend 21 file / 191 kasus pasca-komit 6–13 Des tetap `[RENCANA]`.)*
 
 ---
 
@@ -9,7 +9,7 @@
 
 - **Tujuan:** Memastikan fungsi perhitungan SAW di backend (`SawService`) bersifat murni, deterministik, tahan terhadap *edge case* numerik (`0`, `null`, `NaN`, `Infinity`), menolak konfigurasi bobot tidak valid, dan menghasilkan skor serta peringkat yang **identik** dengan [`perhitungan-manual.md`](./perhitungan-manual.md).
 - **Lingkup Unit Test:** Menguji fungsi murni normalisasi, validasi bobot, perhitungan $V_i$, *tie-breaker*, dan *edge case* tanpa bergantung pada HTTP/database. Status: **`[ADA]`** (14 skenario lulus).
-- **Lingkup Integration Test:** Menguji endpoint `GET /api/v1/recommendations/saw` dan `PUT /api/v1/admin/saw/weights` bersama middleware autentikasi/otorisasi (`401`/`403`), validasi Zod, dan query Prisma (atau test mock terstruktur). Status: **`[RENCANA]`**.
+- **Lingkup Integration Test:** Menguji endpoint `GET /api/v1/recommendations/saw` dan `PUT /api/v1/admin/saw/weights` bersama middleware autentikasi/otorisasi (`401`/`403`), validasi Zod, dan query Prisma/mock terstruktur. Status: **`[ADA]`** (`backend/tests/integration/saw-routes.test.ts` 6 skenario + uji bobot admin di `backend/tests/integration/admin-routes.test.ts` lulus 5 Des 2026).
 
 ---
 

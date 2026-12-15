@@ -24,10 +24,10 @@
 
 | ID | Item | Perintah | Status |
 |---|---|---|---|
-| **PP-01** | Tidak ada `.env` / keystore di staging Git | `git status` | `[ADA]` |
+| **PP-01** | Tidak ada `.env` / keystore / secret di staging Git | `git status; node scripts/security-check.mjs` (otomatis via `.githooks/pre-commit`) | `[ADA]` |
 | **PP-02** | Backend typecheck, test, build, & schema valid | `npm --prefix backend run typecheck; npm --prefix backend test; npm --prefix backend run build; npm --prefix backend run prisma:validate` | `[ADA]` |
-| **PP-03** | Web lint & build lulus | `npm --prefix web/admin-web run lint; npm --prefix web/admin-web run build` | `[ADA]` |
-| **PP-04** | Mobile analyze & test lulus | `cd mobile\ebook_store; flutter analyze; flutter test` | `[ADA]` |
+| **PP-03** | Web lint, typecheck, test, & build lulus (`admin-web` & `pengunjung-web`) | `npm --prefix web/admin-web run lint; npm --prefix web/admin-web test; npm --prefix web/admin-web run build; npm --prefix web/pengunjung-web run lint; npm --prefix web/pengunjung-web run typecheck; npm --prefix web/pengunjung-web run build` | `[ADA]` |
+| **PP-04** | Mobile analyze & test (26 file) lulus | `Push-Location mobile\ebook_store; flutter analyze; flutter test; Pop-Location` | `[ADA]` |
 | **PP-05** | `CHANGELOG.md` diperbarui untuk perubahan signifikan | Inspeksi `CHANGELOG.md` | `[ADA]` |
 
 ---

@@ -28,13 +28,13 @@ Dokumen ini melengkapi [`debugging-guide.md`](../08-development/debugging-guide.
 | ID | Gejala | Penyebab | Solusi | Status |
 |---|---|---|---|---|
 | **TS-10** | Versi Prisma tidak sesuai saat instalasi/update | Tag `latest` npm kadang mengarah ke versi RC | Jalankan `npm view prisma dist-tags` terlebih dahulu sebelum memasang/memperbarui Prisma 7 | `[ADA]` |
-| **TS-11** | Koneksi migrasi Prisma menggantung / gagal di Supabase | Menggunakan transaction pooler port `6543` untuk perintah CLI migrasi | Gunakan `DIRECT_URL` (port `5432`) di `prisma.config.ts` untuk migrasi, dan `DATABASE_URL` (port `6543`) untuk runtime | `[RENCANA]` |
-| **TS-12** | `npx prisma generate` gagal | `DATABASE_URL` atau `DIRECT_URL` belum terisi / format URL salah | Isi placeholder koneksi yang valid di `backend/.env` | `[RENCANA]` |
-| **TS-13** | Error `PrismaClient` tidak ditemukan (`backend/src/generated/prisma`) | Belum menjalankan generate Prisma Client setelah clone atau ubah schema | Jalankan `npx --prefix backend prisma generate` | `[RENCANA]` |
+| **TS-11** | Koneksi migrasi Prisma menggantung / gagal di Supabase | Menggunakan transaction pooler port `6543` untuk perintah CLI migrasi | Gunakan `DIRECT_URL` (port `5432`) di `prisma.config.ts` untuk migrasi, dan `DATABASE_URL` (port `6543`) untuk runtime | `[ADA]` (config & 4 migrasi) |
+| **TS-12** | `npm --prefix backend run prisma:generate` gagal | `DATABASE_URL` atau `DIRECT_URL` belum terisi / format URL salah | Isi koneksi valid di `backend/.env` lalu jalankan `npm --prefix backend run prisma:generate` | `[ADA]` |
+| **TS-13** | Error `PrismaClient` tidak ditemukan (`backend/src/generated/prisma`) | Belum menjalankan generate Prisma Client setelah clone atau ubah schema | Jalankan `npm --prefix backend run prisma:generate` | `[ADA]` |
 | **TS-14** | `npm --prefix backend run prisma:validate` gagal | Kesalahan sintaks atau relasi pada `backend/prisma/schema.prisma` | Perbaiki sintaks model/relasi di `schema.prisma` lalu ulangi `prisma:validate` | `[ADA]` |
-| **TS-15** | `prisma migrate` gagal di tengah jalan | Koneksi DB terputus atau *schema drift* terhadap database target | Periksa `DIRECT_URL`, lakukan backup sebelum migrasi, lalu cek `prisma migrate status` | `[RENCANA]` |
-| **TS-16** | Query katalog/order terasa lambat | Filter/sort sering dilakukan pada kolom tanpa indeks | Evaluasi rencana eksekusi query dan tambahkan `@@index` pada `schema.prisma` bila diperlukan | `[RENCANA]` |
-| **TS-17** | Transaksi `prisma.$transaction` gagal dan tidak tersimpan | Salah satu operasi di dalam blok transaksi melempar error | Periksa log error backend; Prisma melakukan rollback otomatis untuk menjaga atomisitas | `[RENCANA]` |
+| **TS-15** | `prisma migrate` gagal di tengah jalan | Koneksi DB terputus atau *schema drift* terhadap database target | Periksa `DIRECT_URL`, lakukan backup sebelum migrasi, lalu cek `prisma migrate status` | `[RENCANA]` (prosedur prod) |
+| **TS-16** | Query katalog/order terasa lambat | Filter/sort sering dilakukan pada kolom tanpa indeks | Evaluasi rencana eksekusi query; 19 `@@index` sudah terpasang pada `schema.prisma` dan tambah bila diperlukan | `[ADA]` (19 `@@index`) / `[RENCANA]` (tuning prod) |
+| **TS-17** | Transaksi `prisma.$transaction` gagal dan tidak tersimpan | Salah satu operasi di dalam blok transaksi (`order.service.ts` / `payment.service.ts`) melempar error | Periksa log error backend; Prisma melakukan rollback otomatis untuk menjaga atomisitas | `[ADA]` |
 
 ---
 
@@ -42,12 +42,12 @@ Dokumen ini melengkapi [`debugging-guide.md`](../08-development/debugging-guide.
 
 | ID | Gejala | Penyebab | Solusi | Status |
 |---|---|---|---|---|
-| **TS-18** | Verifikasi JWT gagal (`401`) | Token Supabase kedaluwarsa, rusak, atau header `Authorization: Bearer` tidak valid | Minta klien melakukan refresh sesi Supabase Auth dan kirim token terbaru | `[ADA]` (middleware) |
-| **TS-19** | Pemanggilan `supabase.auth.getUser()` atau admin storage error | `SUPABASE_SERVICE_ROLE_KEY` atau `SUPABASE_URL` salah/kedaluwarsa | Periksa kecocokan `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` di secret manager backend | `[RENCANA]` |
-| **TS-20** | Upload PDF e-book gagal | Bucket `SUPABASE_EBOOK_BUCKET` (`ebooks-private`) belum dibuat atau permission bermasalah | Pastikan bucket privat tersedia di Supabase Storage dan nama bucket sesuai `.env` | `[RENCANA]` |
-| **TS-21** | Pembuatan signed URL gagal | `storagePath` di tabel `ebooks` tidak cocok dengan objek di Supabase Storage | Cocokkan nilai `Ebook.storagePath` dengan path file aktual di bucket privat | `[RENCANA]` |
-| **TS-22** | Signed URL gagal membuka PDF (`400`/`403` dari Storage) | TTL signed URL sudah habis (default 300 detik) | Minta ulang signed URL melalui endpoint akses backend setelah memastikan `EbookAccess` aktif (`!isRevoked`) | `[RENCANA]` |
-| **TS-23** | File PDF dapat diakses langsung via URL publik | Misconfig bucket Supabase Storage disetel publik atau ada policy `SELECT` untuk `anon` | Segera ubah bucket ke **Private**, hapus policy publik, dan ikuti playbook di [`maintenance-incident-response.md`](./maintenance-incident-response.md) | `[RENCANA]` |
+| **TS-18** | Verifikasi JWT gagal (`401 UNAUTHENTICATED`) | Token Supabase kedaluwarsa, rusak, atau header `Authorization: Bearer` tidak valid | Minta klien melakukan refresh sesi Supabase Auth (atau *session recovery* `dio_client.dart`) dan kirim token terbaru | `[ADA]` |
+| **TS-19** | Pemanggilan `supabase.auth.getUser()` atau admin storage error | `SUPABASE_SERVICE_ROLE_KEY` atau `SUPABASE_URL` salah/kedaluwarsa | Periksa kecocokan `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` di `.env` / secret manager backend | `[ADA]` |
+| **TS-20** | Upload PDF e-book gagal (`413` di Vercel atau `500 STORAGE_UPLOAD_URL_FAILED`) | Payload multipart > 4,5 MB di Vercel Functions, bucket `ebooks-private` belum ada, atau file bukan `%PDF-` / > 25 MB | Gunakan `POST /api/v1/admin/ebooks/upload-pdf-url` (signed upload URL langsung ke Supabase Storage), pastikan header `%PDF-` <= 25 MB & bucket privat tersedia | `[ADA]` |
+| **TS-21** | Pembuatan signed URL gagal (`500 STORAGE_ERROR` / `404`) | `storagePath` di tabel `ebooks` tidak cocok dengan objek di Supabase Storage, atau e-book berstatus `isActive = false` (celah `BR-ACC-06`) | Cocokkan `Ebook.storagePath` dengan path file aktual di `ebooks-private` *(perbaikan celah arsip `BR-ACC-06` masih `[RENCANA]`)* | `[ADA]` |
+| **TS-22** | Signed URL gagal membuka PDF (`400`/`403` dari Storage) | TTL signed URL sudah habis (default 300 detik) atau `EbookAccess.isRevoked = true` | Minta ulang signed URL melalui `GET /api/v1/ebooks/:id/access-url` setelah memastikan `EbookAccess` aktif (`!isRevoked`) | `[ADA]` |
+| **TS-23** | File PDF dapat diakses langsung via URL publik | Misconfig bucket Supabase Storage disetel publik atau ada policy `SELECT` untuk `anon` | Segera ubah bucket ke **Private**, hapus policy publik, dan ikuti playbook di [`maintenance-incident-response.md`](./maintenance-incident-response.md) | `[RENCANA]` (insiden prod) |
 
 ---
 
@@ -55,11 +55,11 @@ Dokumen ini melengkapi [`debugging-guide.md`](../08-development/debugging-guide.
 
 | ID | Gejala | Penyebab | Solusi | Status |
 |---|---|---|---|---|
-| **TS-24** | Webhook callback tidak pernah masuk ke backend | URL webhook masih lokal (`localhost`) atau tidak menggunakan HTTPS publik | Pastikan endpoint `POST /api/v1/payments/webhook` terekspos via HTTPS publik dan terdaftar di dashboard gateway | `[RENCANA]` |
-| **TS-25** | Verifikasi signature webhook ditolak (`401`/`403`) | `PAYMENT_GATEWAY_WEBHOOK_SECRET` salah atau verifikasi memakai body yang sudah diubah parser JSON | Periksa secret webhook dan pastikan verifikasi signature menggunakan raw body/format resmi gateway | `[RENCANA]` |
-| **TS-26** | Webhook duplikat memicu error atau transaksi ganda | Mekanisme idempotensi belum memeriksa status final `Payment` | Cek apakah `Payment.status` sudah `VERIFIED`/`FAILED`/`EXPIRED` sebelum mutasi di `prisma.$transaction` | `[RENCANA]` |
-| **TS-27** | Nominal pada webhook berbeda dengan pesanan | Ketidaksinkronan `Payment.amount` terhadap `Order.totalAmount` | Tolak mutasi pelunasan, catat peringatan keamanan di log, dan lakukan audit manual transaksi | `[RENCANA]` |
-| **TS-28** | Request ke API payment gateway timeout | Gangguan sementara pada penyedia payment gateway atau jaringan keluar | Catat error, terapkan retry aman/status `PENDING`, dan pantau halaman status penyedia gateway | `[RENCANA]` |
+| **TS-24** | Webhook callback tidak pernah masuk ke backend | URL webhook masih lokal (`localhost`) atau tidak menggunakan HTTPS publik | Pastikan endpoint `POST /api/v1/payments/webhook` terekspos via HTTPS publik dan terdaftar di dashboard Xendit | `[RENCANA]` (prod live) |
+| **TS-25** | Verifikasi signature webhook ditolak (`401 WEBHOOK_SIGNATURE_INVALID`) | `PAYMENT_GATEWAY_WEBHOOK_SECRET` salah atau verifikasi `x-callback-token`/HMAC-SHA512 tidak cocok dengan `req.rawBody` | Periksa secret webhook di backend & dashboard Xendit dan pastikan `express.json({ verify })` menangkap `rawBody` utuh | `[ADA]` |
+| **TS-26** | Webhook duplikat memicu error atau transaksi ganda | Replay callback dikirim ulang oleh gateway setelah transaksi selesai | `payment.service.ts` mengecek status final `Payment` dan mengembalikan `200 OK` (`idempotentReplay: true`) tanpa mutasi ulang | `[ADA]` |
+| **TS-27** | Nominal pada webhook berbeda dengan pesanan (`400 PAYMENT_AMOUNT_MISMATCH`) | Ketidaksinkronan `amount` webhook terhadap `Payment.amount` di database | Backend menolak mutasi pelunasan, mencatat event ke `audit_logs`, dan memerlukan audit manual transaksi | `[ADA]` |
+| **TS-28** | Request ke API payment gateway timeout | Gangguan sementara pada penyedia Xendit atau jaringan keluar | Catat error, pertahankan status `PENDING` + sinkronisasi via `GET /orders/:id`, dan pantau halaman status Xendit | `[RENCANA]` (operasional prod) |
 
 ---
 
@@ -72,7 +72,7 @@ Dokumen ini melengkapi [`debugging-guide.md`](../08-development/debugging-guide.
 | **TS-31** | `flutter analyze` gagal di Windows terkait symlink | Windows Developer Mode belum aktif | Aktifkan *Developer Mode* di Windows Settings lalu jalankan ulang `flutter analyze` | `[ADA]` |
 | **TS-32** | `flutter test` gagal | Error pada widget/unit test di `mobile/ebook_store/test/` | Perbaiki implementasi atau assertion test terkait | `[ADA]` |
 | **TS-33** | `flutter build apk` / `appbundle` gagal untuk rilis | Konfigurasi signing / keystore Android belum disiapkan | Siapkan file keystore (di luar Git) dan konfigurasi `key.properties` | `[RENCANA]` |
-| **TS-34** | PDF tidak tampil di aplikasi mobile | Signed URL kedaluwarsa atau package PDF viewer belum terpasang/bermasalah | Minta ulang signed URL dari backend dan periksa integrasi package PDF viewer in-app | `[RENCANA]` |
+| **TS-34** | PDF tidak tampil di aplikasi mobile (`pdfrx`) atau web (`pdfjs-dist`) | Signed URL kedaluwarsa (TTL 300s), jaringan terputus, atau akses dicabut (`isRevoked = true`) | Minta ulang signed URL melalui `GET /api/v1/ebooks/:id/access-url` dan periksa log reader `pdfrx`/`pdfjs-dist` | `[ADA]` |
 
 ---
 
@@ -81,8 +81,8 @@ Dokumen ini melengkapi [`debugging-guide.md`](../08-development/debugging-guide.
 | ID | Gejala | Penyebab | Solusi | Status |
 |---|---|---|---|---|
 | **TS-35** | `npm run lint` gagal di `admin-web` atau `pengunjung-web` | Kode melanggar aturan ESLint / React Hooks | Jalankan `npm run lint -- --fix` pada folder web terkait dan perbaiki sisa error | `[ADA]` |
-| **TS-36** | `npm run build` gagal di `admin-web` atau `pengunjung-web` | Error tipe TypeScript (`admin-web`) atau bundling Vite | Periksa error `tsc --noEmit` / Vite dan perbaiki impor/komponen | `[ADA]` |
-| **TS-37** | Halaman web menjadi blank (`404`) saat refresh route non-root | Server static hosting belum mengarahkan fallback SPA ke `index.html` | Konfigurasikan rewrite/fallback semua route SPA ke `/index.html` pada hosting statis | `[RENCANA]` |
+| **TS-36** | `npm run build` gagal di `admin-web` atau `pengunjung-web` | Error tipe TypeScript (`tsc --noEmit` pada keduanya) atau bundling Vite | Periksa error `tsc --noEmit` / Vite dan perbaiki impor/komponen | `[ADA]` |
+| **TS-37** | Halaman web menjadi blank (`404`) saat refresh route non-root atau `/_vercel/*` gagal | Server static hosting belum menerapkan fallback SPA atau rewrite menangkap `/_vercel/` | Gunakan konfigurasi rewrite di root [`vercel.json`](../../vercel.json) (`/admin/(.*)` -> `/admin/index.html` & `/((?!_vercel/).*)` -> `/index.html`) | `[ADA]` (manifest) / `[RENCANA]` (host kustom) |
 | **TS-38** | Web tidak dapat terhubung ke backend | `VITE_API_BASE_URL` salah atau belum diatur di `.env` / environment hosting | Perbarui `VITE_API_BASE_URL` ke URL backend yang benar lalu rebuild (`vite build`) | `[ADA]` |
 
 ---

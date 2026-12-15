@@ -1,6 +1,6 @@
 # Pemeliharaan Keamanan (`Security Maintenance`)
 
-**Status:** `[RENCANA]` — Prosedur pemeliharaan dan audit keamanan operasional pasca-rilis (aturan dasar & middleware awal sudah `[ADA]`).  
+**Status:** `[ADA]` (aturan `SECURITY.md`, `.gitignore`, `.githooks/pre-commit`, `scripts/security-check.mjs`, seluruh kontrol keamanan runtime di `app.ts` termasuk `helmet`, CORS, `apiRateLimiter`/`sensitiveEndpointLimiter`, `errorHandler`, & `AuditLog`) | `[RENCANA]` (jadwal rotasi kredensial berkala, audit CVE rutin, integrasi CI secret scanning, & uji penetrasi produksi live)  
 **Referensi Utama:** [`SECURITY.md`](../../SECURITY.md), [`.gitignore`](../../.gitignore), [`docs/07-security/security-guidelines.md`](../07-security/security-guidelines.md), [`docs/05-deployment/deployment-security.md`](../05-deployment/deployment-security.md), [`backend/src/app.ts`](../../backend/src/app.ts), [`backend/src/middlewares/error.middleware.ts`](../../backend/src/middlewares/error.middleware.ts).
 
 ---
@@ -23,16 +23,16 @@
 
 | ID | Aktivitas | Frekuensi | Tool / Sumber | Cara Verifikasi | Status |
 |---|---|---|---|---|---|
-| **SEC-01** | Pemindaian secret pada repository & riwayat commit | Per rilis | Gitleaks / GitHub Secret Scanning & Push Protection | `git log --all` bersih dari secret/token/password | `[RENCANA]` |
+| **SEC-01** | Pemindaian secret pada repository & riwayat commit | Setiap commit / Per rilis | `node scripts/security-check.mjs`, `.githooks/pre-commit` (`[ADA]`), & Gitleaks / GitHub Secret Scanning (`[RENCANA]`) | `security-check.mjs` lulus (1028 file, 0 kebocoran); audit `git log --all` & CI `[RENCANA]` | `[ADA]` (skrip lokal) / `[RENCANA]` (CI & audit rutin) |
 | **SEC-02** | Audit kerentanan (CVE) dependensi | Mingguan | `npm audit` (backend & web), `flutter pub outdated` | Tidak ada vulnerability berstatus `high` / `critical` yang terbuka | `[RENCANA]` |
-| **SEC-03** | Verifikasi bucket Storage PDF berstatus privat | Bulanan | Supabase Dashboard (Storage > Policies) | Bucket `ebooks-private` tidak memiliki akses baca `anon`/publik | `[RENCANA]` |
-| **SEC-04** | Verifikasi `storagePath` tidak bocor di respons API publik | Per rilis | Review/test respons `GET /api/v1/ebooks*` | Field `storagePath` tidak pernah muncul di JSON klien | `[RENCANA]` |
-| **SEC-05** | Verifikasi `CORS_ORIGINS` hanya mengizinkan domain resmi | Per rilis | Cek konfigurasi `CORS_ORIGINS` & `app.ts` | Tidak ada wildcard `*` di lingkungan produksi | `[RENCANA]` |
-| **SEC-06** | Verifikasi header keamanan HTTP (`helmet()`) aktif | Per rilis | Cek [`backend/src/app.ts`](../../backend/src/app.ts) | `app.use(helmet())` terpasang sebelum route API | `[ADA]` |
-| **SEC-07** | Verifikasi rate limiter terpasang di `app.ts` | Per rilis | Cek `app.ts` & `rate-limit.middleware.ts` | `sensitiveEndpointLimiter` aktif pada endpoint sensitif | `[RENCANA]` |
+| **SEC-03** | Verifikasi bucket Storage PDF berstatus privat | Bulanan | Supabase Dashboard (Storage > Policies) & `verify-cloud-live.ts` | Bucket `ebooks-private` tidak memiliki akses baca `anon`/publik | `[ADA]` (config & skrip) / `[RENCANA]` (audit bulanan) |
+| **SEC-04** | Verifikasi `storagePath` tidak bocor di respons API publik | Per rilis | `publicEbookSelect` & `catalog-routes.test.ts` | Field `storagePath` tidak pernah muncul di JSON katalog publik | `[ADA]` (kode & tes) / `[RENCANA]` (audit rilis) |
+| **SEC-05** | Verifikasi `CORS_ORIGINS` hanya mengizinkan domain resmi | Per rilis | Cek konfigurasi `CORS_ORIGINS` & `app.ts` (+ auto Vercel origins) | Tidak ada wildcard `*` di lingkungan produksi | `[ADA]` (mekanisme) / `[RENCANA]` (domain prod final) |
+| **SEC-06** | Verifikasi header keamanan HTTP (`helmet()`) aktif | Per rilis | Cek [`backend/src/app.ts`](../../backend/src/app.ts) & `vercel.json` | `helmet` (`frameguard: deny`, `no-referrer`, `hsts` prod) + `noStoreCacheHeaders` + CSP nonce `/auth/verified` | `[ADA]` |
+| **SEC-07** | Verifikasi rate limiter terpasang di `app.ts` | Per rilis | Cek `app.ts:101-109` & `rate-limit.middleware.ts` | `apiRateLimiter` (`/api/v1`) & `sensitiveEndpointLimiter` (`/admin`, `/auth`, `/payments`) aktif | `[ADA]` (tuning prod & tes 429 `[RENCANA]`) |
 | **SEC-08** | Verifikasi sanitasi error handler pada respons `500` | Per rilis | Cek [`backend/src/middlewares/error.middleware.ts`](../../backend/src/middlewares/error.middleware.ts) | Respons error tidak membocorkan stack trace atau detail query DB | `[ADA]` |
-| **SEC-09** | Verifikasi `.gitignore` mencegah commit `.env` & kunci | Per rilis | Cek [`.gitignore`](../../.gitignore) & `git status` | File `.env`, `*.pem`, `*.key`, `*.keystore`, `*.jks` terabaikan | `[ADA]` |
-| **SEC-10** | Uji penetrasi & validasi otorisasi endpoint (`401`/`403`) | Per rilis besar | Test suite keamanan (`TC-AUTH-*`, `TC-ACC-*`) / uji manual | Seluruh endpoint non-publik menolak token invalid (`401`) & role salah (`403`) | `[RENCANA]` |
+| **SEC-09** | Verifikasi `.gitignore` & pre-commit mencegah commit `.env` & kunci | Per rilis | Cek [`.gitignore`](../../.gitignore), `.githooks/pre-commit`, & `scripts/security-check.mjs` | File `.env`, `*.pem`, `*.key`, `*.keystore`, `*.jks`, `key.properties` diblokir | `[ADA]` |
+| **SEC-10** | Uji penetrasi & validasi otorisasi endpoint (`401`/`403`) | Per rilis besar | Suite `security-hardening.test.ts`, `user-auth-routes.test.ts`, `admin-routes.test.ts`, & pentest live | Seluruh endpoint non-publik menolak token invalid (`401 UNAUTHENTICATED`) & role salah (`403 FORBIDDEN`) | `[ADA]` (suite otomatis) / `[RENCANA]` (re-run & pentest live) |
 
 ---
 

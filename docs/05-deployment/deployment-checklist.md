@@ -1,6 +1,6 @@
 # Checklist Pra-Deployment, Saat Deployment, & Pasca-Deployment
 
-**Status:** `[RENCANA]` (digunakan saat sistem memasuki tahap rilis staging/produksi)  
+**Status:** `[ADA]` (sebagian prasyarat kode: manifest `vercel.json`/`render.yaml`, 4 migrasi SQL Prisma, rate limiter di `app.ts`, `.superRefine` `env.ts`, `scripts/security-check.mjs`) | `[RENCANA]` (eksekusi checklist rilis staging/produksi live, re-run uji pasca-commit 6–13 Des, `SIGTERM`/`SIGINT`, & smoke test domain produksi)  
 **Referensi Utama:** [`AGENTS.md`](../../AGENTS.md), [`deployment-backend.md`](./deployment-backend.md), [`deployment-database.md`](./deployment-database.md), [`deployment-security.md`](./deployment-security.md).
 
 ---
@@ -8,19 +8,21 @@
 ## 1. Checklist Pra-Deployment (`[RENCANA]`)
 
 ### A. Keputusan & Kesiapan Kode
-- [ ] Keputusan #10 (platform hosting backend produksi) telah disetujui dan dikunci di `keputusan-terbuka.md`.
-- [ ] Keputusan #8 (nama resmi aplikasi & logo mobile) telah ditetapkan jika merilis APK/AAB publik.
-- [ ] Seluruh perubahan pada `backend/`, `web/`, dan `mobile/` lolos `typecheck`, `lint`, `build`, dan test suite tanpa error.
-- [ ] `rate-limit.middleware.ts` sudah terpasang di `backend/src/app.ts` dan *graceful shutdown* sudah aktif di `backend/src/server.ts`.
+- [ ] Keputusan #10 (platform hosting backend produksi) telah disetujui dan dikunci di `keputusan-terbuka.md` *(manifest `vercel.json` & `render.yaml` sudah `[ADA]`)*.
+- [ ] Keputusan #8 (nama resmi aplikasi & logo mobile) telah disahkan dan `applicationId` Android non-`com.example` ditetapkan sebelum rilis APK/AAB publik *(merek `BUKU KITA` & `assets/logo/*` sudah `[ADA]`)*.
+- [ ] Seluruh perubahan pasca-commit 6–13 Des pada `backend/` (191 kasus), `web/` (`admin-web` 19+2 subtes, `pengunjung-web` typecheck/lint/build), dan `mobile/` (26 file tes) telah di-re-run dan lolos tanpa error.
+- [x] `rate-limit.middleware.ts` (`apiRateLimiter` & `sensitiveEndpointLimiter`) sudah terpasang di `backend/src/app.ts` (`[ADA]`).
+- [ ] *Graceful shutdown* (`SIGTERM`/`SIGINT`) aktif di `backend/src/server.ts` (khusus target PaaS *long-running*) dan perbaikan celah `BR-ACC-06` (`ebook-access.service.ts:30`) selesai (`[RENCANA]`).
 
 ### B. Database & Storage Supabase
-- [ ] Direktori `backend/prisma/migrations/` sudah dibuat dan diuji di lingkungan staging.
-- [ ] Bucket `ebooks-private` di Supabase Storage terkonfigurasi sebagai **Private Bucket** (tidak ada akses baca publik).
-- [ ] Kebijakan backup otomatis database Supabase telah diaktifkan.
+- [x] Direktori `backend/prisma/migrations/` sudah berisi **4 migrasi SQL** ter-commit (`[ADA]`).
+- [ ] Seluruh 4 migrasi (termasuk 2 migrasi 3 Des) terkonfirmasi diterapkan via `prisma migrate deploy` pada DB target dan drift `payments.provider DEFAULT 'midtrans'` telah diperbaiki (`[RENCANA]`).
+- [ ] Bucket `ebooks-private` di Supabase Storage terkonfirmasi **Private Bucket** (tanpa akses baca `anon`) & policy RLS detail PostgreSQL aktif (`[RENCANA]` verifikasi pra-rilis).
+- [ ] Kebijakan backup harian otomatis & PITR database Supabase telah diaktifkan (`[RENCANA]`).
 
 ### C. Environment & Keamanan
-- [ ] Tidak ada file `.env`, keystore `.jks`, atau secret yang ter-commit ke Git.
-- [ ] Semua secret produksi (`DATABASE_URL` port `6543`, `DIRECT_URL` port `5432`, `SUPABASE_SERVICE_ROLE_KEY`, `PAYMENT_GATEWAY_SERVER_KEY`, `PAYMENT_GATEWAY_WEBHOOK_SECRET`) disetel di secret manager platform hosting.
+- [x] Pemindai secret lokal `node scripts/security-check.mjs` & `.githooks/pre-commit` sudah `[ADA]` (0 kebocoran pada 1028 file); jalankan ulang tepat sebelum rilis (`[RENCANA]`).
+- [ ] Semua secret produksi (`DATABASE_URL` port `6543`, `DIRECT_URL` port `5432`, `SUPABASE_SERVICE_ROLE_KEY`, `PAYMENT_GATEWAY_SERVER_KEY`, `PAYMENT_GATEWAY_WEBHOOK_SECRET`) disetel di secret manager platform hosting (Vercel/Render) sesuai `env.ts` `.superRefine`.
 - [ ] `CORS_ORIGINS` diisi domain HTTPS resmi `admin-web` dan `pengunjung-web` (tanpa wildcard `*`).
 - [ ] Tidak ada secret pada variabel `VITE_*` maupun di kode Flutter `mobile/ebook_store`.
 

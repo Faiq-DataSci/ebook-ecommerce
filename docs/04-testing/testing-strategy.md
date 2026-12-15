@@ -1,7 +1,7 @@
 # Strategi Pengujian (`Testing Strategy`)
 
-> **Status Dokumen:** `[ADA]` (Dokumentasi strategi pengujian)
-> **Status Implementasi Pengujian:** `[ADA]` (Fondasi backend: 5 tes Vitest lulus; lint & build web lulus; `flutter analyze` & 1 tes template mobile lulus) | `[RENCANA]` (Seluruh pengujian fitur bisnis, SAW, integrasi, keamanan penuh, UI web, & E2E)
+> **Status Dokumen:** `[ADA]` (Dokumentasi strategi pengujian — selaras dengan [`docs/09-testing/testing-strategy.md`](../09-testing/testing-strategy.md))
+> **Status Implementasi Pengujian:** `[ADA]` (Backend: 21 file / 191 kasus Vitest + `test:cloud` 4/4; Admin Web: lint, build, 19+2 tes; Pengunjung Web: typecheck, lint, build, 18+15 E2E; Mobile: `flutter analyze` & 26 file `*_test.dart`; SAW proof Excel/Jupyter 11/11; `security-check.mjs`) | `[RENCANA]` (re-run pasca-commit 6–13 Des, coverage `@vitest/coverage-v8`, component test UI web, E2E live `admin-web` & perangkat Android fisik, serta otomatisasi CI)
 > **Referensi Utama:** [`AGENTS.md`](../../AGENTS.md), [`test-results.md`](../09-testing/test-results.md), [`backend/package.json`](../../backend/package.json), [`vitest.config.ts`](../../backend/vitest.config.ts)
 
 ---
@@ -10,11 +10,11 @@
 
 Strategi pengujian ini menjadi acuan utama penjaminan mutu bagi seluruh komponen proyek Sistem Informasi E-Commerce E-Book & SPK Metode SAW:
 1. **Backend (`backend/`):** Pengujian unit dan integrasi API REST `/api/v1/*` menggunakan **Vitest `^5.1.0`** dan **Supertest `^7.3.2`** dengan **TypeScript `^7.0.2` (ESM)**.
-2. **Admin Web (`web/admin-web/`):** Pemeriksaan statis **ESLint**, `tsc --noEmit`, dan **Vite build** (`[ADA]`), serta pengujian komponen/alur admin (`[RENCANA]`).
-3. **Portal Pengunjung Web (`web/pengunjung-web/`):** Pemeriksaan statis **ESLint** dan **Vite build** (`[ADA]`), serta pengujian komponen UI publik (`[RENCANA]`).
-4. **Aplikasi Mobile (`mobile/ebook_store/`):** Analisis statis **`flutter analyze`** dan **`flutter_test`** (`Dart ^3.12.0`).
-5. **Integrasi Layanan Eksternal (`[RENCANA]`):** Supabase Auth (JWT), Supabase Storage bucket privat (*signed URL*), PostgreSQL Supabase via Prisma 7, serta webhook payment gateway.
-6. **Modul SPK SAW (`[RENCANA]`):** Pengujian fungsi murni backend terhadap perhitungan manual `"DATA SIMULASI"` dan 20 *edge case*.
+2. **Admin Web (`web/admin-web/`):** Pemeriksaan statis **ESLint**, `tsc --noEmit`, **Vite build**, & **2 skrip `node:test`** (19+2 subtes) (`[ADA]`), serta component test UI & E2E live (`[RENCANA]`).
+3. **Portal Pengunjung Web (`web/pengunjung-web/`):** **TypeScript** (`tsc --noEmit`), **ESLint**, **Vite build**, & **18+15 E2E CDP** (`[ADA]`), serta otomatisasi CI (`[RENCANA]`).
+4. **Aplikasi Mobile (`mobile/ebook_store/`):** Analisis statis **`flutter analyze`** dan **26 file `*_test.dart`** (`Dart ^3.12.0`, `[ADA]`; re-run & E2E perangkat fisik `[RENCANA]`).
+5. **Integrasi Layanan Eksternal (`[ADA]` Test Mode / `[RENCANA]` Live Prod):** Supabase Auth (JWT), Supabase Storage bucket privat (*signed URL*), PostgreSQL Supabase via Prisma 7, serta webhook Xendit Dynamic QRIS (`test:cloud` 4/4 & E2E live 2 Des).
+6. **Modul SPK SAW (`[ADA]`):** 28 tes Vitest SAW (`saw.service.test.ts`, `saw-routes.test.ts`, `admin-routes.test.ts`) + pembuktian DB live Excel/Jupyter 11 Des (11/11 PASS).
 
 ---
 
@@ -22,11 +22,11 @@ Strategi pengujian ini menjadi acuan utama penjaminan mutu bagi seluruh komponen
 
 | Lapisan | Target Komponen | Alat / Framework | Status |
 | :--- | :--- | :--- | :--- |
-| **Unit Test** | Logika murni SAW, validasi Zod, kalkulasi total pesanan, helper respons & storage | Vitest `^5.1.0` (`backend/vitest.config.ts`) | `[ADA]` (3 tes helper/validate) / `[RENCANA]` (SAW & bisnis) |
-| **Integration / API Test** | Endpoint REST `/api/v1/*`, otorisasi RBAC (`401`/`403`), transaksi Prisma, webhook idempoten, hak akses `EbookAccess` | Vitest `^5.1.0` + Supertest `^7.3.2` | `[ADA]` (2 tes `/health` & `401`) / `[RENCANA]` (endpoint bisnis) |
-| **Widget / UI Test** | Komponen UI Flutter (`mobile/ebook_store`), komponen React `admin-web` & `pengunjung-web` | `flutter_test` (mobile); framework UI test web `[RENCANA]` | `[ADA]` (1 template `widget_test.dart`) / `[RENCANA]` (bisnis) |
-| **Security & Static Check** | Linting (`eslint`, `flutter analyze`), typecheck (`tsc --noEmit`), validasi skema (`prisma validate`), audit secret `.gitignore` | ESLint, TypeScript, Flutter Analyzer, Prisma CLI | `[ADA]` (lint/build/typecheck/analyze) / `[RENCANA]` (lint backend & audit dinamis) |
-| **End-to-End (E2E) Test** | Alur lengkap registrasi/login → katalog → checkout → bayar webhook → akses & baca PDF di in-app reader | Integrasi lintas klien & backend | `[RENCANA]` |
+| **Unit Test** | Logika murni SAW, validasi Zod, kalkulasi total pesanan, payment, akses PDF, ulasan, cache, sanitasi | Vitest `^5.1.0` (`backend/vitest.config.ts`), `node:test` (`admin-web`) | `[ADA]` (13 file unit backend + 2 skrip `admin-web`) |
+| **Integration / API Test** | Endpoint REST `/api/v1/*`, otorisasi RBAC (`401`/`403`), transaksi Prisma, webhook idempoten, `EbookAccess`, `upload-pdf-url` | Vitest `^5.1.0` + Supertest `^7.3.2`, `verify-cloud-live.ts` | `[ADA]` (8 file integrasi backend + `test:cloud` / re-run 6–13 Des `[RENCANA]`) |
+| **Widget / UI Test** | Komponen UI Flutter (`mobile/ebook_store` 10 modul), komponen React `admin-web` & `pengunjung-web` | `flutter_test` (mobile); component test web `[RENCANA]` | `[ADA]` (26 file mobile) / `[RENCANA]` (component test UI web) |
+| **Security & Static Check** | Linting (`eslint`, `flutter analyze`), typecheck (`tsc --noEmit`), `prisma validate`, `security-check.mjs`, SAW Excel/Jupyter | ESLint, TypeScript, Flutter Analyzer, Prisma CLI, `security-check.mjs` | `[ADA]` (ESLint backend & pentest live `[RENCANA]`) |
+| **End-to-End (E2E) Test** | Alur lengkap login → katalog → checkout QRIS → webhook → akses & baca PDF di in-app reader | Headless Chrome CDP (`pengunjung-web` 18+15), `smoke-e2e-crud.ts` | `[ADA]` (`pengunjung-web`) / `[RENCANA]` (`admin-web` & perangkat Android fisik) |
 
 ---
 
@@ -68,7 +68,8 @@ Berdasarkan [`backend/vitest.config.ts`](../../backend/vitest.config.ts):
 
 ## 5. Status Pengujian Aktual (`docs/09-testing/test-results.md`)
 
-- **Backend:** 2 file (`health.test.ts`, `unit/validate.test.ts`), **5 tes lulus** (Vitest 5.1.0, `0.64 s`) `[ADA]`.
-- **Admin Web:** `eslint` & `vite build` PASS, tanpa tes otomatis `[ADA]` (lint/build) / `[RENCANA]` (tes bisnis).
-- **Pengunjung Web:** `eslint` & `vite build` PASS, tanpa tes otomatis `[ADA]` (lint/build) / `[RENCANA]` (tes bisnis).
-- **Mobile:** `flutter analyze` PASS, `flutter test` 1 tes template (`widget_test.dart`) lulus `[ADA]` (template) / `[RENCANA]` (tes bisnis).
+- **Backend:** **21 file / 191 kasus** Vitest (185/185 lulus 5 Des + 6 kasus baru 6–7 Des menunggu re-run) + `test:cloud` 4/4 (27 Nov) `[ADA]`.
+- **Admin Web:** `eslint`, `tsc --noEmit`, `vite build`, & `npm test` (19/19 lulus 5 Des + 2 subtes `upload-pdf-url` 7 Des menunggu re-run) `[ADA]`; component test & E2E live `[RENCANA]`.
+- **Pengunjung Web:** `eslint`, `typecheck`, `vite build` (6 Des) + 18/18 E2E simulasi & 15/15 E2E live (2 Des) `[ADA]`; re-run 7–13 Des & CI `[RENCANA]`.
+- **Mobile:** `flutter analyze` PASS & **26 file `*_test.dart`** (24 file / 136/136 lulus 5–6 Des + 2 file `a71bdbc` menunggu re-run) `[ADA]`; E2E fisik `[RENCANA]`.
+- **SAW Proof & Security:** Excel/Jupyter 11 Des (11/11 PASS) & `security-check.mjs` (1028 file, 0 kebocoran) `[ADA]`.

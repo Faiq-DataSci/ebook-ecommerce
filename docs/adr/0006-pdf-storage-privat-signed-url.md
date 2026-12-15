@@ -4,9 +4,9 @@
 Diterima
 
 - **Status Keputusan:** Diterima (Keputusan #4 `[ADA]` di `keputusan-terbuka.md`)
-- **Status Implementasi:** `[ADA]` helper `createPrivatePdfSignedUrl` (`supabase-storage.ts`) & model DB `EbookAccess` | `[RENCANA]` endpoint akses PDF & in-app reader
+- **Status Implementasi:** `[ADA]` (helper `supabase-storage.ts`, endpoint `GET /api/v1/ebooks/:id/access-url` TTL default 300s + bypass inspeksi `ADMIN`, unggah PDF admin `POST /api/v1/admin/ebooks/upload-pdf` & `upload-pdf-url`, *in-app PDF reader* mobile `pdfrx` & web `pdfjs-dist`, serta suite `ebook-access.service.test.ts` & `order-payment-routes.test.ts`) | `[RENCANA]` (perbaikan celah `BR-ACC-06`: akses baca e-book arsip `isActive=false` bagi pembeli lama di `ebook-access.service.ts:30`)
 - **Tanggal Keputusan:** 2026-11-14
-- **Tanggal Pembaruan:** 2026-11-14
+- **Tanggal Pembaruan:** 2026-12-14
 - **Pemutus:** Pemilik Proyek & Tim Pengembang
 - **Pengganti:** Tidak ada
 
@@ -79,16 +79,16 @@ File PDF e-book wajib disimpan pada **Supabase Storage bucket privat** (`ebooks-
 - Model `Ebook` memiliki kolom `storagePath` dan model `EbookAccess` memiliki `@@unique([userId, ebookId])` serta `isRevoked` pada `backend/prisma/schema.prisma` (`[ADA]`).
 
 ### API
-- Endpoint `GET /api/v1/ebooks/:id/access-url` (`[RENCANA]`) untuk memvalidasi `EbookAccess` milik `req.user.id` dan mengembalikan signed URL sementara.
-- Endpoint admin unggah PDF ke bucket privat (`[RENCANA]`).
+- Endpoint `GET /api/v1/ebooks/:id/access-url` (`[ADA]`) untuk memvalidasi `EbookAccess` milik `req.user.id` (serta bypass inspeksi untuk `ADMIN`) dan mengembalikan signed URL sementara (TTL default 300 detik).
+- Endpoint admin unggah PDF ke bucket privat `ebooks-private`: `POST /api/v1/admin/ebooks/upload-pdf` (multipart maks 25 MB, validasi `%PDF-`) dan `POST /api/v1/admin/ebooks/upload-pdf-url` (signed upload URL langsung ke Supabase Storage untuk melewati limit 4,5 MB Vercel Functions, 7 Des 2026) (`[ADA]`).
 
 ### Keamanan
-- Bucket `SUPABASE_EBOOK_BUCKET` (`ebooks-private`) wajib dikonfigurasi **Private** tanpa policy baca `anon`.
-- `SUPABASE_SERVICE_ROLE_KEY` hanya digunakan di backend untuk membuat signed URL.
-- Pencegahan IDOR wajib memeriksa `userId = req.user.id` pada `EbookAccess`.
+- Bucket `SUPABASE_EBOOK_BUCKET` (`ebooks-private`) dikonfigurasi **Private** tanpa policy baca `anon` (`[ADA]`).
+- `SUPABASE_SERVICE_ROLE_KEY` hanya digunakan di backend untuk membuat signed URL dan signed upload URL (`[ADA]`).
+- Pencegahan IDOR memeriksa `userId = req.user.id` pada `EbookAccess` (`[ADA]`), serta `Ebook.storagePath` tidak diekspos pada katalog publik (`[ADA]`).
 
 ### Pengujian
-- Suite uji `TC-ACC-*` dan `TC-SEC-*`: pengguna belum membeli (`403`), akses dicabut `isRevoked = true` (`403`), pemilik sah (`200` + signed URL), dan verifikasi `storagePath` tidak bocor (`[RENCANA]`).
+- Suite uji `backend/tests/unit/ebook-access.service.test.ts`, `backend/tests/integration/order-payment-routes.test.ts`, `catalog-routes.test.ts`, & `admin-routes.test.ts` memverifikasi pengguna belum membeli (`403 FORBIDDEN`), akses dicabut `isRevoked = true` (`403 FORBIDDEN`), pemilik sah (`200` + signed URL), bypass `ADMIN`, penerbitan `upload-pdf-url`, dan perlindungan `storagePath` (`[ADA]`; re-run pasca-commit 6–13 Des & pengujian `BR-ACC-06` `[RENCANA]`).
 
 ### Deployment
 - Memerlukan `SUPABASE_EBOOK_BUCKET` (default `ebooks-private`) dan `SUPABASE_SERVICE_ROLE_KEY` di environment backend (`env.ts` `[ADA]`).
@@ -103,4 +103,4 @@ File PDF e-book wajib disimpan pada **Supabase Storage bucket privat** (`ebooks-
 - **Bukti Teknis:** [`backend/src/integrations/storage/supabase-storage.ts`](../../backend/src/integrations/storage/supabase-storage.ts), [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma), [`backend/src/config/env.ts`](../../backend/src/config/env.ts)
 
 ## Catatan
-Helper `createPrivatePdfSignedUrl(objectPath, expiresInSeconds = 300)` sudah tersedia di repository (`[ADA]`), sedangkan integrasi ke controller/endpoint `access-url` dan *in-app PDF reader* di mobile/web masih berstatus `[RENCANA]`.
+Seluruh alur unggah PDF (`upload-pdf`, `upload-pdf-url`), penerbitan signed URL (`GET /api/v1/ebooks/:id/access-url`), dan *in-app PDF reader* (`pdfrx` di mobile Android & `pdfjs-dist` di `pengunjung-web`) telah berstatus `[ADA]`. Catatan jujur `[RENCANA]`: pada `backend/src/modules/ebook-access/ebook-access.service.ts:30`, pemeriksaan `!ebook.isActive` saat ini masih mengembalikan `404 NOT_FOUND` sehingga celah akses baca e-book arsip bagi pembeli lama (`BR-ACC-06`) masih perlu diperbaiki.

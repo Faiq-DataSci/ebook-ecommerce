@@ -1,6 +1,6 @@
 # Kriteria dan Bobot SPK SAW
 
-> **Status Dokumen:** `[ADA]` (Dokumentasi kriteria & implementasi `SawCriterion` / `saw_criteria`, `SIMULATION_SAW_CRITERIA`, & `GET/PUT /api/v1/admin/saw/weights`) | **Penetapan Konfigurasi Produksi Final (#5/#7/#9/#11):** `[RENCANA]`
+> **Status Dokumen:** `[ADA]` (Dokumentasi kriteria & implementasi `SawCriterion` / `saw_criteria`, `saw.service.ts`, `sawCache`, `GET/PUT /api/v1/admin/saw/weights`, serta pembuktian Excel/Python pada `datasets/saw/dataset_saw.xlsx` & `notebooks/saw/index.ipynb` 11/11 PASS) | **Penetapan Konfigurasi Produksi Final (#5/#6/#7/#9/#11):** `[RENCANA]`
 > **Referensi Keputusan Terbuka:** [`keputusan-terbuka.md`](../00-project/keputusan-terbuka.md) (#5, #6, #7, #9, #11)
 
 ---
@@ -11,13 +11,13 @@ Berikut daftar atribut pada model `Ebook` di [`backend/prisma/schema.prisma`](..
 
 | ID Kriteria | Nama Kriteria | Sumber Data | Tipe | Benefit atau Cost | Satuan | Validasi | Bobot | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **C1** | Harga E-Book | `Ebook.price` (`Decimal(12,2)`) | Numerik (`NOT NULL`) | **Cost** | Rupiah (`IDR`) | `price >= 0` | `[RENCANA]` | `[ADA]` di `schema.prisma` / `[RENCANA]` bobot |
-| **C2** | Rating Rata-Rata | `Ebook.ratingAvg` (`Decimal(3,2)`) | Numerik (`default 0`) | **Benefit** | Skala bintang (`0.00–5.00`) | `0 <= ratingAvg <= 5` | `[RENCANA]` | `[ADA]` di `schema.prisma` / `[RENCANA]` sumber ulasan (#6, #7) |
-| **C3** | Popularitas / Jumlah Terjual | `Ebook.salesCount` (`Int`) | Numerik (`default 0`) | **Benefit** | Jumlah transaksi sukses | `salesCount >= 0` | `[RENCANA]` | `[ADA]` di `schema.prisma` / `[RENCANA]` logika SAW |
-| **C4** | Jumlah Halaman *(Kandidat)* | `Ebook.pageCount` (`Int?`) | Numerik (*nullable*) | **Benefit** / **Cost** *(belum final)* | Halaman | `pageCount > 0` jika terisi | `[RENCANA]` | `[ADA]` kolom opsional / `[RENCANA]` inklusi kriteria (#9) |
-| **C5** | Tahun Terbit *(Kandidat)* | `Ebook.publishedYear` (`Int?`) | Numerik (*nullable*) | **Benefit** *(kebaruan)* | Tahun (`YYYY`) | `publishedYear > 0` jika terisi | `[RENCANA]` | `[ADA]` kolom opsional / `[RENCANA]` inklusi kriteria (#9) |
+| **C1** | Harga E-Book | `Ebook.price` (`Decimal(12,2)`) | Numerik (`NOT NULL`) | **Cost** | Rupiah (`IDR`) | `price >= 0` | Default `0.40` / DB `saw_criteria` `[ADA]`; final `[RENCANA]` (#9) | `[ADA]` di `schema.prisma` & `saw.service.ts` / `[RENCANA]` bobot final (#9) |
+| **C2** | Rating Rata-Rata | `Ebook.ratingAvg` (`Decimal(3,2)`) | Numerik (`default 0`) | **Benefit** | Skala bintang (`0.00–5.00`) | `0 <= ratingAvg <= 5` | Default `0.35` / DB `saw_criteria` `[ADA]`; final `[RENCANA]` (#9) | `[ADA]` di `schema.prisma`, `saw.service.ts`, & `EbookReview` / `[RENCANA]` kebijakan #6, #7, #9 |
+| **C3** | Popularitas / Jumlah Terjual | `Ebook.salesCount` (`Int`) | Numerik (`default 0`) | **Benefit** | Jumlah transaksi sukses | `salesCount >= 0` | Default `0.25` / DB `saw_criteria` `[ADA]`; final `[RENCANA]` (#9) | `[ADA]` di `schema.prisma` & `saw.service.ts` / `[RENCANA]` bobot final (#9) |
+| **C4** | Jumlah Halaman *(Kandidat / Aktif di DB Live)* | `Ebook.pageCount` (`Int?`) | Numerik (*nullable*) | **Benefit** / **Cost** *(penguncian #9 `[RENCANA]`)* | Halaman | `pageCount > 0` jika terisi | DB `saw_criteria` `[ADA]`; final `[RENCANA]` (#9) | `[ADA]` kolom & whitelist `SAW_ALLOWED_FIELDS` / `[RENCANA]` penguncian final (#9) |
+| **C5** | Tahun Terbit *(Kandidat / Nonaktif di DB Live)* | `Ebook.publishedYear` (`Int?`) | Numerik (*nullable*) | **Benefit** *(kebaruan)* | Tahun (`YYYY`) | `publishedYear > 0` jika terisi | DB `saw_criteria` (nonaktif) `[ADA]`; final `[RENCANA]` (#9) | `[ADA]` kolom & whitelist `SAW_ALLOWED_FIELDS` / `[RENCANA]` penguncian final (#9) |
 
-> **Catatan Implementasi Aktual (`[ADA]`):** `backend/src/services/saw.service.ts` dan `admin-saw.repository.ts` memakai default 3 kriteria (`C1: price` Cost 0.40, `C2: ratingAvg` Benefit 0.35, `C3: salesCount` Benefit 0.25) dan persistensi pada tabel `saw_criteria`; `SAW_ALLOWED_FIELDS` pada `admin.schema.ts` mendukung penambahan dinamis hingga 5 field (`price`, `ratingAvg`, `salesCount`, `pageCount`, `publishedYear`) oleh Admin. Penetapan konfigurasi produksi final tetap tercatat di Keputusan #9 (`[RENCANA]`).
+> **Catatan Implementasi & Pembuktian Aktual (`[ADA]`):** `backend/src/services/saw.service.ts` dan `admin-saw.repository.ts` memakai fallback default 3 kriteria (`C1: price` Cost 0.40, `C2: ratingAvg` Benefit 0.35, `C3: salesCount` Benefit 0.25) serta persistensi dinamis pada tabel `saw_criteria` (`SAW_ALLOWED_FIELDS` mendukung hingga 5 field: `price`, `ratingAvg`, `salesCount`, `pageCount`, `publishedYear`). Pada **11 Desember 2026**, pembuktian silang terhadap data aktual PostgreSQL live (19 e-book aktif, 4 kriteria aktif `C1..C4` + 1 nonaktif `C5`) telah didokumentasikan pada [`datasets/saw/dataset_saw.xlsx`](../../datasets/saw/dataset_saw.xlsx) dan [`notebooks/saw/index.ipynb`](../../notebooks/saw/index.ipynb) dengan hasil **11/11 check PASS**. Penetapan konfigurasi produksi final tetap tercatat di Keputusan #9 (`[RENCANA]`).
 
 ---
 
@@ -53,8 +53,8 @@ Sesuai aturan proyek, dokumen ini **tidak** memaksakan salah satu variasi sebaga
 ## 5. Konfigurasi Bobot Aktif & Validasi Bobot (`[ADA]` di Backend & `saw_criteria` / Penetapan Final `[RENCANA]`)
 
 1. **Total Bobot (`Σ w_j = 1.0`):** Jumlah seluruh bobot kriteria aktif harus sama dengan `1.0` dengan toleransi *floating-point* yang direkomendasikan sebesar `1e-6` (`|Σ w_j - 1.0| <= 0.000001`).
-2. **Larangan Bobot Negatif:** Setiap bobot wajib memenuhi $w_j \ge 0$. Nilai negatif ditolak oleh validator Zod backend (`400 Bad Request` / `SAW_CONFIGURATION_INVALID`).
-3. **Kebijakan Bobot Nol (`w_j = 0`):** `[RENCANA]` — Belum ada keputusan final apakah kriteria aktif boleh diberi bobot `0` atau harus ketat $w_j > 0$. Hingga diputuskan, rancangan merekomendasikan bobot aktif $w_j > 0$ agar setiap kriteria aktif benar-benar berkontribusi.
+2. **Larangan Bobot Negatif & Nol (`w_j > 0`):** `[ADA]` di `saw.service.ts:64-78` dan validator Zod backend — setiap bobot kriteria aktif wajib memenuhi $w_j > 0$ (bobot negatif maupun `0` ditolak dengan `400 SAW_CONFIGURATION_INVALID`).
+3. **Kebijakan Penguncian Formal Bobot Nol (`w_j = 0`):** Implementasi teknis telah menegakkan ketat $w_j > 0$ untuk kriteria aktif (`[ADA]`); penguncian kebijakan formal jika sewaktu-waktu diperlukan kriteria aktif berbobot `0` tetap `[RENCANA]` (untuk menonaktifkan kriteria, saat ini digunakan flag `isActive = false` pada `saw_criteria`).
 4. **Siapa yang Boleh Mengubah Bobot:**
    - **Admin (`ADMIN`):** Mengelola kriteria & bobot melalui `GET/PUT /api/v1/admin/saw/weights` (`[ADA]` di `admin.routes.ts` & `saw_criteria`).
    - **Pelanggan / Klien Publik:** **Tidak boleh** mengirim bobot mentah yang langsung dipercaya backend. Dukungan preset/preferensi bobot pelanggan masih berstatus `[RENCANA]` (Keputusan #5).
@@ -63,4 +63,4 @@ Sesuai aturan proyek, dokumen ini **tidak** memaksakan salah satu variasi sebaga
 
 ## 6. Riwayat Perubahan Bobot dan Snapshot (`[RENCANA]`)
 
-Penyimpanan riwayat perubahan bobot (`SawCriterionConfig` berversi) dan *snapshot* hasil rekomendasi (`SawCalculationSnapshot`) agar hasil historis tetap *immutable* masih berstatus **`[RENCANA]`** menunggu Keputusan #11 pada [`keputusan-terbuka.md`](../00-project/keputusan-terbuka.md).
+Model `SawCriterion` (`saw_criteria`) dan pencatatan perubahan bobot pada `audit_logs` sudah **`[ADA]`**, tetapi tabel konfigurasi berversi (`version`) dan *snapshot* hasil rekomendasi (`SawCalculationSnapshot`) agar hasil historis tetap *immutable* masih berstatus **`[RENCANA]`** menunggu Keputusan #11 pada [`keputusan-terbuka.md`](../00-project/keputusan-terbuka.md).

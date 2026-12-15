@@ -1,7 +1,7 @@
 # Perhitungan Manual Metode SAW (`DATA SIMULASI`)
 
 > **PERINGATAN INTEGRITAS DATA:** Seluruh judul e-book, harga, rating, jumlah terjual, bobot, skor, dan hasil ranking pada dokumen ini adalah **`DATA SIMULASI`** untuk keperluan verifikasi matematis dan acuan pembuatan unit test backend.
-> **Status Dokumen:** `[ADA]` (Contoh perhitungan manual `DATA SIMULASI`) | **Status Unit Test Backend:** `[ADA]` (Terverifikasi 100% pada `backend/tests/unit/saw.service.test.ts`)
+> **Status Dokumen:** `[ADA]` (Contoh perhitungan manual `DATA SIMULASI`) | **Status Verifikasi Backend & Bukti Data Live:** `[ADA]` (Terverifikasi 100% pada `backend/tests/unit/saw.service.test.ts` & `saw-routes.test.ts`, serta dilengkapi pembuktian data aktual PostgreSQL live 19 e-book / 4 kriteria aktif `C1..C4` + 1 nonaktif `C5` di [`datasets/saw/dataset_saw.xlsx`](../../datasets/saw/dataset_saw.xlsx) dan [`notebooks/saw/index.ipynb`](../../notebooks/saw/index.ipynb) — **11/11 check PASS** pada 11 Des 2026)
 
 ---
 
@@ -83,7 +83,7 @@ Rumus: $V_i = (0.40 \times r_{i1}) + (0.35 \times r_{i2}) + (0.25 \times r_{i3})
 
 ### Nilai preferensi
 
-| Peringkat | Alternatif | Perhitungan | Nilai Preferensi Presisi Penuh | Nilai Tampilan (3 Desimal `[RENCANA]`) |
+| Peringkat | Alternatif | Perhitungan | Nilai Preferensi Presisi Penuh | Nilai Tampilan (`displayScore` 3 Desimal `[ADA]`) |
 |---:|---|---|---:|---:|
 | **1** | **A3** (`DATA SIMULASI - Panduan Praktis Flutter`) | `(0.40×1) + (0.35×1) + (0.25×1)` | `1.000000000000` | `1.000` |
 | **2** | **A1** (`DATA SIMULASI - Arsitektur Backend Modern`) | `(0.40×0.8) + (0.35×0.9375) + (0.25×0.8)` | `0.848125000000` | `0.848` |
@@ -100,8 +100,8 @@ Rumus: $V_i = (0.40 \times r_{i1}) + (0.35 \times r_{i2}) + (0.25 \times r_{i3})
    - `"DATA SIMULASI - Kriptografi Terapan"` dengan $V = 0.825000000000$
    - `"DATA SIMULASI - Algoritma Pemrograman"` dengan $V = 0.825000000000$
    Berdasarkan aturan *tie-breaker* deterministik (`FR-S04`: urutan alfabetis judul A–Z), `"DATA SIMULASI - Algoritma Pemrograman"` menempati peringkat lebih tinggi karena huruf `A` mendahului `K`.
-2. **Aturan Pembulatan Tampilan (`[RENCANA]`):**
-   Selama proses normalisasi ($r_{ij}$) dan penjumlahan ($V_i$), **pembulatan dilarang**. Pembulatan (misal 3 atau 4 angka desimal untuk UI, seperti `0.848` pada `design.md`) hanya dilakukan pada layer presentasi/serialisasi tampilan setelah peringkat final ditentukan.
+2. **Aturan Pembulatan Tampilan (`[ADA]` teknis di `saw.service.ts:258`):**
+   Selama proses normalisasi ($r_{ij}$) dan penjumlahan ($V_i$), **pembulatan dilarang**. Pembulatan 3 angka desimal (`displayScore: sawScore.toFixed(3)`, seperti `0.848` pada `design.md`) diterapkan pada layer serialisasi tampilan setelah peringkat final ditentukan pada presisi penuh.
 
 ---
 
@@ -140,4 +140,4 @@ Rumus: $V_i = (0.40 \times r_{i1}) + (0.35 \times r_{i2}) + (0.25 \times r_{i3})
 }
 ```
 
-> **Catatan Verifikasi:** Implementasi fungsi murni pada `backend/src/services/saw.service.ts` telah diverifikasi secara matematis dengan 14 unit test di `backend/tests/unit/saw.service.test.ts` dan hasilnya identik 100% dengan perhitungan manual di atas (`A3 -> A1 -> A2`).
+> **Catatan Verifikasi (`[ADA]`):** Implementasi fungsi murni pada `backend/src/services/saw.service.ts` telah diverifikasi secara matematis dengan 14 unit test di `backend/tests/unit/saw.service.test.ts` (identik 100% dengan `A3 -> A1 -> A2`) serta validasi silang terhadap data aktual database PostgreSQL live pada [`datasets/saw/dataset_saw.xlsx`](../../datasets/saw/dataset_saw.xlsx) dan [`notebooks/saw/index.ipynb`](../../notebooks/saw/index.ipynb) (11/11 check PASS, 11 Des 2026).

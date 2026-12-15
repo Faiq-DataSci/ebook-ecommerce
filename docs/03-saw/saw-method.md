@@ -1,7 +1,7 @@
 # Dokumentasi Metode Simple Additive Weighting (SAW)
 
 > **Status Dokumen:** `[ADA]` (Dokumentasi rancangan metode SAW; keputusan arsitektur `backend-only` pada [`ADR-0002`](../adr/0002-backend-only-saw.md))
-> **Status Implementasi & Pengujian:** `[ADA]` (Implementasi `saw.service.ts`, tabel `saw_criteria`, endpoint `GET /api/v1/recommendations/saw` & `GET/PUT /api/v1/admin/saw/weights`, 14 unit test + 6 integration test SAW lulus 100%; snapshot historis #11 tetap `[RENCANA]`)
+> **Status Implementasi & Pengujian:** `[ADA]` (Implementasi `saw.service.ts`, tabel `saw_criteria`, `sawCache` 45 dtk, endpoint `GET /api/v1/recommendations/saw` & `GET/PUT /api/v1/admin/saw/weights`, 14 unit test + 6 integration test SAW lulus 5 Des, serta pembuktian data aktual PostgreSQL live 11 Des pada `datasets/saw/dataset_saw.xlsx` & `notebooks/saw/index.ipynb` — 11/11 check PASS; snapshot historis #11 & penguncian #5/#7/#9 tetap `[RENCANA]`)
 > **Sumber Kebenaran Utama:** [`docs-proyek-ebook-ecommerce.md`](../docs-proyek-ebook-ecommerce.md)
 
 ---
@@ -37,7 +37,7 @@ Metode SAW (*Weighted Sum Model*) mencari penjumlahan terbobot dari rating kiner
 1. **Identifikasi Alternatif & Matriks Keputusan ($X$):**
    Setiap alternatif $A_i$ (yaitu `Ebook` aktif dengan `isActive = true`) dipetakan ke nilai mentah $x_{ij}$ pada masing-masing kriteria $C_j$ yang berasal dari database PostgreSQL (`Ebook`).
 2. **Kriteria & Bobot ($w_j$):**
-   Setiap kriteria diklasifikasikan sebagai **Benefit** (semakin besar nilai semakin baik) atau **Cost** (semakin kecil nilai semakin baik), dengan bobot $w_j \ge 0$ dan total bobot $\sum w_j = 1.0$ (lihat [`criteria-and-weights.md`](./criteria-and-weights.md)).
+   Setiap kriteria diklasifikasikan sebagai **Benefit** (semakin besar nilai semakin baik) atau **Cost** (semakin kecil nilai semakin baik), dengan bobot $w_j > 0$ dan total bobot $\sum w_j = 1.0$ (lihat [`criteria-and-weights.md`](./criteria-and-weights.md)).
 3. **Normalisasi Matriks Keputusan ($R$):**
    Mengubah nilai mentah berbagai satuan (rupiah, bintang rating, jumlah terjual) ke skala terbanding $[0, 1]$:
 
@@ -101,7 +101,7 @@ flowchart TD
 ## 7. Data Sumber & Status Implementasi
 
 - **Sumber Data Kandidat (`[ADA]`):** Model `Ebook` pada [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma) menyediakan `price`, `ratingAvg`, `salesCount`, `pageCount`, `publishedYear`, dan `isActive`, serta dikueri oleh `recommendation.repository.ts`.
-- **Konfigurasi Kriteria & Bobot (`[ADA]`):** Model `SawCriterion` (`saw_criteria`, migrasi `20261126000000_add_saw_criteria`), `saw.service.ts`, `admin-saw.repository.ts`, `saw.service.test.ts` (14 tes), dan `saw-routes.test.ts` (6 tes) telah `[ADA]`.
+- **Konfigurasi Kriteria, Cache, & Pembuktian (`[ADA]`):** Model `SawCriterion` (`saw_criteria`, migrasi `20261126000000_add_saw_criteria`), `saw.service.ts`, `sawCache` (TTL 45 dtk), `admin-saw.repository.ts`, `saw.service.test.ts` (14 tes), `saw-routes.test.ts` (6 tes), serta artefak pembuktian data aktual DB live 11 Des 2026 ([`datasets/saw/dataset_saw.xlsx`](../../datasets/saw/dataset_saw.xlsx) & [`notebooks/saw/index.ipynb`](../../notebooks/saw/index.ipynb), 19 e-book aktif, 4 kriteria aktif `C1..C4` + 1 nonaktif `C5`, **11/11 check PASS**) telah `[ADA]`.
 - **Snapshot Historis (`[RENCANA]`):** Tabel `SawCalculationSnapshot` belum ada dan menunggu Keputusan #11.
 
 ---
@@ -120,4 +120,4 @@ flowchart TD
 - **ADR:** [`ADR-0002: Perhitungan SAW Hanya di Backend`](../adr/0002-backend-only-saw.md)
 - **Proses Bisnis:** [`saw-recommendation-workflow.md`](../03-business-process/saw-recommendation-workflow.md)
 - **API & Database:** [`api-spec.yaml`](../02-api/api-spec.yaml), [`schema.prisma`](../../backend/prisma/schema.prisma)
-- **Pengujian:** [`saw-test-specification.md`](./saw-test-specification.md), [`test-cases.md`](../09-testing/test-cases.md)
+- **Pengujian & Pembuktian Data Live:** [`saw-test-specification.md`](./saw-test-specification.md), [`test-cases.md`](../09-testing/test-cases.md), [`dataset_saw.xlsx`](../../datasets/saw/dataset_saw.xlsx), [`index.ipynb`](../../notebooks/saw/index.ipynb)

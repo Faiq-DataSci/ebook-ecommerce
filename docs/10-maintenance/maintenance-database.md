@@ -1,6 +1,6 @@
 # Pemeliharaan Basis Data & Storage (`Database Maintenance`)
 
-**Status:** `[RENCANA]` — Prosedur pemeliharaan operasional pasca-rilis (konfigurasi dasar koneksi & skema Prisma 7 sudah `[ADA]`).  
+**Status:** `[ADA]` (skema 12 model & 4 enum, 4 migrasi SQL, `seed.ts`, `AuditLog`, pool `PrismaPg`, `deleteEbookStorageAssets`, & skrip `prisma:*`/`test:cloud`) | `[RENCANA]` (prosedur pemeliharaan operasional pasca-rilis, readiness DB di `prisma.ts`, cron order `EXPIRED`, perbaikan drift `payments.provider DEFAULT 'midtrans'`, RLS detail, & backup/PITR)  
 **Referensi Utama:** [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma), [`backend/prisma.config.ts`](../../backend/prisma.config.ts), [`backend/src/config/prisma.ts`](../../backend/src/config/prisma.ts), [`docs/04-database/database-migration-plan.md`](../04-database/database-migration-plan.md), [`docs/04-database/database-security.md`](../04-database/database-security.md).
 
 ---
@@ -22,7 +22,7 @@
 | **DB-01** | Verifikasi backup otomatis Supabase berjalan sukses | Harian / Mingguan | Supabase Dashboard (Database > Backups) | Proyek Supabase produksi aktif | `[RENCANA]` |
 | **DB-02** | Manual backup sebelum setiap migrasi skema | Setiap sebelum migrasi | `pg_dump` atau Supabase Dashboard Snapshot | Akses `DIRECT_URL` & otorisasi DBA | `[RENCANA]` |
 | **DB-03** | Optimasi statistik & ruang tabel (`VACUUM` / `ANALYZE`) | Mingguan / Bulanan | PostgreSQL / Supabase SQL Editor | Pemantauan bloat & performa query | `[RENCANA]` |
-| **DB-04** | Cek kesehatan koneksi database dari aplikasi | Berkala / Saat Startup | Fungsi `checkDatabaseConnection()` (`SELECT 1`) di `prisma.ts` | `DATABASE_URL` terkonfigurasi valid | `[ADA]` (fungsi) / `[RENCANA]` (jadwal) |
+| **DB-04** | Cek kesehatan koneksi database dari aplikasi | Berkala / Saat Startup | Skrip `npm --prefix backend run test:cloud` (`verify-cloud-live.ts` `[ADA]`); penambahan helper readiness DB di `prisma.ts` (`[RENCANA]`) | `DATABASE_URL` terkonfigurasi valid | `[ADA]` (`test:cloud`) / `[RENCANA]` (readiness probe & jadwal) |
 | **DB-05** | Pantau ukuran tabel, indeks, dan kuota penyimpanan DB | Mingguan | Supabase Dashboard (Database Reports) | Akses dashboard proyek Supabase | `[RENCANA]` |
 | **DB-06** | Tinjau *slow queries* pada katalog, order, dan laporan | Mingguan | Supabase Query Performance / `pg_stat_statements` | Beban trafik produksi aktif | `[RENCANA]` |
 | **DB-07** | Cleanup / arsip data lama (pesanan `EXPIRED` lama, log lama) | Bulanan / Kuartalan | Script pemeliharaan terjadwal sesuai kebijakan retensi | Kebijakan retensi data disetujui | `[RENCANA]` |
@@ -47,9 +47,9 @@ Sesuai alur transaksi proyek dan skema `Order` (`status`, `expiresAt`) pada `sch
 3. **Eksekusi Migrasi:**
    - Di *development*: `npx --prefix backend prisma migrate dev --name <nama_migrasi>` (`[RENCANA]`).
    - Di *staging/production*: `npx --prefix backend prisma migrate deploy` menggunakan `DIRECT_URL` port `5432` (`[RENCANA]`).
-4. **Generate Client:** Jalankan `npx --prefix backend prisma generate` untuk menyinkronkan `backend/src/generated/prisma/` (`[RENCANA]`).
-5. **Verifikasi Kesehatan:** Pastikan `GET /api/v1/health` mengembalikan `200 OK` (`[ADA]`) dan `checkDatabaseConnection()` sukses.
-6. **Regression Test:** Jalankan `npm --prefix backend test` dan smoke test endpoint kritis (`[RENCANA]`).
+4. **Generate Client:** Jalankan `npm --prefix backend run prisma:generate` untuk menyinkronkan `backend/src/generated/prisma/` (`[ADA]` skrip).
+5. **Verifikasi Kesehatan:** Pastikan `GET /api/v1/health` mengembalikan `200 OK` (`[ADA]`) dan verifikasi koneksi DB via `npm --prefix backend run test:cloud` (`[ADA]`; readiness DB otomatis di `/health` masih `[RENCANA]`).
+6. **Regression Test:** Jalankan `npm --prefix backend test` (`[ADA]` 21 file / 191 kasus) dan smoke test endpoint kritis (`[RENCANA]` pasca-deploy produksi).
 
 ### B. Prosedur Rollback Migrasi (`[RENCANA]`)
 - Prisma Migrate bersifat *forward-only* di produksi.
@@ -74,8 +74,8 @@ Sesuai alur transaksi proyek dan skema `Order` (`status`, `expiresAt`) pada `sch
 
 - **Privasi Bucket:** Bucket `SUPABASE_EBOOK_BUCKET` (`ebooks-private`) wajib berstatus **Private** tanpa policy baca publik (`[ADA]` keputusan & aturan).
 - **Pemantauan Ukuran Storage:** Cek kapasitas pemakaian file PDF & cover secara berkala di dashboard Supabase (`[RENCANA]`).
-- **Pembersihan File Orphan:** Identifikasi dan hapus file PDF di storage yang tidak lagi dirujuk oleh `Ebook.storagePath` mana pun (khususnya untuk draf yang dibatalkan, **bukan** e-book yang sudah dibeli pelanggan) (`[RENCANA]`).
-- **Audit TTL Signed URL:** Pastikan durasi *signed URL* dari helper `createPrivatePdfSignedUrl` tetap pendek (default `300` detik) (`[ADA]` helper / `[RENCANA]` audit runtime).
+- **Pembersihan File Orphan:** `deleteEbookStorageAssets` di `supabase-storage.ts` sudah menjalankan pembersihan *best-effort* saat admin menghapus e-book (`[ADA]`); audit & sweep terjadwal terhadap objek orphan di `ebooks-private` & `ebook-covers` tetap `[RENCANA]`.
+- **Audit TTL Signed URL:** Durasi *signed URL* dari `createPrivatePdfSignedUrl` (digunakan `GET /ebooks/:id/access-url`) tetap pendek default `300` detik (`[ADA]`), disertai dukungan unggah langsung `POST /admin/ebooks/upload-pdf-url` (`[ADA]`, 7 Des); audit runtime berkala tetap `[RENCANA]`.
 
 ---
 
@@ -83,7 +83,8 @@ Sesuai alur transaksi proyek dan skema `Order` (`status`, `expiresAt`) pada `sch
 
 | Komponen | Status | Pemeliharaan | Catatan |
 |---|---|---|---|
-| `backend/prisma/schema.prisma` (12 model, 4 enum) | `[ADA]` | Validasi dengan `prisma:validate` sebelum migrasi | 4 migrasi di `prisma/migrations/` |
-| `backend/src/config/prisma.ts` (`pg` Pool & helper) | `[ADA]` | Gunakan `checkDatabaseConnection()` & `disconnectDatabase()` | Hook `disconnectDatabase()` di `server.ts` masih `[RENCANA]` |
+| `backend/prisma/schema.prisma` (12 model, 4 enum) | `[ADA]` | Validasi dengan `prisma:validate` sebelum migrasi | 4 migrasi SQL di `prisma/migrations/` + 8 SQL `CHECK` + `seed.ts`; drift `payments.provider DEFAULT 'midtrans'` masih `[RENCANA]` diperbaiki |
+| `backend/src/config/prisma.ts` (`pg` Pool & `disconnectDatabase`) | `[ADA]` | Pool `max: 3` (Vercel) / `10` (lokal) & `disconnectDatabase()` | Hanya mengekspor `prisma` & `disconnectDatabase()`; hook `SIGTERM`/`SIGINT` di `server.ts` & helper readiness DB masih `[RENCANA]` |
 | `backend/prisma.config.ts` (`DIRECT_URL`) | `[ADA]` | Pastikan selalu memakai port `5432` untuk migrasi | Jangan pakai pooler `6543` untuk CLI |
-| Backup, Cleanup Job, & Audit Log DB | `[RENCANA]` | Aktifkan sebelum go-live produksi | Menunggu Keputusan #10 & kesiapan produksi |
+| Tabel `AuditLog` (`recordSecurityEvent`) | `[ADA]` | Pantau event auth, role, dan webhook | Kebijakan retensi & arsip log masih `[RENCANA]` |
+| Backup/PITR, RLS Detail, & Cleanup Job `EXPIRED` | `[RENCANA]` | Aktifkan sebelum go-live produksi | Menunggu Keputusan #10 & kesiapan produksi |

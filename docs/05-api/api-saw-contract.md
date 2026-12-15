@@ -1,6 +1,6 @@
 # Kontrak API SPK SAW (`API SAW Contract`)
 
-> **Status Dokumen:** `[ADA]` (Kontrak API SAW; sumber kanonik terbaru ada pada [`docs/02-api/api-spec.yaml`](../02-api/api-spec.yaml) dan [`docs/03-saw/saw-backend-contract.md`](../03-saw/saw-backend-contract.md)) | **Implementasi Endpoint & Engine:** `[ADA]` (`backend/src/modules/saw/`, `backend/src/modules/recommendations/`, `backend/src/modules/admin/admin-saw.repository.ts`) | **Snapshot Audit (#11):** `[RENCANA]`
+> **Status Dokumen:** `[ADA]` (Kontrak API SAW; sumber kanonik terbaru ada pada [`docs/02-api/api-spec.yaml`](../02-api/api-spec.yaml) dan [`docs/03-saw/saw-backend-contract.md`](../03-saw/saw-backend-contract.md)) | **Implementasi Endpoint, Engine, & Bukti Live:** `[ADA]` (`backend/src/services/saw.service.ts`, `backend/src/modules/recommendations/`, `backend/src/modules/admin/admin-saw.repository.ts`, serta bukti Excel/Jupyter 11 Des `datasets/saw/dataset_saw.xlsx` & `notebooks/saw/index.ipynb` 11/11 PASS) | **Penguncian Formal (#5/#7/#9) & Snapshot Audit (#11):** `[RENCANA]`
 > **Sumber Utama:** [`ADR-0002`](../adr/0002-backend-only-saw.md), [`saw-backend-contract.md`](../03-saw/saw-backend-contract.md), [`perhitungan-manual.md`](../03-saw/perhitungan-manual.md), [`requirements.md`](../00-project/requirements.md) (`FR-S01`–`FR-S06`)
 
 ---
@@ -82,4 +82,4 @@
   - Preferensi: $V_i = \sum (w_j \times r_{ij})$ dengan presisi penuh; `displayScore = sawScore.toFixed(3)`.
   - *Tie-breaker:* Bila $|V_b - V_a| \le 10^{-12}$, urutkan judul alfabetis `localeCompare('id', { sensitivity: 'base' })`, lalu `ebookId` A–Z.
   - Bebas `NaN` dan `Infinity` (invalid input melempar `400 SAW_DATA_INVALID`); e-book `isActive = false` dikecualikan dari kandidat.
-- **Status Keputusan Terbuka:** Keputusan **#5** (Admin-only, persistensi `saw_criteria`) dan **#9** (3 default / hingga 5 field dinamis) sudah `[ADA]`; yang masih `[RENCANA]` adalah **#7** (perlakuan khusus e-book dengan `ratingAvg = 0`) dan **#11** (endpoint audit snapshot `GET /admin/saw/audit` & `SawCalculationSnapshot`).
+- **Status Keputusan Terbuka:** Implementasi teknis **#5** (Admin-only, persistensi `saw_criteria`) dan **#9** (3 default / hingga 5 field dinamis + bukti data aktual DB live 11 Des pada `datasets/saw/dataset_saw.xlsx` & `notebooks/saw/index.ipynb` dengan 4 aktif `C1..C4` + 1 nonaktif `C5`, 11/11 PASS) sudah `[ADA]`; yang masih **`[RENCANA]`** adalah opsi preset pelanggan (**#5**), kebijakan formal e-book dengan `ratingAvg = 0` (**#7**), penguncian formal jumlah kriteria & bobot produksi/akademik (**#9**), serta endpoint audit snapshot `GET /admin/saw/audit` & `SawCalculationSnapshot` (**#11**).

@@ -4,9 +4,9 @@
 Diterima
 
 - **Status Keputusan:** Diterima (Keputusan #2 `[ADA]` di `keputusan-terbuka.md`)
-- **Status Implementasi:** `[ADA]` middleware `authenticate` & `authorize` (`auth.middleware.ts`) | `[RENCANA]` sinkronisasi profil ke tabel `users` (`POST /auth/sync`) & lookup role DB
+- **Status Implementasi:** `[ADA]` (middleware `authenticate` + `authCache` 30s + kill-switch `User.isActive` & `authorize`, endpoint `/auth/public-config`, `/auth/sync`, `/users/me`, halaman callback `GET /` & `/auth/verified`, seluruh `/admin/*`, IDOR check `req.user.id`, `FlutterSecureStorage` mobile, serta 10 tes `user-auth-routes.test.ts`) | `[RENCANA]` (lookup `dbUser.role` di `auth.middleware.ts:92` & migrasi penyimpanan token web dari `localStorage`)
 - **Tanggal Keputusan:** 2026-11-14
-- **Tanggal Pembaruan:** 2026-11-14
+- **Tanggal Pembaruan:** 2026-12-14
 - **Pemutus:** Pemilik Proyek & Tim Pengembang
 - **Pengganti:** Tidak ada
 
@@ -65,7 +65,7 @@ Autentikasi sistem menggunakan **Supabase Auth** untuk registrasi, login, dan pe
 
 ### Negatif
 - Ketersediaan alur login/registrasi bergantung pada ketersediaan layanan Supabase Auth.
-- Diperlukan mekanisme sinkronisasi (`POST /auth/sync`) agar profil dan peran di tabel PostgreSQL `users` tetap selaras dengan akun Supabase Auth (`[RENCANA]`).
+- Diperlukan mekanisme sinkronisasi (`POST /api/v1/auth/sync` `[ADA]`) agar profil di tabel PostgreSQL `users` tetap selaras dengan akun Supabase Auth, serta penyelarasan lookup `role` ke DB pada `auth.middleware.ts:92` (`[RENCANA]`).
 
 ### Netral
 - Tabel `users` menyimpan `supabaseUserId` (`@unique`) sebagai penghubung resmi antara identitas Supabase Auth dan data transaksional lokal.
@@ -79,17 +79,16 @@ Autentikasi sistem menggunakan **Supabase Auth** untuk registrasi, login, dan pe
 - Model `User` pada `backend/prisma/schema.prisma` (`[ADA]`) memiliki `supabaseUserId String @unique`, `role UserRole @default(CUSTOMER)`, `isActive Boolean @default(true)`, tanpa kolom `password_hash`.
 
 ### API
-- Endpoint sinkronisasi profil `POST /api/v1/auth/sync` dan profil pengguna `GET/PATCH /api/v1/users/me` (`[RENCANA]`).
-- Endpoint admin terproteksi seperti `GET /api/v1/admin/ping` (`[ADA]`) dan seluruh `/api/v1/admin/*` (`[RENCANA]`).
+- Endpoint publik konfigurasi auth `GET /api/v1/auth/public-config`, sinkronisasi profil `POST /api/v1/auth/sync`, profil pengguna `GET/PATCH /api/v1/users/me`, serta halaman callback verifikasi email `GET /` & `GET /auth/verified` (`[ADA]`).
+- Endpoint admin terproteksi `GET /api/v1/admin/ping` dan seluruh `/api/v1/admin/*` (`[ADA]`).
 
 ### Keamanan
-- Middleware `authenticate` & `authorize` tersedia di `backend/src/middlewares/auth.middleware.ts` (`[ADA]`).
-- Pencegahan IDOR wajib menggunakan `req.user.id` hasil verifikasi token di backend, bukan parameter dari klien (`[RENCANA]` pada endpoint bisnis).
-- Token di mobile disimpan dengan `flutter_secure_storage` (`[ADA]` di `pubspec.yaml` / `[RENCANA]` implementasi).
+- Middleware `authenticate` (dengan `authCache` TTL 30s & kill-switch `User.isActive`) & `authorize` aktif di `backend/src/middlewares/auth.middleware.ts` (`[ADA]`).
+- Pencegahan IDOR menggunakan `req.user.id` hasil verifikasi token di backend diterapkan pada endpoint profil, pesanan, transaksi, ulasan, dan akses PDF (`[ADA]`).
+- Token di mobile disimpan aman dengan `flutter_secure_storage` dan *session recovery* pada `dio_client.dart` (`[ADA]`), sedangkan klien web saat ini masih memakai `localStorage` (`[RENCANA]` hardening).
 
 ### Pengujian
-- Test integrasi fondasi pada `backend/tests/health.test.ts` membuktikan permintaan tanpa token ke `/api/v1/admin/ping` ditolak `401` (`[ADA]`).
-- Suite `TC-AUTH-*` untuk sinkronisasi user, token expired, dan `403 Forbidden` antar peran masih `[RENCANA]`.
+- Test integrasi `backend/tests/health.test.ts`, `backend/tests/integration/user-auth-routes.test.ts` (10 tes, termasuk +2 tes callback `e6e102d`), `admin-routes.test.ts`, dan `security-hardening.test.ts` memverifikasi penolakan `401 UNAUTHENTICATED`, `403 FORBIDDEN`, kill-switch akun non-aktif, dan sinkronisasi user (`[ADA]`; re-run pasca-commit 6–13 Des `[RENCANA]`).
 
 ### Deployment
 - Memerlukan variabel environment `SUPABASE_URL`, `SUPABASE_ANON_KEY` (publik klien & backend), dan `SUPABASE_SERVICE_ROLE_KEY` (**khusus backend**, dilarang di `VITE_*` & Flutter).
@@ -104,4 +103,4 @@ Autentikasi sistem menggunakan **Supabase Auth** untuk registrasi, login, dan pe
 - **Bukti Teknis:** [`backend/src/middlewares/auth.middleware.ts`](../../backend/src/middlewares/auth.middleware.ts), [`backend/src/config/supabase.ts`](../../backend/src/config/supabase.ts), [`backend/src/config/env.ts`](../../backend/src/config/env.ts), [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma)
 
 ## Catatan
-Pada implementasi aktual `auth.middleware.ts` saat ini, `role` masih dibaca dari `app_metadata?.role` dan kode error `401` menggunakan `'UNAUTHORIZED'`. Pada fase implementasi penuh (`[RENCANA]`), otorisasi perlu disinkronkan dengan record `User` (`role` dan `isActive`) di database PostgreSQL.
+Pada implementasi aktual `auth.middleware.ts` saat ini, kode error `401` sudah diseragamkan menjadi `'UNAUTHENTICATED'` dan kill-switch `User.isActive` dari PostgreSQL sudah aktif (`[ADA]`), namun `role` pada baris 92 masih dibaca dari `data.user.app_metadata?.role`. Sinkronisasi lookup `dbUser.role` di `auth.middleware.ts:92` masih berstatus `[RENCANA]`.

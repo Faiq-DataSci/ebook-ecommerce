@@ -1,6 +1,6 @@
 # Kontrak Backend SPK SAW (`SawService` & API Contract)
 
-> **Status Dokumen:** `[ADA]` (Kontrak & implementasi `saw.service.ts`, `recommendation.routes.ts`, `admin.routes.ts`, tabel `saw_criteria`, & 20 tes Vitest SAW lulus) | **Snapshot Historis (#11) & Preset Pelanggan (#5):** `[RENCANA]`
+> **Status Dokumen:** `[ADA]` (Kontrak & implementasi `saw.service.ts`, `recommendation.routes.ts`, `admin.routes.ts`, tabel `saw_criteria`, `sawCache` 45 dtk, 20 tes Vitest SAW lulus 5 Des, & pembuktian Excel/Jupyter 11 Des) | **Snapshot Historis (#11), Preset Pelanggan (#5), & Penguncian Kriteria Final (#9):** `[RENCANA]`
 > **Referensi API Kanonik:** [`api-spec.yaml`](../02-api/api-spec.yaml) & [`api-overview.md`](../02-api/api-overview.md)
 
 ---
@@ -11,7 +11,7 @@
 | :--- | :--- | :--- | :--- |
 | **Filter kandidat** (`categoryId?`, `limit?`) | Query param publik (`GET /api/v1/recommendations/saw`) | Boleh diterima setelah validasi Zod | Memfilter kandidat `Ebook` aktif (`isActive = true`) dan membatasi jumlah hasil |
 | **Bobot mentah / skor dari klien publik** | Request body/query klien (`mobile`, `pengunjung-web`) | **TIDAK DIPERCAYA** | Ditolak oleh Zod (strict schema) atau diabaikan sepenuhnya; backend hanya memakai bobot server |
-| **Pembaruan bobot resmi** | Request Admin (`PUT /api/v1/admin/saw/weights`) | Dipercaya hanya jika `ADMIN` + lolos validasi | Wajib melalui `authenticate` + `authorize('ADMIN')` + validasi $\sum w_j = 1.0$ & $w_j \ge 0$ |
+| **Pembaruan bobot resmi** | Request Admin (`PUT /api/v1/admin/saw/weights`) | Dipercaya hanya jika `ADMIN` + lolos validasi | Wajib melalui `authenticate` + `authorize('ADMIN')` + validasi $\sum w_j = 1.0$ & $w_j > 0$ (`saw.service.ts:48-98`) |
 
 > **Catatan Keputusan #5:** Apabila di kemudian hari Pelanggan diizinkan mengirim *preset*/preferensi bobot, hal tersebut wajib tetap diproses dan divalidasi di backend (`[RENCANA]`).
 
@@ -24,7 +24,7 @@
 3. **Validasi Konfigurasi Sebelum Eksekusi:**
    - Minimal 1 kriteria aktif.
    - Seluruh tipe kriteria valid (`BENEFIT` atau `COST`).
-   - Seluruh bobot memenuhi $w_j \ge 0$ (tidak negatif) dan $|\sum w_j - 1.0| \le 10^{-6}$.
+   - Seluruh bobot memenuhi $w_j > 0$ (tidak negatif dan tidak nol) dan $|\sum w_j - 1.0| \le 10^{-6}$.
    - Jika gagal, hentikan kalkulasi dan kembalikan error `SAW_CONFIGURATION_INVALID` ([`error-catalog.md`](../02-api/error-catalog.md)).
 
 ---
@@ -63,14 +63,17 @@
         "rank": 1,
         "ebookId": "DATA SIMULASI",
         "title": "DATA SIMULASI",
-        "score": 0.875
+        "sawScore": 0.875,
+        "displayScore": "0.875",
+        "normalizedValues": { "C1": 0.8, "C2": 0.9375, "C3": 0.8 },
+        "rawValues": { "C1": 50000, "C2": 4.5, "C3": 120 }
       }
     ]
   }
 }
 ```
 
-*(Penamaan field akhir seperti `score` vs `sawScore` dan struktur detail `breakdown` akan disinkronkan penuh dengan `api-spec.yaml` saat endpoint diimplementasikan.)*
+*(Struktur respons di atas telah diselaraskan dengan implementasi aktual `SawRecommendationResult` pada `backend/src/services/saw.service.ts` dan [`api-spec.yaml`](../02-api/api-spec.yaml).)*
 
 ---
 

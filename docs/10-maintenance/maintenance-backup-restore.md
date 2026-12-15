@@ -1,6 +1,6 @@
 # Strategi Backup & Restore (`Backup & Restore`)
 
-**Status:** `[RENCANA]` — Rencana strategi backup dan pemulihan data untuk lingkungan produksi (kontrol versi source code Git sudah `[ADA]`).  
+**Status:** `[RENCANA]` — Rencana strategi backup dan pemulihan data untuk lingkungan produksi (kontrol versi source code Git beserta 4 migrasi SQL Prisma & `seed.ts` sudah `[ADA]`).  
 **Referensi Utama:** [`docs/04-database/database-migration-plan.md`](../04-database/database-migration-plan.md), [`docs/05-deployment/deployment-checklist.md`](../05-deployment/deployment-checklist.md), [`.gitignore`](../../.gitignore).
 
 ---
@@ -47,7 +47,7 @@ Mencegah kehilangan data transaksi, katalog, dan konfigurasi penting serta memas
    pg_restore --clean --if-exists -d "postgresql://USER:PASSWORD@HOST:5432/postgres" backup-simulasi.dump
    ```
 3. **Sinkronisasi & Verifikasi Pasca-Restore:**
-   - Jalankan `npx --prefix backend prisma generate` untuk memastikan Prisma Client selaras.
+   - Jalankan `npm --prefix backend run prisma:generate` (`[ADA]` skrip) untuk memastikan Prisma Client selaras.
    - Restart layanan backend dan verifikasi `GET /api/v1/health` mengembalikan `200 OK` (`[ADA]` endpoint).
    - Jalankan regression test dan pemeriksaan integritas data (`Order`, `Payment`, `Transaction`, `EbookAccess`).
 

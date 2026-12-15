@@ -106,6 +106,7 @@ Backend menerima union dua format payload (`paymentWebhookSchema` di `payment.sc
 | **`AuthorCreateRequest` / `AuthorUpdateRequest`** | `POST/PATCH/PUT /api/v1/admin/authors*` | `name` (wajib saat create), `affiliation` (wajib saat create), `email?`, `bio?`, `isActive?` |
 | **`ReviewUpsertRequest`** | `POST /api/v1/ebooks/:id/reviews` | `rating` (`1–5`), `title` (min 3 karakter), `comment` (min 10 karakter) |
 | **`UploadCoverRequest`** | `POST /api/v1/admin/ebooks/upload-cover` | `multipart/form-data` field `coverFile` (maks 5 MB, JPG/PNG/WebP -> `ebook-covers`) |
+| **`CreatePdfUploadUrlRequest`** | `POST /api/v1/admin/ebooks/upload-pdf-url` | `application/json`: `fileName` (`.pdf`), `fileSize` (maks 25 MB), `contentType?` (`application/pdf`) -> mengembalikan `{ signedUrl, token, storagePath }` ke `ebooks-private` (bypass batas 4,5 MB Vercel) |
 | **`UploadPdfRequest`** | `POST /api/v1/admin/ebooks/upload-pdf` | `multipart/form-data` field `pdfFile` (maks 25 MB, `%PDF-` -> `ebooks-private`) |
 | **`DemoQrisLookupRequest` / `DemoQrisPayRequest`** | `POST /api/v1/payments/demo-qris/{lookup,pay}` | Minimal satu dari `qrString`, `externalRef`, `orderNumber` (`+ walletSource?` pada `pay`) |
 | **`SimulatePaymentRequest`** | `POST /api/v1/admin/orders/:id/simulate-payment` | `eventType` (`settlement \| expire \| cancel`, default `settlement`) |
@@ -118,7 +119,7 @@ Backend menerima union dua format payload (`paymentWebhookSchema` di `payment.sc
 | :--- | :--- | :--- |
 | **`UserProfile`** | `id`, `fullName`, `email`, `phone`, `role`, `isActive` | `User` *(tanpa `supabaseUserId` & tanpa `password_hash`)* |
 | **`AuthorSummary`** | `id`, `name`, `email`, `affiliation`, `bio`, `isActive`, `ebookCount` | `Author` *(endpoint Admin)* |
-| **`EbookSummary`** | `id`, `categoryId`, `authorId`, `title`, `author`, `price`, `coverUrl`, `ratingAvg`, `salesCount`, `isActive` | `Ebook` *(tanpa `storagePath`; `isActive` hanya untuk Admin)* |
+| **`EbookSummary`** | `id`, `categoryId`, `authorId`, `title`, `author`, `price`, `coverUrl`, `ratingAvg`, `salesCount`, `isActive` | `Ebook` *(wajib tanpa `storagePath`; `publicEbookSelect` menyertakan `isActive: true`)* |
 | **`EbookDetail`** | `id`, `categoryId`, `authorId`, `title`, `author`, `description`, `price`, `coverUrl`, `pageCount`, `publishedYear`, `ratingAvg`, `salesCount` | `Ebook` *(wajib tanpa `storagePath`)* |
 | **`EbookReviewList`** | `summary: { averageRating, totalReviews, distribution }`, `items: [{ id, reviewerName, rating, title, comment, isVerifiedPurchase, createdAt }]` | `EbookReview` *(`isVerifiedPurchase` ditetapkan backend)* |
 | **`OrderSummary`** | `id`, `orderNumber`, `totalAmount`, `status`, `expiresAt`, `createdAt` | `Order` |

@@ -1,6 +1,6 @@
 # Panduan Deploy — Vercel Multi-Services (1 Proyek, 1 Domain, Gratis Tanpa Kartu Kredit)
 
-**Status:** `[ADA]` (root [`vercel.json`](../../vercel.json) dengan 3 service: `bukukita-backend`, `admin-web`, `pengunjung-web`; subpath `/admin/` pada `admin-web`; auto-same-origin `/api/v1` & auto-CORS Vercel) | `[RENCANA]` (deploy live di Vercel Dashboard & build APK release final)
+**Status:** `[ADA]` (root [`vercel.json`](../../vercel.json) dengan 3 service: `bukukita-backend`, `admin-web`, `pengunjung-web`; subpath `/admin/` pada `admin-web`; rewrite `/((?!_vercel/).*)` untuk `@vercel/analytics` & `@vercel/speed-insights`; `POST /api/v1/admin/ebooks/upload-pdf-url` untuk unggah PDF besar melewati limit 4,5 MB Vercel Functions; auto-same-origin `/api/v1` & auto-CORS Vercel; alternatif [`render.yaml`](../../render.yaml)) | `[RENCANA]` (verifikasi deploy live di Vercel Dashboard, penguncian Keputusan #10, & build APK release final)
 
 ---
 
@@ -10,12 +10,14 @@ Semua layanan backend dan web di-deploy sebagai **satu proyek Vercel** dari root
 
 | Service | Root Directory | Framework | Rute Publik | Keterangan |
 |---|---|---|---|---|
-| `bukukita-backend` | `backend` | Express (`src/app.ts` → native `.mjs`) | `/api/(.*)`, `/auth/verified` | REST API, SPK SAW, Signed URL PDF, & callback verifikasi Gmail |
-| `admin-web` | `web/admin-web` | Vite (`base: '/admin/'`) | `/admin`, `/admin/(.*)` | Konsol Admin (login di `/admin/login`, dashboard di `/admin/dashboard`) |
-| `pengunjung-web` | `web/pengunjung-web` | Vite (`base: '/'`) | `/(.*)` | Storefront pengunjung (Beranda, Katalog, Pustaka, Akun, Checkout) |
+| `bukukita-backend` | `backend` | Express (`src/app.ts` → native `.mjs`) | `/api/(.*)`, `/auth/verified` | REST API, SPK SAW, Signed URL PDF, `upload-pdf-url` (langsung ke Supabase Storage), & callback verifikasi Gmail |
+| `admin-web` | `web/admin-web` | Vite (`base: '/admin/'`) | `/admin`, `/admin/(.*)` | Konsol Admin + `@vercel/analytics` & `@vercel/speed-insights` (login `/admin/login`, dashboard `/admin/dashboard`) |
+| `pengunjung-web` | `web/pengunjung-web` | Vite (`base: '/'`) | `/((?!_vercel/).*)` | Storefront pengunjung + `@vercel/analytics` & `@vercel/speed-insights` (mengecualikan `/_vercel/*`) |
 
 - **Bindings antar-service internal:** Tidak diperlukan (`0` binding) karena kedua aplikasi Vite berjalan di browser (client-side SPA) yang mengakses `/api/v1` pada origin yang sama, dan `bukukita-backend` adalah satu-satunya service server-side.
-- **Database & Storage PDF Privat:** Tetap di proyek **Supabase** yang ada sekarang.
+- **Unggah PDF > 4,5 MB di Vercel Functions (`[ADA]`, 7 Des 2026):** `admin-web` memanggil `POST /api/v1/admin/ebooks/upload-pdf-url` (payload JSON kecil) untuk memperoleh signed upload URL lalu mengunggah biner PDF (maks 25 MB) langsung dari browser ke bucket privat Supabase Storage tanpa terkena batas payload 4,5 MB Vercel Functions.
+- **Alternatif PaaS Render (`[ADA]` blueprint):** File [`render.yaml`](../../render.yaml) di root repositori menyediakan konfigurasi alternatif *long-running* Node.js (`region: singapore`, `healthCheckPath: /api/v1/health`) bila Opsi A dipilih pada Keputusan #10.
+- **Database & Storage PDF Privat:** Tetap di proyek **Supabase** yang ada sekarang (pooler `max: 3` otomatis aktif saat `process.env.VERCEL` di `backend/src/config/prisma.ts`).
 
 ---
 

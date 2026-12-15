@@ -46,5 +46,5 @@ sequenceDiagram
 ---
 
 ## 3. Pengujian & Audit Keamanan
-- **Sudah `[ADA]` & Lulus:** Suite `security-hardening.test.ts` (3 tes), `admin-routes.test.ts` (56 tes RBAC), `order.service.test.ts` (IDOR & harga server), `payment.service.test.ts` & `xendit-payment.test.ts` (webhook), `ebook-access.service.test.ts` (`403`/`isRevoked`), `catalog.service.test.ts` (sanitasi `storagePath`), serta `scripts/security-check.mjs` (0 kebocoran, 6 Des 2026).
+- **Sudah `[ADA]` & Lulus (snapshot 5–6 Des + tambahan 7 Des):** Suite `security-hardening.test.ts` (3 tes), `admin-routes.test.ts` (60 tes RBAC termasuk 4 tes `upload-pdf-url` 7 Des yang menunggu re-run), `order.service.test.ts` (IDOR & harga server), `payment.service.test.ts` & `xendit-payment.test.ts` (webhook), `ebook-access.service.test.ts` (`403`/`isRevoked`), `catalog.service.test.ts` (sanitasi `storagePath`), serta `scripts/security-check.mjs` (0 kebocoran dari 1028 file tracked pada 6 Des 2026).
 - **Masih `[RENCANA]`:** Audit penetrasi runtime pada lingkungan produksi live, tinjauan konfigurasi RLS detail PostgreSQL Supabase, serta re-eksekusi audit secret menjelang rilis final.

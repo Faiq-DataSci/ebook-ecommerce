@@ -1,6 +1,6 @@
 # Modul Dashboard Admin & Laporan Penjualan (`Admin Dashboard & Sales Reporting`)
 
-**Status Implementasi:** `[ADA]` (endpoint backend `/api/v1/admin/ping`, `/api/v1/admin/dashboard`, `/api/v1/admin/reports/sales`, `/api/v1/admin/orders*`, `/api/v1/admin/payments`, `/api/v1/admin/transactions`, `/api/v1/admin/customers*` lulus pada `admin-routes.test.ts`; UI konsol Neo-Brutalism `web/admin-web` terhubung API dengan fallback `"DATA SIMULASI"` serta lulus `lint`, `build`, & `npm test` 19/19) | `[RENCANA]` (uji E2E live penuh `admin-web`).
+**Status Implementasi:** `[ADA]` (endpoint backend `/api/v1/admin/ping`, `/api/v1/admin/dashboard`, `/api/v1/admin/reports/sales`, `/api/v1/admin/orders*`, `/api/v1/admin/payments`, `/api/v1/admin/transactions`, `/api/v1/admin/customers*` pada `admin-routes.test.ts` — 60 tes: 56 lulus 5 Des + 4 tes `upload-pdf-url` 7 Des menunggu re-run; UI konsol Neo-Brutalism `web/admin-web` dengan `@vercel/analytics`/`@vercel/speed-insights` terhubung API + fallback `"DATA SIMULASI"`, lulus `lint`, `build`, & 19/19 tes 5–6 Des + 2 subtes 7 Des; manifest deploy `/admin` tersedia) | `[RENCANA]` (re-run tes 6–13 Des, uji E2E live penuh `admin-web`, & verifikasi runtime URL produksi).
 
 ---
 
@@ -132,17 +132,17 @@ Modul ini bersifat **read-only agregasi** sehingga tidak memiliki state machine 
 
 ## K. Ketergantungan Keputusan Terbuka
 
-- Implementasi UI `web/admin-web` menunggu penyusunan endpoint backend (`Backend -> Admin Web -> Mobile` sesuai `AGENTS.md`) dan penyelarasan desain neo-brutalism (`docs/01-design/ui-ux/design.md`).
+- Endpoint backend dan UI Neo-Brutalism `web/admin-web` (`/admin/`) telah selesai dibangun sesuai urutan `Backend -> Admin Web -> Mobile` (`ADR-0003`) dan `docs/01-design/ui-ux/design.md` (`[ADA]`); sisa terbuka mencakup penguncian formal merek/logo (#8) dan hosting/domain produksi final (#10) (`[RENCANA]`).
 
 ---
 
 ## L. Test Case Referensi
 
-- `TC-AUTH-03`: Pelanggan mengakses `/api/v1/admin/*` ditolak dengan `403 Forbidden` (`[ADA]` — teruji pada `health.test.ts` & `admin-routes.test.ts`, 56 tes).
+- `TC-AUTH-03`: Pelanggan mengakses `/api/v1/admin/*` ditolak dengan `403 Forbidden` (`[ADA]` — teruji pada `health.test.ts` & `admin-routes.test.ts`, 60 tes: 56 lulus 5 Des + 4 tes `upload-pdf-url` 7 Des menunggu re-run).
 
 ---
 
 ## M. Status Implementasi
 
-- **`[ADA]`:** Seluruh endpoint `/api/v1/admin/ping`, `/dashboard`, `/reports/sales`, `/orders*`, `/payments`, `/transactions`, `/customers*`, middleware `authenticate` + `authorize('ADMIN')`, serta seluruh halaman konsol Neo-Brutalism pada `web/admin-web`.
-- **`[RENCANA]`:** Uji E2E live penuh untuk `web/admin-web` dan deployment produksi.
+- **`[ADA]`:** Seluruh endpoint `/api/v1/admin/ping`, `/dashboard`, `/reports/sales`, `/orders*`, `/payments`, `/transactions`, `/customers*`, middleware `authenticate` + `authorize('ADMIN')`, seluruh halaman konsol Neo-Brutalism pada `web/admin-web` (`@vercel/analytics`/`speed-insights`), serta manifest deploy `vercel.json` (`/admin`) & `web/admin-web/vercel.json`.
+- **`[RENCANA]`:** Re-run suite tes pasca 7 Des, uji E2E live penuh untuk `web/admin-web`, dan verifikasi runtime URL produksi live.

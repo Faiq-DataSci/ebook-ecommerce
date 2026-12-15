@@ -1,6 +1,6 @@
 # Aturan Normalisasi Metode SAW
 
-> **Status Dokumen:** `[ADA]` (Dokumentasi aturan normalisasi) | **Implementasi Kode:** `[ADA]` (`backend/src/services/saw.service.ts` terverifikasi unit test)
+> **Status Dokumen:** `[ADA]` (Dokumentasi aturan normalisasi) | **Implementasi Kode:** `[ADA]` (`backend/src/services/saw.service.ts` terverifikasi 14 unit test + 6 integration test & pembuktian Excel/Python `datasets/saw/dataset_saw.xlsx` / `notebooks/saw/index.ipynb` 11/11 PASS) | **Penguncian Kebijakan Formal (#7/#9):** `[RENCANA]`
 > **Referensi:** [`saw-method.md`](./saw-method.md), [`saw-recommendation-workflow.md`](../03-business-process/saw-recommendation-workflow.md)
 
 ---
@@ -20,19 +20,19 @@
 
 | Kondisi | Benefit | Cost | Perilaku Backend yang Diharapkan | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| **Kandidat kosong (0 e-book aktif)** | Tidak dieksekusi | Tidak dieksekusi | Mengembalikan array `recommendations: []` dengan HTTP `200 OK` tanpa error. | `[RENCANA]` |
-| **Hanya 1 kandidat e-book** | $\max = x_{1j} \Rightarrow r_{1j} = 1.0$ (jika $x_{1j} > 0$) | $\min = x_{1j} \Rightarrow r_{1j} = 1.0$ (jika $x_{1j} > 0$) | Kandidat tetap mendapat skor valid (`1.0` bila semua nilai positif) tanpa pembagian nol. | `[RENCANA]` |
-| **Semua kandidat bernilai nol (`0`)** | $\max_i(x_{ij}) = 0$ | $\min_i(x_{ij}) = 0$ & $x_{ij} = 0$ | Tetapkan $r_{ij} = 0$ secara eksplisit; **dilarang** menghasilkan `NaN` atau `Infinity`. | `[RENCANA]` |
-| **Salah satu nilai *Cost* bernilai nol (`0`)** | Tidak relevan | $\min = 0$ atau pembagi $x_{ij} = 0$ | **Rekomendasi `[RENCANA]`:** Untuk `price = 0` (e-book gratis jika ada) atau nilai cost `0`, hindari pembagian nol ($x_{ij} = 0 \Rightarrow r_{ij} = 1.0$ untuk *free item*, atau tolak bila kriteria melarang nilai `0` seperti `pageCount > 0`). Memerlukan penetapan kebijakan final. | `[RENCANA]` |
-| **Nilai `null` / `undefined` pada atribut opsional** | Tidak valid sebagai angka | Tidak valid sebagai angka | **Rekomendasi `[RENCANA]`:** Normalisasi sebagai `0` atau kecualikan kriteria opsional yang belum lengkap datanya (`pageCount`, `publishedYear`). Tidak boleh menghasilkan `NaN`. | `[RENCANA]` |
-| **Nilai negatif (`< 0`)** | Ditolak / tidak valid | Ditolak / tidak valid | Data negatif melanggar constraint DB (`price >= 0`); backend mencatat error integritas data dan tidak memproses nilai negatif diam-diam. | `[RENCANA]` |
+| **Kandidat kosong (0 e-book aktif)** | Tidak dieksekusi | Tidak dieksekusi | Mengembalikan array `recommendations: []` dengan HTTP `200 OK` tanpa error (`saw.service.ts:193`). | `[ADA]` |
+| **Hanya 1 kandidat e-book** | $\max = x_{1j} \Rightarrow r_{1j} = 1.0$ (jika $x_{1j} > 0$) | $\min = x_{1j} \Rightarrow r_{1j} = 1.0$ (jika $x_{1j} > 0$) | Kandidat tetap mendapat skor valid (`1.0` bila semua nilai positif) tanpa pembagian nol. | `[ADA]` |
+| **Semua kandidat bernilai nol (`0`)** | $\max_i(x_{ij}) = 0$ | $\min_i(x_{ij}) = 0$ & $x_{ij} = 0$ | Tetapkan $r_{ij} = 0$ secara eksplisit (`saw.service.ts:149,163`); **dilarang** menghasilkan `NaN` atau `Infinity`. | `[ADA]` |
+| **Salah satu nilai *Cost* bernilai nol (`0`)** | Tidak relevan | $\min = 0$ atau pembagi $x_{ij} = 0$ | Implementasi aktual (`saw.service.ts:166-171`): jika $x_{ij} = 0$ (e-book gratis) ditetapkan $r_{ij} = 1.0$, sedangkan kandidat lain ($x_{ij} > 0$) ditetapkan $0$ agar bebas `Infinity`. Penguncian kebijakan formal jika ada kriteria wajib `> 0` tetap `[RENCANA]`. | `[ADA]` teknis / `[RENCANA]` kebijakan final |
+| **Nilai `null` / `undefined` pada atribut opsional** | Tidak valid sebagai angka | Tidak valid sebagai angka | Implementasi aktual (`saw.service.ts:125`): fallback aman `?? 0` sehingga bebas `NaN`. Penetapan final apakah kriteria opsional (`pageCount`, `publishedYear`) memakai `0` atau mengecualikan kandidat tetap `[RENCANA]` (#9). | `[ADA]` teknis / `[RENCANA]` kebijakan final (#9) |
+| **Nilai negatif (`< 0`)** | Ditolak / tidak valid | Ditolak / tidak valid | Data negatif melanggar constraint DB (`price >= 0`) dan ditolak oleh `saw.service.ts:133` dengan `400 SAW_DATA_INVALID` (tidak diproses diam-diam). | `[ADA]` |
 
 ---
 
 ## 3. Presisi Angka & Aturan Pembulatan
 
 - **Presisi Perhitungan:** Seluruh pembagian normalisasi ($r_{ij}$) dan penjumlahan terbobot ($V_i$) dijalankan dalam presisi penuh *IEEE 754 double-precision floating-point* di TypeScript/Node.js (atau tipe desimal presisi tinggi) **tanpa pembulatan di tengah proses**.
-- **Aturan Pembulatan Tampilan (`[RENCANA]`):** Pembulatan skor akhir (misalnya `toFixed(3)` atau `4` angka di belakang koma) hanya diterapkan pada representasi tampilan UI setelah pemeringkatan dan *tie-breaker* selesai dieksekusi pada nilai presisi penuh.
+- **Aturan Pembulatan Tampilan (`[ADA]` teknis / `[RENCANA]` standar final):** `saw.service.ts:258` memformat `displayScore = item.sawScore.toFixed(3)` (3 angka di belakang koma) hanya setelah pemeringkatan dan *tie-breaker* selesai dieksekusi pada nilai `sawScore` presisi penuh; penetapan final jumlah digit tampilan lintas laporan akademik/UI tetap `[RENCANA]`.
 
 ---
 

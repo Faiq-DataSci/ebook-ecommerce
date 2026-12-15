@@ -1,7 +1,7 @@
 # Katalog Endpoint REST API (`/api/v1`)
 
 > **Status Dokumen:** `[ADA]` (Dokumentasi katalog endpoint aktual; sumber kanonik OpenAPI terbaru ada pada [`docs/02-api/api-spec.yaml`](../02-api/api-spec.yaml) `v0.3.0`)
-> **Status Implementasi:** `[ADA]` (Seluruh endpoint Health, Callback HTML `GET /` & `GET /auth/verified`, Auth/Profil, Katalog Publik, Ulasan & Rating, Rekomendasi SAW, Pesanan & Pembatalan, Webhook Dual-Mode & Demo QRIS, Akses Signed URL, Transaksi Pelanggan, serta seluruh endpoint Admin Dashboard/SAW/Kategori/Penulis/E-Book CRUD + Upload Cover & PDF pada `backend/src/`) | `[RENCANA]` (verifikasi E2E live lintas platform penuh & rute pembayaran terpisah `POST /payments` / `GET /payments/:id` jika diperlukan di masa depan)
+> **Status Implementasi:** `[ADA]` (Seluruh endpoint Health, Callback HTML `GET /` & `GET /auth/verified`, Auth/Profil, Katalog Publik, Ulasan & Rating, Rekomendasi SAW, Pesanan & Pembatalan, Webhook Dual-Mode & Demo QRIS, Akses Signed URL, Transaksi Pelanggan, serta seluruh endpoint Admin Dashboard/SAW/Kategori/Penulis/E-Book CRUD + Upload Cover, Signed Upload PDF `upload-pdf-url`, & Multipart Upload PDF pada `backend/src/`) | `[RENCANA]` (verifikasi E2E live lintas platform penuh & rute pembayaran terpisah `POST /payments` / `GET /payments/:id` jika diperlukan di masa depan)
 > **Sumber Acuan Utama:** [`docs/02-api/api-spec.yaml`](../02-api/api-spec.yaml) (OpenAPI 3.1)
 > **Catatan Data:** Seluruh contoh request dan response memakai label **`"DATA SIMULASI"`**.
 
@@ -326,18 +326,18 @@
 
 ## 11. Admin — E-Book (`[ADA]`)
 
-### 11.1 Daftar, Unggah Cover & PDF, & Tambah E-Book
+### 11.1 Daftar, Unggah Cover & PDF (`upload-pdf-url` / `upload-pdf`), & Tambah E-Book
 - **HTTP Method:** `GET` / `POST`
-- **Endpoint:** `/api/v1/admin/ebooks`, `/api/v1/admin/ebooks/upload-cover`, dan `/api/v1/admin/ebooks/upload-pdf`
-- **Deskripsi:** Menampilkan seluruh koleksi e-book admin (`GET`), mengunggah gambar sampul ke bucket `ebook-covers` (`POST /upload-cover`, `multipart/form-data` field `coverFile`), mengunggah berkas biner PDF ke bucket privat `ebooks-private` (`POST /upload-pdf`, `multipart/form-data` field `pdfFile`), dan menambah e-book baru (`POST /api/v1/admin/ebooks` mendukung `application/json` dengan `storagePath` maupun `multipart/form-data` langsung dengan field `pdfFile`).
+- **Endpoint:** `/api/v1/admin/ebooks`, `/api/v1/admin/ebooks/upload-cover`, `/api/v1/admin/ebooks/upload-pdf-url`, dan `/api/v1/admin/ebooks/upload-pdf`
+- **Deskripsi:** Menampilkan seluruh koleksi e-book admin (`GET`), mengunggah gambar sampul ke bucket `ebook-covers` (`POST /upload-cover`, `multipart/form-data` field `coverFile`), menerbitkan *signed upload URL* langsung ke bucket privat `ebooks-private` untuk melewati batas payload 4,5 MB Vercel (`POST /upload-pdf-url`, `application/json`), mengunggah berkas biner PDF melalui backend (`POST /upload-pdf`, `multipart/form-data` field `pdfFile`), dan menambah e-book baru (`POST /api/v1/admin/ebooks` mendukung `application/json` dengan `storagePath` maupun `multipart/form-data` langsung dengan field `pdfFile`).
 - **Authentication:** Wajib (Bearer Token)
 - **Authorization:** `ADMIN`
 - **Request Parameters:** (`GET`) Query Zod: `page?`, `limit?` (`1–50`, default `10`), `search?`, `categoryId?`, `status?` (`ALL|AKTIF|ARSIP`), `sortBy?` (`createdAt|title|price|salesCount`), `sortOrder?` (`asc|desc`)
-- **Request Body:** (`POST /upload-cover`) `multipart/form-data` (`coverFile`, maks 5 MB, JPG/JPEG/PNG/WebP); (`POST /upload-pdf`) `multipart/form-data` (`pdfFile`, maks 25 MB, validasi MIME & header `%PDF-`); (`POST /ebooks`) `application/json` atau `multipart/form-data` (`categoryId`, `authorId?`, `title`, `author?`, `description`, `price`, `storagePath`/`pdfFile`, `coverUrl?`, `pageCount?`, `publishedYear?`, `isActive?` — minimal salah satu `authorId` atau `author` wajib diisi)
-- **Response Sukses:** `{ "success": true, "data": { "id": "uuid", "title": "DATA SIMULASI", "price": "50000.00", "isActive": true } }`
-- **HTTP Status Code:** `200 OK`, `201 Created`, `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`
-- **Error Handling:** Validasi Zod (`price >= 0`, UUID `categoryId` valid, keberadaan kategori di DB) serta validasi file sampul/PDF (`upload.middleware.ts`).
-- **Status:** `[ADA]` (JSON CRUD & multipart upload teruji pada `backend/tests/integration/admin-routes.test.ts`)
+- **Request Body:** (`POST /upload-cover`) `multipart/form-data` (`coverFile`, maks 5 MB, JPG/JPEG/PNG/WebP); (`POST /upload-pdf-url`) `application/json` (`fileName`, `fileSize` maks 25 MB, `contentType?`); (`POST /upload-pdf`) `multipart/form-data` (`pdfFile`, maks 25 MB, validasi MIME & header `%PDF-`); (`POST /ebooks`) `application/json` atau `multipart/form-data` (`categoryId`, `authorId?`, `title`, `author?`, `description`, `price`, `storagePath`/`pdfFile`, `coverUrl?`, `pageCount?`, `publishedYear?`, `isActive?` — minimal salah satu `authorId` atau `author` wajib diisi)
+- **Response Sukses:** `{ "success": true, "data": { "id": "uuid", "title": "DATA SIMULASI", "price": "50000.00", "isActive": true } }` *(atau `{ signedUrl, token, storagePath }` pada `/upload-pdf-url`)*
+- **HTTP Status Code:** `200 OK`, `201 Created`, `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`, `500 Internal Server Error`
+- **Error Handling:** Validasi Zod (`price >= 0`, UUID `categoryId` valid, keberadaan kategori di DB), validasi file sampul/PDF (`upload.middleware.ts`), serta `500 STORAGE_UPLOAD_URL_FAILED` / `STORAGE_UPLOAD_FAILED` bila Storage gagal.
+- **Status:** `[ADA]` (JSON CRUD, signed upload `upload-pdf-url`, & multipart upload teruji pada `backend/tests/integration/admin-routes.test.ts` — 60 tes)
 
 ### 11.2 Perbarui, Ubah Status (Arsip/Aktif), & Hapus Permanen E-Book
 - **HTTP Method:** `PATCH` (alias `PUT`) / `PATCH :id/status` / `DELETE`

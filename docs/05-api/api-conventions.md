@@ -8,7 +8,7 @@
 ## 1. Base Path, Versioning & Format Pertukaran Data
 
 - **Base Path & Versioning:** Seluruh endpoint REST API berada di bawah prefix `/api/v1` (ditambah dua rute HTML non-API `GET /` dan `GET /auth/verified` untuk callback verifikasi email).
-- **Format Data:** `application/json` (UTF-8, batas payload `1mb`) untuk seluruh request/response standar; `multipart/form-data` khusus untuk unggah berkas (`pdfFile` untuk PDF e-book dan `coverFile` untuk gambar sampul).
+- **Format Data:** `application/json` (UTF-8, batas payload `1mb`) untuk seluruh request/response standar (termasuk `POST /api/v1/admin/ebooks/upload-pdf-url`); `multipart/form-data` khusus untuk unggah berkas langsung melalui backend (`pdfFile` untuk PDF e-book dan `coverFile` untuk gambar sampul).
 
 ---
 
@@ -23,7 +23,7 @@
 ## 3. Konvensi Penamaan, Paginasi & Filtering
 
 - **Penamaan Field JSON:** Menggunakan `camelCase` selaras dengan model Prisma (mis. `fullName`, `isActive`, `totalAmount`, `unitPrice`).
-- **Path & Query Parameter:** Path menggunakan `kebab-case` atau `camelCase` sesuai `api-spec.yaml` (`/access-url`, `/upload-cover`, `/upload-pdf`, `/reports/sales`); query parameter menggunakan `camelCase` (`categoryId`, `startDate`, `endDate`, `sortBy`, `sortOrder`).
+- **Path & Query Parameter:** Path menggunakan `kebab-case` atau `camelCase` sesuai `api-spec.yaml` (`/access-url`, `/upload-cover`, `/upload-pdf-url`, `/upload-pdf`, `/reports/sales`); query parameter menggunakan `camelCase` (`categoryId`, `startDate`, `endDate`, `sortBy`, `sortOrder`).
 - **Pagination:**
   - `page`: integer `>= 1`, default `1`.
   - `limit`: batas per modul divalidasi Zod (`GET /ebooks`, `GET /orders/me`, `GET /admin/ebooks`, `GET /admin/customers`: `1–50` default `10`; `GET /transactions/my` & `GET /admin/categories`: `1–50` default `20`; `GET /recommendations/saw`: `1–20` default `5`; `GET /admin/orders`, `GET /admin/payments`, `GET /admin/authors`: `1–100` default `50`; `GET /admin/transactions`: `1–100` default `20`).
@@ -46,9 +46,9 @@
   - `OrderStatus`: `PENDING`, `PAID`, `FAILED`, `EXPIRED`, `CANCELLED`.
   - `PaymentStatus`: `PENDING`, `VERIFIED`, `FAILED`, `EXPIRED`.
   - `SawCriterionType`: `BENEFIT`, `COST`.
-- **Upload File (`multipart/form-data` — `[ADA]` di `upload.middleware.ts`):**
-  - `pdfFile` (binary, maks 25 MB, validasi MIME/ekstensi & header biner `%PDF-`) ke bucket privat `ebooks-private` melalui `POST /api/v1/admin/ebooks/upload-pdf` atau langsung pada `POST /api/v1/admin/ebooks`.
-  - `coverFile` (binary, maks 5 MB, JPG/JPEG/PNG/WebP) ke bucket sampul `ebook-covers` melalui `POST /api/v1/admin/ebooks/upload-cover`.
+- **Upload File (`[ADA]` di `upload.middleware.ts` & `supabase-storage.ts`):**
+  - *Signed Upload PDF (Direct-to-Storage, bypass limit 4,5 MB Vercel):* `POST /api/v1/admin/ebooks/upload-pdf-url` (`application/json`) menerbitkan signed upload URL & `storagePath` ke bucket privat `ebooks-private`.
+  - *Multipart Upload (`multipart/form-data`):* `pdfFile` (binary, maks 25 MB, validasi MIME/ekstensi & header biner `%PDF-`) ke bucket privat `ebooks-private` melalui `POST /api/v1/admin/ebooks/upload-pdf` atau langsung pada `POST /api/v1/admin/ebooks`; `coverFile` (binary, maks 5 MB, JPG/JPEG/PNG/WebP) ke bucket sampul `ebook-covers` melalui `POST /api/v1/admin/ebooks/upload-cover`.
 
 ---
 
@@ -62,7 +62,7 @@
   - `storagePath` (referensi lokasi PDF di bucket privat).
   - `password_hash` (tidak disimpan di backend, tetap dilarang diekspos).
   - `supabaseUserId` (identitas internal auth).
-  - `isActive` pada respons katalog publik (hanya untuk endpoint Admin).
+  - *(Catatan fakta kode: `publicEbookSelect` pada `catalog.repository.ts:16` menyertakan `isActive: true` pada katalog publik karena query sudah memfilter hanya e-book aktif; field yang wajib disembunyikan dari publik adalah `storagePath`.)*
 - **Field yang Tidak Boleh Diterima dari Klien Publik:**
   - `role` (ditetapkan backend, default `CUSTOMER`), `isActive` (dikontrol Admin).
   - `totalAmount`, `unitPrice` (dihitung backend dari `Ebook.price`).

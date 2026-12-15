@@ -26,8 +26,8 @@
 | **Transaksi Resmi** | `Transaction` (`transactions`) | Backend | Pencatatan buku besar saat `Payment` `VERIFIED` | `orderId` & `paymentId` unik (1-to-1) cegah duplikasi; SQL `CHECK (amount > 0)` | `[ADA]` |
 | **Hak Akses E-Book** | `EbookAccess` (`ebook_accesses`) | Backend & Admin (kontrol `isRevoked`) | Aktivasi atomik saat `PAID`, cek baca, cabut/pulihkan akses | `@@unique([userId, ebookId])`; *catatan gap `BR-ACC-06`: `ebook-access.service.ts` L30 menolak baca saat `isActive = false`* | `[ADA]` |
 | **Log Audit Keamanan** | `AuditLog` (`audit_logs`) | Backend (`audit-logger.ts`) | Pencatatan event keamanan, mutasi akses/bobot, & penolakan otorisasi | `actorId` opsional (`onDelete: SetNull`); indeks `(entityType, entityId)` & `createdAt` | `[ADA]` |
-| **File PDF & Sampul** | `ebooks-private` (privat) & `ebook-covers` (publik) | Admin (unggah) & Backend (issuer/cleanup) | Unggah PDF/sampul, terbit `signed URL` TTL **300 detik**, `deleteEbookStorageAssets` | PDF tidak pernah dibuka publik; validasi magic bytes PDF & gambar | `[ADA]` |
-| **Konfigurasi Kriteria SAW** | `SawCriterion` (`saw_criteria`) | Admin / Backend SAW | Simpan kriteria & bobot (`w_j > 0` aktif, `Σ = 1.0`), 5 field valid | Default 3 kriteria simulasi (C1–C3); penguncian final #5/#9 masih `[RENCANA]` | `[ADA]` |
+| **File PDF & Sampul** | `ebooks-private` (privat) & `ebook-covers` (publik) | Admin (unggah) & Backend (issuer/cleanup) | Unggah sampul, unggah PDF via `upload-pdf-url` (signed upload langsung ke Storage) atau `upload-pdf`, terbit `signed URL` TTL **300 detik**, `deleteEbookStorageAssets` | PDF tidak pernah dibuka publik; validasi magic bytes PDF & gambar | `[ADA]` |
+| **Konfigurasi Kriteria SAW** | `SawCriterion` (`saw_criteria`) | Admin / Backend SAW | Simpan kriteria & bobot (`w_j > 0` aktif, `Σ = 1.0`), 5 field valid | Default 3 kriteria simulasi (C1–C3); bukti DB live 11 Des memakai 4 aktif `C1..C4` + 1 nonaktif `C5` (`dataset_saw.xlsx`, `index.ipynb`); penguncian final #5/#9 masih `[RENCANA]` | `[ADA]` |
 | **Snapshot Historis SAW** | `SawCalculationSnapshot` | Backend SAW | Simpan snapshot peringkat historis per eksekusi | Menunggu Keputusan #11 | `[RENCANA]` |
 | **Ulasan & Rating** | `EbookReview` (`ebook_reviews`) | Pelanggan/Admin yang login (`isVerifiedPurchase` dari `EbookAccess`) | Beri rating `1–5` (`CHECK 1..5`), `UNIQUE(userId, ebookId)`, & hitung ulang `ratingAvg` | Pembatasan hanya pembeli sah & moderasi masih Keputusan #6 | `[ADA]` sebagian |
 
@@ -40,4 +40,4 @@
 3. **Presisi Moneter & Larangan Harga Klien:** Seluruh nominal uang menggunakan `Decimal(12,2)`; `backend/` dilarang memercayai harga atau total pesanan dari request klien.
 4. **Risiko Data Duplikat Akibat Webhook:** Ditangani melalui pengecekan status final (`idempotensi`) dan batasan unik `orderId`/`paymentId` pada `Transaction` serta `(userId, ebookId)` pada `EbookAccess`.
 
-> **Catatan Sinkronisasi:** Dokumen lama pada `docs/04-database/` masih memakai penamaan `customers`, `admins`, dan `order_details`, sedangkan skema aktual `schema.prisma` (`[ADA]`) memakai `users` dan `order_items`.
+> **Catatan Sinkronisasi (`[ADA]`):** Seluruh dokumen pada `docs/04-database/` dan `docs/01-design/` (serta 5 file `.drawio`) telah diselaraskan penuh dengan **12 model & 4 migrasi SQL** pada `schema.prisma`.

@@ -4,9 +4,9 @@
 Diterima
 
 - **Status Keputusan:** Diterima
-- **Status Implementasi:** `[ADA]` (urutan kerja terkunci di `AGENTS.md` & Fase 0 fondasi) | `[RENCANA]` (penyelesaian Fase 1–4)
+- **Status Implementasi:** `[ADA]` (urutan kerja terkunci di `AGENTS.md`, serta implementasi Fase 0–3: Backend -> Admin Web -> Mobile/Pengunjung Web + 4 migrasi SQL Prisma selesai) | `[RENCANA]` (penutupan Fase 4: re-run uji pasca-commit 6–13 Des, E2E live perangkat & admin-web, CI/CD otomatis, dan rilis produksi live)
 - **Tanggal Keputusan:** 2026-11-14 *(diperluas dari keputusan awal fondasi proyek)*
-- **Tanggal Pembaruan:** 2026-11-14
+- **Tanggal Pembaruan:** 2026-12-14
 - **Pemutus:** Tim Proyek
 - **Pengganti:** Tidak ada
 
@@ -68,7 +68,7 @@ Urutan pengerjaan proyek dikunci menjadi: **`Backend -> Admin Web -> Mobile`**, 
 - Penataan tahapan proyek menjadi Fase 0–4 pada [`project-plan.md`](../00-project/project-plan.md).
 
 ### Database
-- Skema Prisma disiapkan pada Fase 0 (`[ADA]` di `schema.prisma`) dan dimigrasi pada Fase 1 (`[RENCANA]`) sebelum fase UI.
+- Skema Prisma disiapkan pada Fase 0 (`[ADA]` di `schema.prisma`, kini 12 model) dan telah memiliki **4 migrasi SQL** ter-commit di `backend/prisma/migrations/` serta `seed.ts` (`[ADA]`); penerapan live 2 migrasi 3 Des pada lingkungan target produksi mengikuti rilis Fase 4 (`[RENCANA]`).
 
 ### API
 - Kontrak endpoint REST (`/api/v1/*`) distabilkan dan diuji pada Fase 1 sebelum dikonsumsi Admin Web (Fase 2) dan Mobile/Pengunjung Web (Fase 3).

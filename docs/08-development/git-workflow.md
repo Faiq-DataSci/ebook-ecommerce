@@ -1,6 +1,6 @@
 # Panduan Alur Kerja Git (`Git Workflow`)
 
-**Status:** `[ADA]` (`CONTRIBUTING.md`, `CHANGELOG.md`, `.gitignore`) | `[RENCANA]` (CI/CD enforcement otomatis)  
+**Status:** `[ADA]` (`CONTRIBUTING.md`, `CHANGELOG.md`, `.gitignore`, `.githooks/pre-commit`, & `scripts/security-check.mjs`) | `[RENCANA]` (CI/CD enforcement otomatis pada `.github/workflows/ci.yml`)  
 **Referensi Utama:** [`CONTRIBUTING.md`](../../CONTRIBUTING.md), [`CHANGELOG.md`](../../CHANGELOG.md), [`.gitignore`](../../.gitignore), [`AGENTS.md`](../../AGENTS.md).
 
 ---
@@ -9,7 +9,7 @@
 
 | Branch | Tujuan | Status |
 |---|---|---|
-| `main` | Kode stabil siap rilis / produksi | `[ADA]` |
+| `master` *(acuan utama aktif; `ci.yml` masih menyebut `main`)* | Kode utama repositori siap integrasi / deploy | `[ADA]` |
 | `develop` | Integrasi pengembangan aktif | `[RENCANA]` |
 | `feat/<nama-fitur>` | Penambahan fitur baru | `[ADA]` (`CONTRIBUTING.md`) |
 | `fix/<nama-perbaikan>` | Perbaikan bug | `[ADA]` (`CONTRIBUTING.md`) |
@@ -34,9 +34,10 @@ Format wajib: `<type>(<scope>): <description>`
 3. Jalankan verifikasi di PowerShell:
    - `npm --prefix backend run typecheck`
    - `npm --prefix backend test`
-   - `npm --prefix web/admin-web run lint; npm --prefix web/admin-web run build` (bila mengubah web)
-   - `cd mobile\ebook_store; flutter analyze; flutter test` (bila mengubah mobile)
-   - `git status` (pastikan tidak ada `.env`, secret, atau keystore `.jks`).
+   - `npm --prefix web/admin-web run lint; npm --prefix web/admin-web test; npm --prefix web/admin-web run build` (bila mengubah `admin-web`)
+   - `npm --prefix web/pengunjung-web run lint; npm --prefix web/pengunjung-web run typecheck; npm --prefix web/pengunjung-web run build` (bila mengubah `pengunjung-web`)
+   - `Push-Location mobile\ebook_store; flutter analyze; flutter test; Pop-Location` (bila mengubah mobile)
+   - `node scripts/security-check.mjs` & `git status` (juga berjalan otomatis melalui `.githooks/pre-commit` `[ADA]` untuk memblokir `.env`, secret, atau keystore `.jks`).
 4. Lakukan staging selektif (`git add <file>`), hindari `git add .` secara membabi buta.
 5. Perbarui `CHANGELOG.md` (format Keep a Changelog) dan status `[ADA]`/`[RENCANA]` di dokumen terkait.
 6. Buat Pull Request dengan mengisi [`.github/pull_request_template.md`](../../.github/pull_request_template.md) beserta bukti output verifikasi nyata.

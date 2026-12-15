@@ -1,6 +1,6 @@
 # Keamanan Deployment & Hardening Produksi
 
-**Status:** `[RENCANA]` (kontrol runtime & hardening produksi belum aktif penuh; `helmet` & `cors` dasar `[ADA]` di `app.ts`)  
+**Status:** `[ADA]` (seluruh kontrol keamanan aplikasi backend di `app.ts` — `helmet` + HSTS prod, CORS + auto Vercel origins, `sanitizeRequestBody`, `noStoreCacheHeaders`, `apiRateLimiter` & `sensitiveEndpointLimiter`, Xendit webhook signature/idempotensi Test Mode, bucket privat `ebooks-private` + Signed URL 300s, `AuditLog`, header `vercel.json`, `.githooks/pre-commit`, & `scripts/security-check.mjs`) | `[RENCANA]` (hardening domain HTTPS produksi live, Xendit Live prod, CI secret scanning, RLS detail Supabase, & audit penetrasi runtime)  
 **Referensi Utama:** [`security-overview.md`](../07-security/security-overview.md), [`security-guidelines.md`](../07-security/security-guidelines.md), [`backend/src/app.ts`](../../backend/src/app.ts).
 
 ---
@@ -9,14 +9,14 @@
 
 | Kontrol Keamanan | Status Aktual | Detail / Target Produksi |
 |---|---|---|
-| **HTTP Security Headers (`helmet`)** | `[ADA]` di `backend/src/app.ts` | Dipasang global sebelum route API |
-| **Kebijakan CORS (`cors`)** | `[ADA]` di `backend/src/app.ts` | Memeriksa `env.CORS_ORIGINS`; produksi wajib membatasi ke domain HTTPS resmi (`[RENCANA]`) |
-| **Batas Payload JSON** | `[ADA]` di `backend/src/app.ts` | `express.json({ limit: '1mb' })` |
+| **HTTP Security Headers (`helmet` & `vercel.json`)** | `[ADA]` di `app.ts` & `vercel.json` | `frameguard: deny`, `no-referrer`, `hsts` prod, `noStoreCacheHeaders`, CSP nonce `/auth/verified`, & header static `vercel.json` |
+| **Kebijakan CORS (`cors`)** | `[ADA]` di `backend/src/app.ts` | Membaca `env.CORS_ORIGINS` + auto Vercel origins; domain kustom produksi wajib dikonfirmasi (`[RENCANA]`) |
+| **Batas Payload JSON & Sanitasi** | `[ADA]` di `backend/src/app.ts` | `express.json({ limit: '1mb' })` + `rawBody` + `sanitizeRequestBody` |
 | **Rate Limiting (`express-rate-limit`)** | `[ADA]` | `apiRateLimiter` (`/api/v1`) & `sensitiveEndpointLimiter` (`/admin`, `/auth`, `/payments`) terpasang di `app.ts` & teruji di `security-hardening.test.ts` |
-| **HTTPS / TLS End-to-End** | `[RENCANA]` | Wajib aktif untuk backend API, static web, dan webhook gateway |
-| **Bucket Privat & Signed URL** | `[RENCANA]` | `ebooks-private` (`SUPABASE_EBOOK_BUCKET`); PDF tidak pernah diekspos publik |
-| **Verifikasi Signature Webhook** | `[RENCANA]` | Validasi menggunakan `PAYMENT_GATEWAY_WEBHOOK_SECRET` + idempotensi |
-| **Pemisahan Secret Klien vs Server** | `[ADA]` aturan / `[RENCANA]` audit CI | `SUPABASE_SERVICE_ROLE_KEY` & kunci gateway dilarang di `VITE_*` & Flutter |
+| **HTTPS / TLS End-to-End** | `[RENCANA]` | Manifest `vercel.json`/`render.yaml` siap HTTPS; verifikasi domain produksi live & sertifikat final belum ditutup |
+| **Bucket Privat & Signed URL** | `[ADA]` (celah `BR-ACC-06` `[RENCANA]`) | `ebooks-private` privat + `GET /ebooks/:id/access-url` (TTL 300s) + `upload-pdf` & `upload-pdf-url` |
+| **Verifikasi Signature Webhook** | `[ADA]` Test Mode / `[RENCANA]` Live | `x-callback-token` & HMAC-SHA512 `timingSafeEqual` + cek nominal + idempotensi + `prisma.$transaction` + `AuditLog` |
+| **Pemisahan Secret Klien vs Server** | `[ADA]` lokal / `[RENCANA]` di CI | `.gitignore`, `.githooks/pre-commit`, & `scripts/security-check.mjs` (1028 file, 0 kebocoran) |
 
 ---
 
@@ -33,8 +33,8 @@
    - `rate-limit.middleware.ts` sudah terpasang pada `app.ts` (`[ADA]`); lakukan tuning batas permintaan sesuai trafik produksi sebelum go-live (`[RENCANA]`).
    - Pastikan endpoint webhook payment gateway memverifikasi signature kriptografis dan mengabaikan pemrosesan ganda (idempoten).
 4. **Perlindungan Konten Digital (PDF):**
-   - Pastikan bucket `ebooks-private` di Supabase Storage berstatus **Private** dan tidak memiliki policy baca publik (`SELECT` untuk `anon`).
-   - Signed URL yang diterbitkan backend harus berumur pendek (misalnya 60–300 detik `[RENCANA]`) dan hanya dibuat jika `ebook_accesses` aktif (`is_revoked = false`).
-5. **Audit Dependensi & Error Handling:**
-   - Jalankan `npm audit` secara berkala sebelum rilis (`[RENCANA]`).
-   - Pastikan respons error produksi (`NODE_ENV=production`) tidak membocorkan stack trace, query SQL, atau path internal ke klien (`error.middleware.ts`).
+   - Pastikan bucket `ebooks-private` di Supabase Storage berstatus **Private** dan tidak memiliki policy baca publik (`SELECT` untuk `anon`) (`[ADA]`; audit berkala prod `[RENCANA]`).
+   - Signed URL yang diterbitkan backend berumur default **300 detik** (`[ADA]` di `supabase-storage.ts`) setelah memverifikasi `ebook_accesses` aktif (`is_revoked = false`) *(catatan: perbaikan celah `BR-ACC-06` arsip di `ebook-access.service.ts:30` tetap `[RENCANA]`)*.
+5. **Audit Dependensi, RLS Detail, & Error Handling:**
+   - Jalankan `npm audit` secara berkala sebelum rilis dan siapkan verifikasi policy RLS detail PostgreSQL Supabase (`[RENCANA]`).
+   - Respons error produksi (`NODE_ENV=production`) menyembunyikan stack trace, query SQL, dan path internal ke klien (`error.middleware.ts` `[ADA]`).

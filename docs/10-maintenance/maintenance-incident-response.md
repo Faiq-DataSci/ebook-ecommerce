@@ -37,10 +37,10 @@ Meminimalkan dampak gangguan layanan, melindungi integritas data transaksi dan k
 
 ## 4. Playbook Skenario Insiden Spesifik
 
-### A. Backend Down (`[RENCANA]` Operasional / `[ADA]` Endpoint & Helper)
+### A. Backend Down (`[RENCANA]` Operasional / `[ADA]` Endpoint & Skrip Verifikasi)
 1. Periksa status endpoint `GET /api/v1/health` (`[ADA]`).
-2. Periksa log server hosting untuk melihat error startup atau `Unhandled server error`.
-3. Periksa konektivitas database menggunakan `checkDatabaseConnection()` (`[ADA]` di `prisma.ts`).
+2. Periksa log server hosting untuk melihat error startup atau `Unhandled server error`, serta tabel `audit_logs` (`[ADA]`).
+3. Periksa konektivitas database menggunakan skrip `npm --prefix backend run test:cloud` (`verify-cloud-live.ts` `[ADA]`) atau Supabase Dashboard *(catatan jujur: `prisma.ts` belum memiliki helper `checkDatabaseConnection()`, masih `[RENCANA]`)*.
 4. Lakukan restart proses backend (`[RENCANA]`).
 5. Jika masih gagal setelah update terbaru, lakukan rollback ke versi stabil sebelumnya (`[RENCANA]`).
 
@@ -52,7 +52,7 @@ Meminimalkan dampak gangguan layanan, melindungi integritas data transaksi dan k
 
 ### C. Webhook Pembayaran Gagal (`[RENCANA]`)
 1. Periksa `PAYMENT_GATEWAY_WEBHOOK_SECRET` pada environment backend.
-2. Periksa log handler `POST /api/v1/payments/webhook` (error verifikasi signature, format payload, atau timeout).
+2. Periksa log handler `POST /api/v1/payments/webhook` dan tabel `audit_logs` (`[ADA]`) untuk mendeteksi error verifikasi `x-callback-token`/HMAC-SHA512, format payload, ketidakcocokan nominal (`PAYMENT_AMOUNT_MISMATCH`), atau timeout.
 3. Periksa status `Payment` dan `Order` terkait di database PostgreSQL.
 4. Cek status layanan Payment Gateway (Xendit QRIS); jika provider mengalami gangguan, pantau antrean retry webhook gateway.
 5. Pastikan pengecekan idempotensi aktif saat webhook dikirim ulang agar tidak memicu duplikasi `Transaction` atau `EbookAccess`.

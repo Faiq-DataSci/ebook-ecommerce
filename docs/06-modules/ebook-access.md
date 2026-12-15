@@ -1,6 +1,6 @@
 # Modul Riwayat Pembelian & Hak Akses E-Book (`Purchase History & E-Book Access`)
 
-**Status Implementasi:** `[ADA]` untuk helper `createPrivatePdfSignedUrl`, model `EbookAccess`, endpoint penerbitan signed URL, endpoint daftar transaksi pelanggan, serta test terkait. `[RENCANA]` untuk pengelolaan akses admin, reader mobile terverifikasi, dan verifikasi Supabase Storage live.
+**Status Implementasi:** `[ADA]` untuk helper `createPrivatePdfSignedUrl`, model `EbookAccess`, endpoint `GET /api/v1/ebooks/:id/access-url` (TTL default 300 dtk, termasuk bypass `ADMIN`), `GET /api/v1/transactions/my`, kontrol akses admin (`/admin/accesses/:id` & `/admin/orders/:id/access`), verifikasi Supabase Storage bucket privat `ebooks-private` live (`test:cloud` 4/4 & E2E `pengunjung-web` 15/15), serta *in-app PDF reader* (`pdfjs-dist` di `pengunjung-web` & `pdfrx` di `mobile/ebook_store`). `[RENCANA]` untuk perbaikan celah baca arsip `BR-ACC-06` (`ebook-access.service.ts:30` masih menolak `!ebook.isActive` dengan `404`), verifikasi DB live khusus `/transactions/my`, dan uji E2E live perangkat Android.
 
 ---
 
@@ -58,10 +58,11 @@ flowchart LR
 
 | Endpoint | Method | Authentication | Authorization | Deskripsi | Status |
 |---|---|---|---|---|---|
-| `/api/v1/ebooks/:id/access-url` | `GET` | Bearer JWT | `CUSTOMER` | Minta signed URL sementara untuk baca PDF | `[ADA]` |
+| `/api/v1/ebooks/:id/access-url` | `GET` | Bearer JWT | `CUSTOMER` (wajib `EbookAccess` aktif) / `ADMIN` (bypass) | Minta signed URL sementara (TTL 300 dtk) untuk baca PDF | `[ADA]` *(celah `BR-ACC-06` arsip `[RENCANA]`)* |
 | `/api/v1/transactions/my` | `GET` | Bearer JWT | `CUSTOMER` | Riwayat transaksi pembelian milik sendiri | `[ADA]` endpoint & test / `[RENCANA]` verifikasi database live |
 | `/api/v1/orders/me` | `GET` | Bearer JWT | `CUSTOMER` | Riwayat pesanan milik sendiri | `[ADA]` |
 | `/api/v1/admin/accesses/:id` | `PATCH` | Bearer JWT | `ADMIN` | Cabut atau pulihkan akses (`{ isRevoked }`) | `[ADA]` |
+| `/api/v1/admin/orders/:id/access` | `PATCH` | Bearer JWT | `ADMIN` | Cabut atau pulihkan seluruh akses terkait satu pesanan (`{ isRevoked }`) | `[ADA]` |
 
 ### Contoh Kontrak (`GET /api/v1/ebooks/:id/access-url` — `[ADA]`)
 - **Zod Params:** `{ id: z.string().uuid() }`.
@@ -77,7 +78,7 @@ flowchart LR
     }
   }
   ```
-- **Error:** `400 VALIDATION_ERROR`, `401`, `403 EBOOK_ACCESS_DENIED`, `500 SIGNED_URL_GENERATION_FAILED`.
+- **Error:** `400 VALIDATION_ERROR`, `401 UNAUTHENTICATED`, `403 FORBIDDEN` *(alias rancangan: `EBOOK_ACCESS_DENIED`)*, `404 NOT_FOUND`, `500 STORAGE_ERROR` *(alias rancangan: `SIGNED_URL_GENERATION_FAILED`)*.
 
 ---
 
@@ -97,7 +98,7 @@ sequenceDiagram
     C->>API: GET /api/v1/ebooks/:id/access-url + Bearer JWT
     API->>DB: Cek EbookAccess (userId, ebookId, isRevoked=false)
     alt Tidak ada akses atau isRevoked == true
-        API-->>C: 403 EBOOK_ACCESS_DENIED
+        API-->>C: 403 FORBIDDEN
     else Akses valid
         DB-->>API: Ebook.storagePath (internal)
         API->>ST: createPrivatePdfSignedUrl(storagePath, 300)
@@ -115,10 +116,10 @@ sequenceDiagram
 |---|---|---|---|---|---|---|
 | **BR-ACC-01** | `EbookAccess` terbit hanya setelah `Payment.VERIFIED` | `EbookAccess` | Dibuat di transaksi atomik webhook | Mencegah akses gratis/palsu | `transaction-workflow.md` | `[ADA]` |
 | **BR-ACC-02** | Tidak ada akses duplikat per user & e-book | `EbookAccess` | `@@unique([userId, ebookId])` | Integritas kepemilikan | `schema.prisma` | `[ADA]` schema |
-| **BR-ACC-03** | Akses dicabut atau belum beli ditolak | `EbookAccess` | Cek record ada & `isRevoked === false` | `403 EBOOK_ACCESS_DENIED` | `error-catalog.md` | `[ADA]` |
-| **BR-ACC-04** | Signed URL TTL singkat (<= 5–15 menit) | Storage | `expiresIn` default `300` detik | Batasi penyebaran URL | `NFR-02` | `[ADA]` helper / `[RENCANA]` endpoint |
+| **BR-ACC-03** | Akses dicabut atau belum beli ditolak | `EbookAccess` | Cek record ada & `isRevoked === false` (kecuali bypass `ADMIN`) | `403 FORBIDDEN` *(rancangan: `EBOOK_ACCESS_DENIED`)* | `error-catalog.md` | `[ADA]` |
+| **BR-ACC-04** | Signed URL TTL singkat (<= 5–15 menit) | Storage | `GET /api/v1/ebooks/:id/access-url` (`expiresIn` default `300` detik) | Batasi penyebaran URL | `NFR-02` | `[ADA]` |
 | **BR-ACC-05** | `storagePath` tidak terekspos & bucket privat | `Ebook` | Jangan kembalikan `storagePath` di JSON | File asli terlindungi | `security-guidelines.md` | `[ADA]` |
-| **BR-ACC-06** | Pembeli lama tetap akses e-book yang diarsipkan | `Ebook`, `EbookAccess` | Jangan tolak akses hanya karena `Ebook.isActive == false` | Hak pembeli sah terjaga | `business-rules.md` | `[ADA]` |
+| **BR-ACC-06** | Pembeli lama tetap akses e-book yang diarsipkan | `Ebook`, `EbookAccess` | Target: jangan tolak akses hanya karena `Ebook.isActive == false` *(kode aktual `ebook-access.service.ts:30` masih menolak `!ebook.isActive` dengan `404 NOT_FOUND`)* | Hak pembeli sah terjaga | `business-rules.md` | `[RENCANA]` *(gap implementasi)* |
 | **BR-ACC-07** | Pencegahan IDOR | `EbookAccess` | Gunakan `req.user.id` dari token JWT | Tidak bisa baca milik orang lain | `security-guidelines.md` | `[ADA]` |
 | **BR-ACC-08** | Admin dapat cabut / pulihkan akses | `EbookAccess` | `PATCH /admin/accesses/:id` (`isRevoked`) | Kontrol penyalahgunaan | `FR-A11` | `[ADA]` |
 
@@ -140,9 +141,9 @@ stateDiagram-v2
 | Kode Error | HTTP | Kondisi | Pesan Aman | Status |
 |---|---:|---|---|---|
 | `VALIDATION_ERROR` | `400` | `:id` bukan UUID atau payload `{ isRevoked }` invalid | `"Input tidak valid."` | `[ADA]` (`error.middleware.ts`) |
-| `EBOOK_ACCESS_DENIED` | `403` | Belum membeli e-book atau `isRevoked === true` | `"Anda tidak memiliki akses aktif untuk e-book ini."` | `[ADA]` |
-| `NOT_FOUND` | `404` | Record `EbookAccess` tidak ditemukan saat admin `PATCH` | `"Data yang diminta tidak ditemukan."` | `[ADA]` |
-| `SIGNED_URL_GENERATION_FAILED` | `500` | Supabase Storage gagal membuat signed URL | `"Gagal menyiapkan akses baca e-book sementara."` | `[ADA]` |
+| `FORBIDDEN` *(rancangan: `EBOOK_ACCESS_DENIED`)* | `403` | Belum membeli e-book atau `isRevoked === true` | `"Anda tidak memiliki akses aktif untuk e-book ini."` | `[ADA]` (`ebook-access.service.ts`) |
+| `NOT_FOUND` | `404` | Record `EbookAccess` tidak ditemukan, e-book tidak ada, atau `!ebook.isActive` *(gap `BR-ACC-06`)* | `"Data yang diminta tidak ditemukan."` | `[ADA]` |
+| `STORAGE_ERROR` *(rancangan: `SIGNED_URL_GENERATION_FAILED`)* | `500` | Supabase Storage gagal membuat signed URL | `"Gagal menyiapkan akses baca e-book sementara."` | `[ADA]` (`ebook-access.service.ts`) |
 
 ---
 
@@ -177,4 +178,4 @@ stateDiagram-v2
 ## M. Status Implementasi
 
 - **`[ADA]`:** Helper `createPrivatePdfSignedUrl`, model `EbookAccess`, endpoint `GET /api/v1/ebooks/:id/access-url`, `GET /api/v1/transactions/my`, `GET /api/v1/orders/me`, `PATCH /api/v1/admin/accesses/:id`, `PATCH /api/v1/admin/orders/:id/access`, bucket privat `ebooks-private` live terverifikasi (`test:cloud` & E2E `pengunjung-web`), *in-app PDF reader* `pdfjs-dist` (`pengunjung-web`) & `pdfrx` (`mobile/ebook_store`).
-- **`[RENCANA]`:** Uji E2E live perangkat Android untuk alur signed URL end-to-end.
+- **`[RENCANA]`:** Perbaikan celah baca e-book arsip `BR-ACC-06` (`ebook-access.service.ts:30`), verifikasi database live khusus `/transactions/my`, serta uji E2E live perangkat Android untuk alur signed URL end-to-end.

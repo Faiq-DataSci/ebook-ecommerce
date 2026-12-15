@@ -1,6 +1,6 @@
 # Konvensi API (`API Conventions`)
 
-**Status:** `[ADA]` (prefix `/api/v1`, helper `sendSuccess`, `AppError`, middleware `validate`, `errorHandler`, paginasi/filtering, perhitungan SAW, dan idempotency webhook pada seluruh endpoint di `backend/src/`) | `[RENCANA]` (penambahan atribut `x-implementation-status` secara menyeluruh pada setiap operasi di `api-spec.yaml` bila diperlukan)
+**Status:** `[ADA]` (prefix `/api/v1`, helper `sendSuccess`, `AppError`, middleware `validate`, `errorHandler`, paginasi/filtering, perhitungan SAW, idempotency webhook pada seluruh endpoint di `backend/src/`, serta atribut `x-implementation-status` pada **60/60 operasi** di `api-spec.yaml`: `58 "[ADA]"` & `2 "[RENCANA]"`)
 
 ---
 

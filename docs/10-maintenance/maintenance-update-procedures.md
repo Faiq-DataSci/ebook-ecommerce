@@ -9,14 +9,14 @@ Sesuai aturan urutan pengembangan di [`AGENTS.md`](../../AGENTS.md), pembaruan s
 
 ## 1. Prosedur Update Backend (`backend/`)
 
-1. Ambil kode terbaru: `git pull origin main` (`[ADA]` Git).
+1. Ambil kode terbaru: `git pull origin master` (`[ADA]` Git; branch aktif utama repositori adalah `master`).
 2. Pasang dependensi deterministik: `npm --prefix backend ci` (atau `npm --prefix backend install` di lokal) (`[ADA]`).
-3. Generate Prisma Client: `npx --prefix backend prisma generate` (`[RENCANA]` bila DB/migrations aktif).
-4. Jalankan migrasi produksi (setelah backup): `npx --prefix backend prisma migrate deploy` (`[RENCANA]`).
+3. Generate Prisma Client: `npm --prefix backend run prisma:generate` (`[ADA]` skrip).
+4. Jalankan migrasi produksi (setelah backup): `npm --prefix backend run prisma:migrate:deploy` (`[ADA]` skrip & 4 migrasi / `[RENCANA]` eksekusi live produksi).
 5. Jalankan typecheck: `npm --prefix backend run typecheck` (`[ADA]`).
-6. Jalankan unit & integration tests: `npm --prefix backend test` (`[ADA]`).
-7. Kompilasi TypeScript ke `dist/`: `npm --prefix backend run build` (`[ADA]`).
-8. Restart layanan backend (`npm --prefix backend run start` / `node dist/server.js`) (`[RENCANA]`).
+6. Jalankan unit & integration tests: `npm --prefix backend test` (`[ADA]`, 21 file / 191 kasus).
+7. Kompilasi TypeScript: `npm --prefix backend run build` (PaaS `dist/`) atau `npm --prefix backend run build:vercel` (Vercel Multi-Services native `src/app.ts`) (`[ADA]`).
+8. Restart/redeploy layanan backend (`npm --prefix backend run start` atau Vercel/Render deploy) (`[RENCANA]`).
 9. Verifikasi endpoint health check: `GET /api/v1/health` mengembalikan `200 OK` (`[ADA]`).
 
 ---
@@ -25,10 +25,10 @@ Sesuai aturan urutan pengembangan di [`AGENTS.md`](../../AGENTS.md), pembaruan s
 
 1. Ambil kode terbaru dari repository.
 2. Pasang dependensi: `npm --prefix web/admin-web ci` (atau `install`).
-3. Jalankan linter: `npm --prefix web/admin-web run lint` (`[ADA]`).
-4. Jalankan typecheck & build statis (`tsc --noEmit` + `vite build`): `npm --prefix web/admin-web run build` (`[ADA]`).
-5. Deploy isi folder `web/admin-web/dist/` ke layanan hosting statis/CDN (`[RENCANA]`).
-6. Verifikasi halaman termuat dan terhubung ke backend tanpa error CORS atau console error (`[RENCANA]`).
+3. Jalankan linter & pengujian skrip: `npm --prefix web/admin-web run lint` & `npm --prefix web/admin-web test` (`[ADA]`).
+4. Jalankan typecheck & build statis (`tsc --noEmit` + `vite build`, subpath `/admin/`): `npm --prefix web/admin-web run build` (`[ADA]`).
+5. Deploy via root [`vercel.json`](../../vercel.json) Multi-Services (`[ADA]` manifest) atau folder `web/admin-web/dist/` ke hosting statis/CDN (`[RENCANA]` eksekusi live).
+6. Verifikasi halaman `/admin` termuat dan terhubung ke backend tanpa error CORS atau console error (`[RENCANA]`).
 
 ---
 
@@ -36,10 +36,10 @@ Sesuai aturan urutan pengembangan di [`AGENTS.md`](../../AGENTS.md), pembaruan s
 
 1. Ambil kode terbaru dari repository.
 2. Pasang dependensi: `npm --prefix web/pengunjung-web ci` (atau `install`).
-3. Jalankan linter: `npm --prefix web/pengunjung-web run lint` (`[ADA]`).
-4. Jalankan build statis (`vite build`): `npm --prefix web/pengunjung-web run build` (`[ADA]`).
-5. Deploy isi folder `web/pengunjung-web/dist/` ke layanan hosting statis/CDN (`[RENCANA]`).
-6. Verifikasi katalog publik, fallback SPA, dan koneksi API backend (`[RENCANA]`).
+3. Jalankan linter & typecheck: `npm --prefix web/pengunjung-web run lint` & `npm --prefix web/pengunjung-web run typecheck` (`[ADA]`, 100% TypeScript).
+4. Jalankan build statis (`tsc --noEmit` + `vite build`): `npm --prefix web/pengunjung-web run build` (`[ADA]`).
+5. Deploy via root [`vercel.json`](../../vercel.json) (rewrite `/((?!_vercel/).*)` -> `/index.html`, `[ADA]` manifest) atau `web/pengunjung-web/dist/` (`[RENCANA]` eksekusi live).
+6. Verifikasi katalog publik, fallback SPA, `@vercel/analytics`, dan koneksi API backend (`[RENCANA]`).
 
 ---
 
@@ -59,8 +59,8 @@ Sesuai aturan urutan pengembangan di [`AGENTS.md`](../../AGENTS.md), pembaruan s
 
 1. **Backup Wajib:** Ambil backup database terlebih dahulu (lihat [`maintenance-backup-restore.md`](./maintenance-backup-restore.md)).
 2. **Validasi Skema:** Jalankan `npm --prefix backend run prisma:validate` (`[ADA]`).
-3. **Terapkan Migrasi:** Jalankan `npx --prefix backend prisma migrate deploy` via `DIRECT_URL` port `5432` (`[RENCANA]`).
-4. **Sinkronisasi Client:** Jalankan `npx --prefix backend prisma generate` (`[RENCANA]`).
+3. **Terapkan Migrasi:** Jalankan `npm --prefix backend run prisma:migrate:deploy` via `DIRECT_URL` port `5432` (`[ADA]` skrip & 4 migrasi / `[RENCANA]` eksekusi live).
+4. **Sinkronisasi Client:** Jalankan `npm --prefix backend run prisma:generate` (`[ADA]` skrip).
 5. **Restart & Verifikasi:** Restart backend, verifikasi `GET /api/v1/health` (`[ADA]`), lalu jalankan regression test (`[RENCANA]`).
 
 ---
@@ -82,4 +82,4 @@ Sesuai aturan urutan pengembangan di [`AGENTS.md`](../../AGENTS.md), pembaruan s
 
 - **Blue-Green Deployment (`[RENCANA]`):** Menyiapkan instance versi baru, memverifikasi `GET /api/v1/health`, lalu mengalihkan trafik sebelum mematikan instance lama.
 - **Rolling Update (`[RENCANA]`):** Mengganti instance backend secara bertahap dengan graceful shutdown (`disconnectDatabase()`).
-- **Dukungan Transaction Pooler (`[RENCANA]`):** Penggunaan `DATABASE_URL` via Supabase Transaction Pooler (port `6543`) membantu menjaga stabilitas manajemen koneksi saat instance backend melakukan restart cepat.
+- **Dukungan Transaction Pooler (`[ADA]` konfigurasi / `[RENCANA]` prod):** Penggunaan `DATABASE_URL` via Supabase Transaction Pooler (port `6543`) dengan batas pool `max: 3` (Vercel) / `10` (lokal) di `backend/src/config/prisma.ts` membantu menjaga stabilitas manajemen koneksi saat instance backend melakukan restart cepat.

@@ -4,9 +4,9 @@
 Diterima
 
 - **Status Keputusan:** Diterima
-- **Status Implementasi:** `[RENCANA]` (layanan dan endpoint SAW belum diimplementasikan di `backend/src/`)
+- **Status Implementasi:** `[ADA]` (engine murni `backend/src/services/saw.service.ts`, tabel `saw_criteria`, endpoint `GET /api/v1/recommendations/saw` & `GET/PUT /api/v1/admin/saw/weights`, `sawCache` 45s, unit/integrasi Vitest SAW, serta pembuktian data DB live 11 Des di `datasets/saw/dataset_saw.xlsx` & `notebooks/saw/index.ipynb` 11/11 PASS) | `[RENCANA]` (penguncian formal Keputusan #5/#7/#9/#11 & tabel snapshot historis `SawCalculationSnapshot`)
 - **Tanggal Keputusan:** 2026-11-14 *(diperluas dari keputusan awal fondasi proyek)*
-- **Tanggal Pembaruan:** 2026-11-14
+- **Tanggal Pembaruan:** 2026-12-14
 - **Pemutus:** Tim Proyek & Pembimbing Akademik
 - **Pengganti:** Tidak ada
 
@@ -67,20 +67,21 @@ Seluruh perhitungan SAW dijalankan **hanya di backend** sebagai fungsi murni (*p
 ## Dampak Teknis
 
 ### Arsitektur
-- Penempatan layanan murni `SawService` di `backend/` yang terpisah dari layer HTTP controller (`[RENCANA]`).
+- Penempatan layanan murni `saw.service.ts` (`backend/src/services/saw.service.ts`) terpisah dari layer HTTP controller (`backend/src/modules/recommendations/`) dan dilindungi cache `sawCache` 45 detik (`[ADA]`).
 
 ### Database
-- Mengambil kandidat e-book aktif (`Ebook.isActive = true`) beserta kolom kriteria (`price`, `ratingAvg`, `salesCount`, dan kolom lain sesuai Keputusan #9) dari `backend/prisma/schema.prisma`.
-- Penyimpanan konfigurasi bobot dan tabel snapshot SAW masih menunggu keputusan final (`#5`, `#9`, `#11` `[RENCANA]`).
+- Mengambil kandidat e-book aktif (`Ebook.isActive = true`) beserta kolom kriteria (`price`, `ratingAvg`, `salesCount`, `createdAt`, `pageCount`) dan konfigurasi bobot dari tabel `saw_criteria` (`SawCriterion` `[ADA]` di `backend/prisma/schema.prisma`, migrasi `20261126000000_add_saw_criteria`).
+- Penyimpanan snapshot historis rekomendasi (`SawCalculationSnapshot`) serta penguncian final Keputusan `#5`, `#7`, `#9`, `#11` tetap `[RENCANA]`.
 
 ### API
-- Endpoint publik/pelanggan `GET /api/v1/recommendations/saw` (`[RENCANA]`) dan endpoint admin `PUT /api/v1/admin/saw/weights` (`[RENCANA]`).
+- Endpoint publik/pelanggan `GET /api/v1/recommendations/saw` (`[ADA]`) dan endpoint admin `GET/PUT /api/v1/admin/saw/weights` (`[ADA]`). Endpoint snapshot historis `GET /api/v1/admin/saw/audit` tetap `[RENCANA]` (#11).
 
 ### Keamanan
-- Menolak bobot mentah dari klien publik; perubahan bobot dibatasi hanya untuk role `ADMIN` dengan validasi Zod ketat ($\sum w_j = 1.0$).
+- Menolak bobot mentah dari klien publik; perubahan bobot dibatasi hanya untuk role `ADMIN` dengan validasi Zod ketat ($\sum w_j = 1.0$, $w_j > 0$) (`[ADA]`).
 
 ### Pengujian
-- Unit test backend wajib memverifikasi 16 skenario SAW (`TC-SAW-01`–`TC-SAW-16`) dan kesesuaian presisi `toBeCloseTo(expected, 6)` terhadap [`perhitungan-manual.md`](../03-saw/perhitungan-manual.md) (`[RENCANA]`).
+- Unit & integration test backend (`backend/tests/unit/saw.service.test.ts`, `backend/tests/integration/saw-routes.test.ts`, `admin-routes.test.ts`) memverifikasi normalisasi, *edge case*, validasi bobot, dan kesesuaian presisi `toBeCloseTo(expected, 6)` terhadap [`perhitungan-manual.md`](../03-saw/perhitungan-manual.md) (`[ADA]`).
+- Pembuktian silang data aktual DB live (19 e-book aktif, 4 kriteria aktif `C1..C4` + 1 non-aktif `C5`) telah lulus 11/11 pemeriksaan pada 11 Des 2026 di [`dataset_saw.xlsx`](../../datasets/saw/dataset_saw.xlsx) dan [`index.ipynb`](../../notebooks/saw/index.ipynb) (`[ADA]`).
 
 ### Deployment
 - Tidak ada dampak infrastruktur khusus; berjalan di proses runtime backend Express yang sama.
@@ -92,7 +93,7 @@ Seluruh perhitungan SAW dijalankan **hanya di backend** sebagai fungsi murni (*p
 - **Dokumen Modul:** [`ebook-catalog.md`](../06-modules/ebook-catalog.md)
 - **Keputusan Terbuka:** [`keputusan-terbuka.md`](../00-project/keputusan-terbuka.md) (#5, #7, #9, #11 masih `[RENCANA]`)
 - **ADR Terkait:** [`ADR-0001`](./0001-single-seller-b2c.md)
-- **Bukti Teknis:** [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma) (`Ebook.isActive`, `Ebook.price`, `Ebook.ratingAvg`, `Ebook.salesCount`)
+- **Bukti Teknis:** [`backend/src/services/saw.service.ts`](../../backend/src/services/saw.service.ts), [`backend/src/modules/recommendations/recommendation.routes.ts`](../../backend/src/modules/recommendations/recommendation.routes.ts), [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma) (`SawCriterion`, `Ebook`), [`datasets/saw/dataset_saw.xlsx`](../../datasets/saw/dataset_saw.xlsx), [`notebooks/saw/index.ipynb`](../../notebooks/saw/index.ipynb)
 
 ## Catatan
 Keputusan ini mempertahankan keputusan asli `ADR-0002`. Catatan mengenai "penyimpanan snapshot hasil" pada keputusan awal masih berketergantungan pada finalisasi **Keputusan #11** di `keputusan-terbuka.md` (`[RENCANA]`).

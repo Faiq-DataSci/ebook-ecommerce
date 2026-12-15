@@ -1,6 +1,6 @@
 # Panduan Pemeliharaan (`Maintenance Guide`)
 
-**Status:** `[RENCANA]` — Rencana prosedur pemeliharaan rutin setelah sistem memasuki fase produksi (sebagian aturan dokumentasi & perintah build/health check sudah `[ADA]`).  
+**Status:** `[ADA]` (seluruh 4 lapisan aplikasi, 4 migrasi Prisma, `AuditLog`, `scripts/security-check.mjs`, manifest `vercel.json`/`render.yaml`, `@vercel/analytics` & `@vercel/speed-insights`, serta perintah build/test/health) | `[RENCANA]` (eksekusi jadwal pemeliharaan rutin pasca-rilis produksi, APM/alerting, & backup/restore operasional)  
 **Referensi Utama:** [`AGENTS.md`](../../AGENTS.md), [`CHANGELOG.md`](../../CHANGELOG.md), [`SECURITY.md`](../../SECURITY.md), [`docs/05-deployment/deployment-checklist.md`](../05-deployment/deployment-checklist.md), [`docs/07-security/security-guidelines.md`](../07-security/security-guidelines.md).
 
 ---
@@ -10,12 +10,12 @@
 Panduan ini menjadi acuan operasional pasca-rilis untuk menjaga keandalan, keamanan, integritas data, dan kesiapan seluruh komponen sistem **E-Commerce E-Book & SPK (SAW)**:
 
 - **Backend API:** Node.js + Express 5 + TypeScript ESM + Zod + Prisma 7 (`backend/`).
-- **Aplikasi Web:** Admin Web (`web/admin-web/`, TypeScript + Vite) dan Web Pengunjung (`web/pengunjung-web/`, Vite).
-- **Aplikasi Mobile:** Flutter Android (`mobile/ebook_store/`, Riverpod + Dio).
-- **Database & Storage:** PostgreSQL Supabase (pooler port `6543` runtime, direct port `5432` migrasi), Supabase Auth, dan Supabase Storage bucket privat (`ebooks-private`).
-- **Layanan Eksternal:** Payment Gateway (Xendit QRIS) beserta callback webhook.
+- **Aplikasi Web:** Admin Web (`web/admin-web/`, TypeScript + Vite, subpath `/admin/`) dan Web Pengunjung (`web/pengunjung-web/`, TypeScript + Vite, 13 rute).
+- **Aplikasi Mobile:** Flutter Android (`mobile/ebook_store/`, Riverpod + Dio + `pdfrx`, 10 modul fitur).
+- **Database & Storage:** PostgreSQL Supabase (pooler port `6543` runtime, direct port `5432` migrasi), Supabase Auth, dan Supabase Storage bucket privat (`ebooks-private`) + sampul publik (`ebook-covers`).
+- **Layanan Eksternal:** Payment Gateway (Xendit Dynamic QRIS — Test Mode `[ADA]` / Live `[RENCANA]`) beserta callback webhook.
 
-> **Catatan Status:** Karena sistem masih berada pada tahap fondasi pra-produksi, seluruh jadwal dan prosedur operasional produksi di bawah ini berstatus `[RENCANA]` kecuali komponen atau aturan yang telah terbukti tersedia di repository (`[ADA]`).
+> **Catatan Status:** Seluruh implementasi kode 4 lapisan, 4 migrasi SQL Prisma, `AuditLog`, kontrol keamanan, manifest `vercel.json`/`render.yaml`, serta `@vercel/analytics` & `@vercel/speed-insights` telah berstatus `[ADA]` per commit `980c584` (13 Des 2026). Seluruh jadwal dan prosedur operasional pasca-rilis produksi di bawah ini tetap berstatus `[RENCANA]`.
 
 ---
 
@@ -67,9 +67,9 @@ Panduan ini menjadi acuan operasional pasca-rilis untuk menjaga keandalan, keama
 
 | Komponen | Pemeliharaan Rutin | Frekuensi | Tool / Perintah | Status |
 |---|---|---|---|---|
-| **Backend API (`backend/`)** | Health check, cek error log, typecheck/test sebelum rilis, audit dependensi | Harian / Per Rilis | `GET /api/v1/health` (`[ADA]`), `npm run typecheck`, `npm test`, `npm audit` | `[ADA]` (health & skrip) / `[RENCANA]` (operasional) |
-| **Database (`PostgreSQL Supabase`)** | Cek koneksi, backup harian/pra-migrasi, cleanup order `EXPIRED`, `VACUUM`/`ANALYZE` | Harian / Mingguan / Pra-Migrasi | `checkDatabaseConnection()` (`[ADA]`), Supabase Dashboard, `pg_dump`, Prisma CLI | `[ADA]` (helper & `validate`) / `[RENCANA]` (rutin) |
-| **Supabase Storage (`ebooks-private`)** | Verifikasi status bucket tetap privat, cek ukuran storage, bersih file orphan | Mingguan / Bulanan | Supabase Dashboard, helper `createPrivatePdfSignedUrl` | `[ADA]` (helper) / `[RENCANA]` (audit) |
-| **Web (`admin-web` & `pengunjung-web`)** | Audit dependensi, lint & build sebelum deploy, cek uptime halaman | Mingguan / Per Rilis | `npm run lint`, `npm run build` (`[ADA]`), `npm audit` | `[ADA]` (lint/build) / `[RENCANA]` (monitoring) |
-| **Mobile (`mobile/ebook_store`)** | Cek dependensi outdated, analisis statis, unit/widget test, build APK/AAB | Mingguan / Per Rilis | `flutter analyze`, `flutter test` (`[ADA]`), `flutter pub outdated`, `flutter build` | `[ADA]` (analyze/test) / `[RENCANA]` (rilis) |
-| **Payment Gateway & Webhook** | Verifikasi webhook success rate, rotasi server key & webhook secret | Harian / Per 3 Bulan | Log backend, Dashboard Gateway | `[RENCANA]` |
+| **Backend API (`backend/`)** | Health check, cek error log & `AuditLog`, typecheck/test sebelum rilis, audit dependensi | Harian / Per Rilis | `GET /api/v1/health`, `npm run typecheck`, `npm test` (21 file/191 kasus), `npm run test:cloud`, `npm audit` | `[ADA]` (health, `AuditLog`, & skrip) / `[RENCANA]` (operasional & re-run 6–13 Des) |
+| **Database (`PostgreSQL Supabase`)** | Cek koneksi (`test:cloud`), backup harian/pra-migrasi, cleanup order `EXPIRED`, `VACUUM`/`ANALYZE` | Harian / Mingguan / Pra-Migrasi | `verify-cloud-live.ts` (`[ADA]`), Supabase Dashboard, `pg_dump`, Prisma CLI (4 migrasi `[ADA]`) | `[ADA]` (skema, 4 migrasi, & skrip) / `[RENCANA]` (readiness DB & rutin prod) |
+| **Supabase Storage (`ebooks-private` & `ebook-covers`)** | Verifikasi status bucket tetap privat, cek ukuran storage, bersih file orphan | Mingguan / Bulanan | Supabase Dashboard, `createPrivatePdfSignedUrl`, `upload-pdf-url`, `deleteEbookStorageAssets` | `[ADA]` (endpoint & best-effort cleanup) / `[RENCANA]` (audit & sweep terjadwal) |
+| **Web (`admin-web` & `pengunjung-web`)** | Audit dependensi, typecheck/lint/build sebelum deploy, pantau metrik web & uptime | Mingguan / Per Rilis | `npm run lint`, `npm run build` (`tsc --noEmit` + Vite), `@vercel/analytics` & `@vercel/speed-insights` (`[ADA]` 8 Des), `npm audit` | `[ADA]` (build & Vercel telemetry) / `[RENCANA]` (uptime alert eksternal) |
+| **Mobile (`mobile/ebook_store`)** | Cek dependensi outdated, analisis statis, unit/widget test, build APK/AAB | Mingguan / Per Rilis | `flutter analyze`, `flutter test` (26 file `[ADA]`), `flutter pub outdated`, `flutter build` | `[ADA]` (analyze/test) / `[RENCANA]` (re-run 26 file & rilis APK/AAB) |
+| **Payment Gateway & Webhook (Xendit QRIS)** | Verifikasi webhook success rate, `AuditLog`, rotasi server key & webhook secret | Harian / Per 3 Bulan | `POST /payments/webhook`, `audit_logs`, Dashboard Xendit | `[ADA]` (Test Mode & `AuditLog`) / `[RENCANA]` (Xendit Live & monitoring rutin) |

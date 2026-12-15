@@ -58,14 +58,18 @@ Menjaga seluruh pustaka pada `backend/`, `web/admin-web/`, `web/pengunjung-web/`
 | Paket | Versi Terkunci di Manifest | Komponen | Kritis? | Catatan | Status |
 |---|---|---|---|---|---|
 | `express` | `^5.3.0` | `backend/` | Ya | Express 5 ESM | `[ADA]` |
-| `typescript` | `^7.0.2` (backend) / `^6.0.3` (admin-web) | `backend/`, `admin-web/` | Ya | `pengunjung-web` masih `.jsx` tanpa TS | `[ADA]` |
+| `typescript` | `^7.0.2` (backend) / `^6.0.3` (`admin-web` & `pengunjung-web`) | `backend/`, `admin-web/`, `pengunjung-web/` | Ya | Seluruh web sudah 100% TypeScript (0 `.jsx`) | `[ADA]` |
 | `zod` | `^4.6.7` | `backend/` | Ya | Validasi env & request HTTP | `[ADA]` |
 | `prisma` / `@prisma/client` / `@prisma/adapter-pg` | `^7.10.1` / `^7.10.0` | `backend/` | Ya | Cek `dist-tags` sebelum upgrade | `[ADA]` |
-| `vitest` / `supertest` | `^5.1.0` / `^7.3.2` | `backend/` | Ya | Runner unit & integration test | `[ADA]` |
+| `multer` | `^2.5.0` | `backend/` | Sedang | Unggah multipart sampul & PDF admin | `[ADA]` |
+| `vitest` / `supertest` | `^5.1.0` / `^7.3.2` | `backend/` | Ya | Runner unit & integration test (21 file / 191 kasus) | `[ADA]` |
 | `react` / `vite` | `^19.3.1` / `^8.3.6` | `web/admin-web/`, `web/pengunjung-web/` | Ya | UI web & bundler statis | `[ADA]` |
+| `@vercel/analytics` / `@vercel/speed-insights` | `^2.0.1` / `^2.1.1` | `web/admin-web/`, `web/pengunjung-web/` | Sedang | Telemetri Web Analytics & Core Web Vitals (8 Des 2026) | `[ADA]` |
+| `pdfjs-dist` | `^6.5.438` | `web/pengunjung-web/` | Ya | *In-app PDF canvas reader* web | `[ADA]` |
 | Dart SDK | `^3.12.0` | `mobile/ebook_store/` | Ya | Teruji dengan Flutter `3.44.0` | `[ADA]` |
 | `flutter_riverpod` | `^2.6.1` | `mobile/ebook_store/` | Ya | State management wajib (`mobile/AGENTS.md`) | `[ADA]` |
 | `dio` | `^5.8.0+1` | `mobile/ebook_store/` | Ya | HTTP client wajib (`mobile/AGENTS.md`) | `[ADA]` |
+| `flutter_secure_storage` / `pdfrx` | `^9.2.4` / `^2.4.8` | `mobile/ebook_store/` | Ya | Penyimpanan token terenkripsi & *in-app PDF reader* | `[ADA]` |
 
 ---
 

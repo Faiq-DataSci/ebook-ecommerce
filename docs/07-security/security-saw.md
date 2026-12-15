@@ -1,6 +1,6 @@
 # Keamanan Modul SPK SAW (`SAW Module Security`)
 
-**Status:** `[ADA]` (keputusan arsitektur `ADR-0002` backend-only) | `[RENCANA]` (implementasi service SAW & endpoint admin/publik)  
+**Status:** `[ADA]` (keputusan `ADR-0002`, engine murni `backend/src/services/saw.service.ts`, tabel `saw_criteria`, endpoint `GET /api/v1/recommendations/saw` & `GET/PUT /api/v1/admin/saw/weights`, `sawCache` 45s, unit/integrasi Vitest SAW, serta pembuktian data DB live 11 Des di `datasets/saw/dataset_saw.xlsx` & `notebooks/saw/index.ipynb` 11/11 PASS) | `[RENCANA]` (penguncian formal Keputusan #5/#7/#9/#11 & tabel snapshot historis `SawCalculationSnapshot`)  
 **Sumber:** [`ADR-0002`](../adr/0002-backend-only-saw.md), [`docs/03-saw/saw-backend-contract.md`](../03-saw/saw-backend-contract.md), [`docs/03-saw/saw-method.md`](../03-saw/saw-method.md).
 
 ---
@@ -23,29 +23,29 @@ Perhitungan *Simple Additive Weighting* (SAW) — pengambilan matriks keputusan 
 
 ## 2. Validasi Bobot & Penanganan Edge Case
 
-- **Validasi Bobot:** Setiap bobot kriteria `w_j > 0` (tidak negatif, tidak nol) dan `|Σ w_j - 1.0| <= 1e-6`.
-- **Error Konfigurasi:** Jika bobot tidak valid -> kembalikan `SAW_CONFIGURATION_INVALID` (`400` saat admin memperbarui bobot, `500` saat runtime konfigurasi rusak).
-- **Guard Pembagi Nol & `NaN`/`Infinity`:** Normalisasi benefit/cost wajib menangani nilai maksimum/minimum `0` (mis. `ratingAvg = 0` untuk e-book baru) agar tidak menghasilkan `NaN` atau `Infinity`.
+- **Validasi Bobot (`[ADA]`):** Setiap bobot kriteria wajib `w_j > 0` (tidak negatif, tidak nol) dan `|Σ w_j - 1.0| <= 1e-6` di `saw.service.ts` dan skema Zod `admin.schema.ts`.
+- **Error Konfigurasi (`[ADA]`):** Jika bobot tidak valid -> kembalikan `400 SAW_CONFIGURATION_INVALID` (`400 SAW_DATA_INVALID` bila terdapat nilai matriks negatif).
+- **Guard Pembagi Nol & `NaN`/`Infinity` (`[ADA]`):** Normalisasi benefit/cost menangani nilai nol (`null ?? 0`, Cost `x_ij = 0 -> 1.0` kecuali semua 0 -> `0`, Benefit max `0 -> 0`) agar output selalu *finite* tanpa `NaN` atau `Infinity`.
 
 ---
 
 ## 3. Anti-Tampering & Otorisasi
 
-- Endpoint `GET /api/v1/recommendations/saw` tidak menerima parameter bobot dari klien publik.
-- Endpoint `GET /api/v1/admin/saw/weights` dan `PUT /api/v1/admin/saw/weights` dilindungi oleh `authenticate` + `authorize('ADMIN')`. Pelanggan (`CUSTOMER`) yang mencoba mengakses ditolak dengan `403 FORBIDDEN`.
+- Endpoint `GET /api/v1/recommendations/saw` (`[ADA]`) hanya menerima filter `categoryId` & `limit` dan tidak menerima parameter bobot dari klien publik.
+- Endpoint `GET /api/v1/admin/saw/weights` dan `PUT /api/v1/admin/saw/weights` (`[ADA]`) dilindungi oleh `authenticate` + `authorize('ADMIN')` + `sensitiveEndpointLimiter`. Pelanggan (`CUSTOMER`) yang mencoba mengakses ditolak dengan `403 FORBIDDEN`.
 
 ---
 
 ## 4. Proteksi Data Internal pada Respons SAW
 
-- Respons rekomendasi SAW hanya mengembalikan metadata publik e-book (`id`, `title`, `author`, `price`, `coverUrl`, `ratingAvg`, `salesCount`), `rank`, dan skor `V_i`.
-- **`storagePath`**, query SQL mentah, dan stack trace internal **tidak boleh** dikirim ke klien.
+- Respons rekomendasi SAW (`[ADA]`) hanya mengembalikan metadata publik e-book (`ebookId`, `title`, `author`, `price`, `coverUrl`, `ratingAvg`, `salesCount`, `category`), `rank`, `sawScore` (presisi penuh), `displayScore` (3 desimal), dan `meta.activeCriteria`.
+- **`storagePath`**, query SQL mentah, dan stack trace internal **tidak pernah** dikirim ke klien (`[ADA]`).
 
 ---
 
 ## 5. Ketergantungan Keputusan Terbuka Terkait SAW
 
-- **#5:** Hak ubah bobot SAW (Admin vs bobot tetap) `[RENCANA]`.
-- **#7:** Perlakuan e-book tanpa rating (`ratingAvg = 0`) `[RENCANA]`.
-- **#9:** Jumlah kriteria SAW (4 vs 5 kriteria) `[RENCANA]`.
-- **#11:** Penyimpanan snapshot historis SAW untuk audit trail `[RENCANA]`.
+- **#5:** Hak ubah bobot SAW — Admin-only `PUT /admin/saw/weights` sudah `[ADA]`; keputusan preset bobot pelanggan masih `[RENCANA]`.
+- **#7:** Perlakuan e-book tanpa rating (`ratingAvg = 0`) — teknis `0/max = 0` sudah `[ADA]` di `saw.service.ts`; pengesahan kebijakan bisnis/akademik formal masih `[RENCANA]`.
+- **#9:** Jumlah kriteria SAW — tabel `saw_criteria` + 4 kriteria aktif `C1..C4` (bukti 11 Des 11/11 PASS) sudah `[ADA]`; penguncian formal lintas dokumen masih `[RENCANA]`.
+- **#11:** Penyimpanan snapshot historis SAW (`SawCalculationSnapshot` & `GET /admin/saw/audit`) masih `[RENCANA]`.

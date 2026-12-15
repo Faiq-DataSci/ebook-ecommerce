@@ -1,7 +1,7 @@
 # Gambaran Umum API (`API Overview`)
 
 > **Status Dokumen:** `[ADA]` (Dokumentasi gambaran umum API; sumber kanonik terbaru ada pada [`docs/02-api/api-overview.md`](../02-api/api-overview.md) dan [`docs/02-api/api-spec.yaml`](../02-api/api-spec.yaml))
-> **Status Implementasi Aktual:** `[ADA]` (Seluruh endpoint Health, Callback HTML `GET /` & `GET /auth/verified`, Auth/Profil, Katalog Publik, Ulasan & Rating, Rekomendasi SAW, Pesanan & Pembatalan, Webhook Dual-Mode & Demo QRIS, Akses Signed URL, Transaksi Pelanggan, serta seluruh endpoint Admin CRUD/Monitoring/Laporan/SAW pada [`backend/src/app.ts`](../../backend/src/app.ts)) | `[RENCANA]` (Rute pembayaran terpisah `POST /payments` & `GET /payments/:id` bila diperlukan, endpoint audit snapshot SAW `GET /admin/saw/audit`, serta verifikasi E2E live lintas platform penuh)
+> **Status Implementasi Aktual:** `[ADA]` (Seluruh endpoint Health, Callback HTML `GET /` & `GET /auth/verified`, Auth/Profil, Katalog Publik, Ulasan & Rating, Rekomendasi SAW, Pesanan & Pembatalan, Webhook Dual-Mode & Demo QRIS, Akses Signed URL, Transaksi Pelanggan, serta seluruh endpoint Admin CRUD/Monitoring/Laporan/SAW termasuk `POST /admin/ebooks/upload-pdf-url` pada [`backend/src/app.ts`](../../backend/src/app.ts)) | `[RENCANA]` (Rute pembayaran terpisah `POST /payments` & `GET /payments/:id` bila diperlukan, endpoint audit snapshot SAW `GET /admin/saw/audit`, serta verifikasi E2E live lintas platform penuh)
 > **Sumber Kebenaran Utama:** [`api-spec.yaml`](../02-api/api-spec.yaml) & [`docs-proyek-ebook-ecommerce.md`](../docs-proyek-ebook-ecommerce.md)
 
 ---
@@ -84,7 +84,7 @@ Berdasarkan [`backend/src/app.ts`](../../backend/src/app.ts) dan [`api-spec.yaml
   - Katalog, Ulasan, & Akses PDF: `GET /api/v1/categories`, `GET /api/v1/ebooks`, `GET /api/v1/ebooks/:id`, `GET/POST /api/v1/ebooks/:id/reviews`, `DELETE /api/v1/ebooks/:id/reviews/me`, `GET /api/v1/ebooks/:id/access-url`.
   - SPK SAW: `GET /api/v1/recommendations/saw`.
   - Pesanan, Webhook, Demo QRIS, & Transaksi: `POST /api/v1/orders` (termasuk QRIS Xendit & free Rp 0), `GET /api/v1/orders/me`, `GET /api/v1/orders/:id`, `POST /api/v1/orders/:id/cancel`, `POST /api/v1/payments/webhook` (dual-mode), `/api/v1/payments/demo-qris/{status,lookup,pay}`, `GET /api/v1/transactions/my`.
-  - Admin (`authenticate` + `authorize('ADMIN')`): `GET /admin/ping`, `GET /admin/dashboard`, `GET/PUT /admin/saw/weights`, CRUD `/admin/ebooks` (+ `upload-cover`, `upload-pdf`, `:id/status`), CRUD `/admin/categories`, CRUD `/admin/authors`, `/admin/customers*`, `/admin/orders*` (+ `:id/access`, `:id/simulate-payment`), `GET /admin/payments`, `GET /admin/transactions`, `GET /admin/reports/sales`, `PATCH /admin/accesses/:id`.
+  - Admin (`authenticate` + `authorize('ADMIN')`): `GET /admin/ping`, `GET /admin/dashboard`, `GET/PUT /admin/saw/weights`, CRUD `/admin/ebooks` (+ `upload-cover`, `upload-pdf-url`, `upload-pdf`, `:id/status`), CRUD `/admin/categories`, CRUD `/admin/authors`, `/admin/customers*`, `/admin/orders*` (+ `:id/access`, `:id/simulate-payment`), `GET /admin/payments`, `GET /admin/transactions`, `GET /admin/reports/sales`, `PATCH /admin/accesses/:id`.
 - **Masih `[RENCANA]`:**
   1. **Pembayaran terpisah (rancangan awal):** `POST /api/v1/payments`, `GET /api/v1/payments/:id` *(saat ini tergabung pada `POST /api/v1/orders` dan `GET /api/v1/orders/:id`)*.
   2. **Audit Snapshot SAW (Keputusan #11):** `GET /api/v1/admin/saw/audit` (`SawCalculationSnapshot`).

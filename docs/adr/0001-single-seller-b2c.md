@@ -4,9 +4,9 @@
 Diterima
 
 - **Status Keputusan:** Diterima
-- **Status Implementasi:** `[RENCANA]` (fitur bisnis belum berjalan; enum `UserRole` sudah `[ADA]` di `schema.prisma`)
+- **Status Implementasi:** `[ADA]` (seluruh lapisan B2C telah diimplementasikan pada `backend/`, `web/admin-web/`, `web/pengunjung-web/`, dan `mobile/ebook_store`, dengan 12 model pada `schema.prisma` dan RBAC `CUSTOMER`/`ADMIN` aktif)
 - **Tanggal Keputusan:** 2026-11-14 *(diperluas dari keputusan awal fondasi proyek)*
-- **Tanggal Pembaruan:** 2026-11-14
+- **Tanggal Pembaruan:** 2026-12-14
 - **Pemutus:** Tim Proyek & Pemilik Proyek
 - **Pengganti:** Tidak ada
 
@@ -53,7 +53,7 @@ Sistem dirancang sebagai e-commerce e-book **single-seller (B2C)** dengan hanya 
 ## Konsekuensi
 
 ### Positif
-- Skema database fokus pada entitas inti (`User`, `Category`, `Ebook`, `Order`, `OrderItem`, `Payment`, `Transaction`, `EbookAccess`).
+- Skema database fokus pada 12 entitas inti B2C (`User`, `Category`, `Author`, `Ebook`, `Order`, `OrderItem`, `Payment`, `Transaction`, `EbookAccess`, `AuditLog`, `SawCriterion`, `EbookReview`) tanpa tabel multi-vendor.
 - Alur transaksi dan rekonsiliasi pembayaran ke satu rekening merchant menjadi sederhana dan jelas.
 - Kontrol otorisasi RBAC terpusat dan mudah diuji.
 
@@ -77,7 +77,7 @@ Sistem dirancang sebagai e-commerce e-book **single-seller (B2C)** dengan hanya 
 - Pemisahan jalur endpoint menjadi endpoint publik/pelanggan (`/api/v1/ebooks*`, `/api/v1/orders*`, `/api/v1/payments*`) dan endpoint administrasi (`/api/v1/admin/*`).
 
 ### Keamanan
-- Penegakan RBAC 2 peran di backend melalui middleware `authenticate` dan `authorize('ADMIN')` (`[ADA]` kerangka di `auth.middleware.ts`).
+- Penegakan RBAC 2 peran akun (`CUSTOMER` dan `ADMIN`, plus akses publik `Pengunjung`) di backend melalui middleware `authenticate` dan `authorize('ADMIN')` (`[ADA]` aktif di `auth.middleware.ts` & seluruh rute terproteksi).
 
 ### Pengujian
 - Skenario uji otorisasi cukup memvalidasi 2 peran (`CUSTOMER` vs `ADMIN`) tanpa skenario isolasi antar-vendor.

@@ -4,9 +4,9 @@
 Diterima
 
 - **Status Keputusan:** Diterima (Keputusan #3 `[ADA]` di `keputusan-terbuka.md`)
-- **Status Implementasi:** `[RENCANA]` (integrasi SDK/API gateway & endpoint webhook belum ada; model DB `Payment` & `Transaction` sudah `[ADA]` di `schema.prisma`)
+- **Status Implementasi:** `[ADA]` di Test Mode (adapter Xendit Dynamic QRIS `xendit.client.ts`, inisiasi QRIS tergabung di `POST /api/v1/orders`, `POST /api/v1/payments/webhook` dengan verifikasi `x-callback-token` + HMAC-SHA512 `timingSafeEqual`, cek nominal, idempotensi, `prisma.$transaction`, utilitas `/payments/demo-qris/*`, & suite tes pembayaran) | `[RENCANA]` (aktivasi Xendit Production Mode live & migrasi perbaikan drift `payments.provider DEFAULT 'midtrans'`)
 - **Tanggal Keputusan:** 2026-11-14
-- **Tanggal Pembaruan:** 2026-11-14
+- **Tanggal Pembaruan:** 2026-12-14
 - **Pemutus:** Pemilik Proyek & Tim Pengembang
 - **Pengganti:** Tidak ada
 
@@ -67,19 +67,19 @@ Sistem menggunakan integrasi **payment gateway nyata (Xendit QRIS)** sejak awal 
 ## Dampak Teknis
 
 ### Arsitektur
-- Pola komunikasi asinkron: Klien -> Backend (`POST /payments`) -> Payment Gateway -> Webhook Callback -> Backend (`POST /payments/webhook`).
+- Pola komunikasi asinkron (`[ADA]`): Klien -> Backend (`POST /api/v1/orders` yang sekaligus menginisiasi Xendit Dynamic QRIS via `POST /qr_codes`, atau langsung lunas untuk pesanan gratis `Rp 0`) -> Webhook Callback (`POST /api/v1/payments/webhook`) dan sinkronisasi status via `GET /api/v1/orders/:id`.
 
 ### Database
-- Model `Payment` (`externalRef`, `amount`, `status: PaymentStatus`, `paidAt`) dan `Transaction` (`orderId @unique`, `paymentId @unique`, `transactionCode @unique`) sudah tersedia di `backend/prisma/schema.prisma` (`[ADA]`).
+- Model `Payment` (`provider`, `externalRef @unique`, `qrPayload`, `amount`, `status: PaymentStatus`, `expiresAt`, `paidAt`) dan `Transaction` (`orderId @unique`, `paymentId @unique`, `transactionCode @unique`, `recordedAt`) sudah tersedia di `backend/prisma/schema.prisma` (`[ADA]`). *(Catatan drift `[RENCANA]`: SQL `init` masih memuat `DEFAULT 'midtrans'` untuk `payments.provider` sedangkan `schema.prisma` memakai `@default("xendit")`.)*
 
 ### API
-- Endpoint inisiasi pembayaran `POST /api/v1/payments` dan callback publik `POST /api/v1/payments/webhook` (`[RENCANA]`).
+- Inisiasi pembayaran Xendit QRIS tergabung di `POST /api/v1/orders` (`[ADA]`; rute `/payments` terpisah tidak dipakai), callback publik `POST /api/v1/payments/webhook` (`[ADA]`), serta utilitas demo `GET /payments/demo-qris/status`, `POST /payments/demo-qris/lookup`, `POST /payments/demo-qris/pay` (`[ADA]` khusus Test Mode).
 
 ### Keamanan
-- Webhook wajib memverifikasi signature kriptografis memakai `PAYMENT_GATEWAY_WEBHOOK_SECRET`, memeriksa kecocokan `Payment.amount` vs `Order.totalAmount`, menerapkan idempotensi terhadap pengiriman ulang webhook, dan membungkus pembaruan dalam `prisma.$transaction` (`[RENCANA]`).
+- Webhook memverifikasi `x-callback-token` (Xendit) dan signature HMAC-SHA512 memakai `timingSafeEqual` dengan `PAYMENT_GATEWAY_WEBHOOK_SECRET`, memeriksa kecocokan `Payment.amount` vs `Order.totalAmount`, menerapkan idempotensi terhadap pengiriman ulang webhook (`idempotentReplay: true`), dan membungkus pembaruan dalam `prisma.$transaction` (`[ADA]`).
 
 ### Pengujian
-- Suite `TC-PAY-*` dan pengujian webhook sandbox (sukses, gagal, kedaluwarsa, signature invalid, webhook duplikat) (`[RENCANA]`).
+- Suite unit & integrasi `backend/tests/unit/payment.service.test.ts` dan `backend/tests/integration/order-payment-routes.test.ts` memverifikasi skenario sukses, gagal, kedaluwarsa, signature invalid, nominal tidak cocok, dan replay idempoten (`[ADA]`; uji transaksi uang asli pada mode produksi live `[RENCANA]`).
 
 ### Deployment
 - Membutuhkan `PAYMENT_GATEWAY_SERVER_KEY` dan `PAYMENT_GATEWAY_WEBHOOK_SECRET` yang disimpan eksklusif di environment backend (`env.ts` `[ADA]`), serta URL webhook HTTPS publik pada hosting backend.
@@ -91,7 +91,7 @@ Sistem menggunakan integrasi **payment gateway nyata (Xendit QRIS)** sejak awal 
 - **Dokumen Modul:** [`payment-management.md`](../06-modules/payment-management.md)
 - **Keputusan Terbuka:** [`keputusan-terbuka.md`](../00-project/keputusan-terbuka.md) (#3 `[ADA]`)
 - **ADR Terkait:** [`ADR-0004`](./0004-supabase-auth.md), [`ADR-0006`](./0006-pdf-storage-privat-signed-url.md)
-- **Bukti Teknis:** [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma) (`Payment`, `Transaction`, `PaymentStatus`), [`backend/src/config/env.ts`](../../backend/src/config/env.ts)
+- **Bukti Teknis:** [`backend/src/integrations/payment/xendit.client.ts`](../../backend/src/integrations/payment/xendit.client.ts), [`backend/src/modules/payments/payment.service.ts`](../../backend/src/modules/payments/payment.service.ts), [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma) (`Payment`, `Transaction`, `PaymentStatus`), [`backend/src/config/env.ts`](../../backend/src/config/env.ts)
 
 ## Catatan
-Keputusan memakai payment gateway nyata sudah final (`Diterima`), namun pemilihan penyedia spesifik pada **Xendit Dynamic QRIS** serta pemasangan SDK/adapter terkait di `backend/package.json` masih terbuka sebelum implementasi modul pembayaran (`[RENCANA]`).
+Penyedia payment gateway yang diimplementasikan adalah **Xendit Dynamic QRIS** (`PAYMENT_GATEWAY_PROVIDER=xendit`, adapter REST `xendit.client.ts` tanpa SDK pihak ketiga) dan sudah aktif pada **Test Mode** (`[ADA]`). Aktivasi mode produksi live (`PAYMENT_GATEWAY_IS_PRODUCTION=true`) beserta pendaftaran URL webhook produksi tetap berstatus `[RENCANA]`.

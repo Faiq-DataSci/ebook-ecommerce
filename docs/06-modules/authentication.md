@@ -32,9 +32,9 @@ flowchart LR
 
 - **Supabase Auth:** Menangani registrasi, login (`email` + `password`), reset password, dan penerbitan JWT. Backend tidak menyimpan `password_hash`.
 - **Backend Express:**
-  - `auth.middleware.ts` (`[ADA]` kerangka): Memverifikasi Bearer JWT dan menegakkan `authorize(role)` (`[ADA]` teruji di `GET /api/v1/admin/ping`).
-  - `POST /api/v1/auth/sync` (`[ADA]`): Menyinkronkan claim Supabase (`sub`, `email`) ke model `User` di PostgreSQL.
-  - Helper `validate` (`backend/src/middleware/validate.ts` `[ADA]`) & `sendSuccess` (`backend/src/utils/response.ts` `[ADA]`).
+  - `auth.middleware.ts` (`[ADA]` penuh): Memverifikasi Bearer JWT via Supabase Auth + `authCache` (30 dtk), menegakkan kill-switch `User.isActive`, mencatat `AuditLog`, serta menegakkan `authorize(role)` (`CUSTOMER`/`ADMIN`).
+  - `GET /api/v1/auth/public-config`, `POST /api/v1/auth/sync`, & halaman callback HTML non-API `GET /` & `GET /auth/verified` (`[ADA]`): Menyediakan konfigurasi publik, halaman verifikasi email ber-CSP nonce, dan sinkronisasi claim Supabase (`sub`, `email`) ke model `User` di PostgreSQL.
+  - Helper `validate` (`backend/src/middlewares/validate.middleware.ts` `[ADA]`) & `sendSuccess` (`backend/src/utils/response.ts` `[ADA]`).
 - **PostgreSQL (`users`):** Menyimpan profil aplikasi (`role`, `isActive`, `fullName`, `phone`, `supabaseUserId`).
 - **Klien:** Menyimpan token sesi secara aman (`flutter_secure_storage` di `mobile/ebook_store/pubspec.yaml` `[ADA]`).
 
@@ -66,11 +66,14 @@ flowchart LR
 
 | Endpoint | Method | Authentication | Authorization | Deskripsi | Status |
 |---|---|---|---|---|---|
+| `/`, `/auth/verified` *(non-API HTML)* | `GET` | Publik | Publik | Halaman callback verifikasi email Supabase Auth (CSP nonce, `no-store`, auto-sync) | `[ADA]` |
+| `/api/v1/auth/public-config` | `GET` | Publik | Publik | Konfigurasi publik non-rahasia Supabase Auth untuk klien | `[ADA]` |
 | `/api/v1/auth/sync` | `POST` | Bearer JWT | `CUSTOMER` / `ADMIN` | Sinkronisasi profil Supabase Auth ke DB `users` | `[ADA]` |
 | `/api/v1/users/me` | `GET` | Bearer JWT | `CUSTOMER` / `ADMIN` | Mengambil profil pengguna aktif | `[ADA]` |
 | `/api/v1/users/me` | `PATCH` | Bearer JWT | `CUSTOMER` / `ADMIN` | Memperbarui `fullName` dan `phone` sendiri | `[ADA]` |
 | `/api/v1/admin/customers` | `GET` | Bearer JWT | `ADMIN` | Daftar pelanggan terpaginasi + pencarian | `[ADA]` |
 | `/api/v1/admin/customers/:id` | `GET` | Bearer JWT | `ADMIN` | Detail pelanggan beserta ringkasan pesanan | `[ADA]` |
+| `/api/v1/admin/customers/:id/status` | `PATCH` | Bearer JWT | `ADMIN` | Aktivasi / nonaktivasi akun pelanggan (*kill-switch* `isActive` + invalidasi `authCache`) | `[ADA]` |
 
 ### Kontrak Request, Response (`"DATA SIMULASI"`), & Validasi Zod (`[ADA]`)
 
@@ -217,11 +220,11 @@ stateDiagram-v2
 
 ## L. Test Case Referensi (`docs/09-testing/test-cases.md`)
 
-- `TC-AUTH-01` s.d. `TC-AUTH-03`: Guard 401/403, `/auth/sync`, `/users/me`, & `/admin/*` teruji pada `user-auth-routes.test.ts` (8 tes), `user.service.test.ts` (6 tes), & `admin-routes.test.ts` (56 tes) (`[ADA]`).
+- `TC-AUTH-01` s.d. `TC-AUTH-03`: Guard 401/403, callback HTML `GET /` & `/auth/verified`, `/auth/public-config`, `/auth/sync`, `/users/me`, & `/admin/*` teruji pada `user-auth-routes.test.ts` (**10 tes**: 8 lulus 5 Des + 2 callback `e6e102d` menunggu re-run), `user.service.test.ts` (6 tes), & `admin-routes.test.ts` (**60 tes**) (`[ADA]`).
 
 ---
 
 ## M. Status Implementasi
 
-- **`[ADA]`:** Middleware `authenticate` (Supabase JWT + kill-switch `User.isActive` + `authCache` + audit log) & `authorize`, endpoint `GET /api/v1/auth/public-config`, `POST /api/v1/auth/sync`, `GET/PATCH /api/v1/users/me`, `GET /api/v1/admin/customers`, `GET /api/v1/admin/customers/:id`, `PATCH /api/v1/admin/customers/:id/status`, serta antarmuka login/registrasi/profil pada `admin-web`, `pengunjung-web`, dan `ebook_store`.
-- **`[RENCANA]`:** Audit penetrasi runtime live & uji E2E live lintas perangkat.
+- **`[ADA]`:** Middleware `authenticate` (Supabase JWT + kill-switch `User.isActive` + `authCache` + audit log) & `authorize`, halaman callback `GET /` & `GET /auth/verified`, endpoint `GET /api/v1/auth/public-config`, `POST /api/v1/auth/sync`, `GET/PATCH /api/v1/users/me`, `GET /api/v1/admin/customers`, `GET /api/v1/admin/customers/:id`, `PATCH /api/v1/admin/customers/:id/status`, serta antarmuka login/registrasi/profil pada `admin-web`, `pengunjung-web` (fix layout auth 7 Des), dan `ebook_store`.
+- **`[RENCANA]`:** Audit penetrasi runtime live, uji E2E live lintas perangkat, re-run tes 6–13 Des, serta penyelarasan lookup `dbUser.role` di `auth.middleware.ts:92` (saat ini membaca `app_metadata.role`).

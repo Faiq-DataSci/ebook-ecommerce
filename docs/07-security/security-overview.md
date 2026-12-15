@@ -57,9 +57,9 @@ sequenceDiagram
     Client->>API: Request + Header Authorization: Bearer JWT
     API->>Auth: Verifikasi token (supabase.auth.getUser) [ADA]
     Auth-->>API: Klaim pengguna (id, email, app_metadata.role)
-    API->>DB: Validasi role, isActive, dan EbookAccess [RENCANA]
+    API->>DB: Validasi isActive, EbookAccess, & audit_logs [ADA] (lookup dbUser.role [RENCANA])
     DB-->>API: Hasil validasi
-    API->>Storage: Buat signed URL sementara (Service Role) [ADA helper]
+    API->>Storage: Buat signed URL sementara (Service Role) [ADA]
     Storage-->>API: Signed URL (TTL singkat)
     API-->>Client: Signed URL sementara
 ```
@@ -82,15 +82,15 @@ sequenceDiagram
 
 | Dokumen | Fokus | Status |
 |---|---|---|
-| [`security-overview.md`](./security-overview.md) | Gambaran umum, matriks 15 domain, & kebijakan inti | `[ADA]` kerangka / `[RENCANA]` prod |
-| [`security-guidelines.md`](./security-guidelines.md) | Pedoman praktis pengembangan aman (Backend, Web, Mobile) | `[ADA]` aturan / `[RENCANA]` praktik |
-| [`security-architecture.md`](./security-architecture.md) | Arsitektur berlapis, 7 *trust boundary*, mediator backend, matriks port | `[ADA]` kerangka / `[RENCANA]` prod |
-| [`security-authentication.md`](./security-authentication.md) | Supabase Auth vs Backend, RBAC, `401` vs `403`, anti-IDOR, `/auth/sync` | `[ADA]` kerangka / `[RENCANA]` sync |
-| [`security-data-protection.md`](./security-data-protection.md) | Proteksi PDF, PII, secret, integritas transaksi, & data retention | `[ADA]` parsial / `[RENCANA]` penuh |
-| [`security-payment.md`](./security-payment.md) | Keamanan pembayaran, signature webhook, idempotensi, & atomisitas | `[RENCANA]` |
-| [`security-api-hardening.md`](./security-api-hardening.md) | Zod, Helmet, CORS, rate limiting, sanitasi error, anti-injection, TLS | `[ADA]` dasar / `[RENCANA]` penuh |
-| [`security-saw.md`](./security-saw.md) | Keamanan SPK SAW, anti-tampering bobot, & proteksi data internal | `[ADA]` ADR-0002 / `[RENCANA]` kode |
-| [`security-threat-model.md`](./security-threat-model.md) | Model ancaman STRIDE per komponen & matriks risiko | `[RENCANA]` |
-| [`security-audit-checklist.md`](./security-audit-checklist.md) | Checklist audit pra-rilis, pasca-rilis, & template hasil audit | `[RENCANA]` |
-| [`security-traceability.md`](./security-traceability.md) | Keterlacakan `NFR-01`–`NFR-08`, `AGENTS.md`, & keputusan ke bukti | `[ADA]` pemetaan |
-| [`security-gap-register.md`](./security-gap-register.md) | Register kesenjangan keamanan aktual & keputusan terbuka | `[ADA]` register audit |
+| [`security-overview.md`](./security-overview.md) | Gambaran umum, matriks 15 domain, & kebijakan inti | `[ADA]` kontrol aplikasi / `[RENCANA]` prod & pentest |
+| [`security-guidelines.md`](./security-guidelines.md) | Pedoman praktis pengembangan aman (Backend, Web, Mobile) | `[ADA]` aturan & implementasi / `[RENCANA]` audit prod |
+| [`security-architecture.md`](./security-architecture.md) | Arsitektur berlapis, 7 *trust boundary*, mediator backend, matriks port | `[ADA]` kontrol & integrasi / `[RENCANA]` prod live |
+| [`security-authentication.md`](./security-authentication.md) | Supabase Auth vs Backend, RBAC, `401` vs `403`, anti-IDOR, `/auth/sync` | `[ADA]` aktif / `[RENCANA]` `dbUser.role` & non-`localStorage` |
+| [`security-data-protection.md`](./security-data-protection.md) | Proteksi PDF, PII, secret, integritas transaksi, & data retention | `[ADA]` kontrol kode / `[RENCANA]` `BR-ACC-06`, RLS, retensi/backup |
+| [`security-payment.md`](./security-payment.md) | Keamanan pembayaran, signature webhook, idempotensi, & atomisitas | `[ADA]` Test Mode / `[RENCANA]` Xendit produksi live |
+| [`security-api-hardening.md`](./security-api-hardening.md) | Zod, Helmet, CORS, rate limiting, sanitasi error, anti-injection, TLS | `[ADA]` aktif di `app.ts` / `[RENCANA]` TLS & domain prod |
+| [`security-saw.md`](./security-saw.md) | Keamanan SPK SAW, anti-tampering bobot, & proteksi data internal | `[ADA]` engine, DB, API, test, bukti 11 Des / `[RENCANA]` #5,#7,#9,#11 |
+| [`security-threat-model.md`](./security-threat-model.md) | Model ancaman STRIDE per komponen & matriks risiko | `[ADA]` mitigasi kode (17 ancaman) / `[RENCANA]` pentest live |
+| [`security-audit-checklist.md`](./security-audit-checklist.md) | Checklist audit pra-rilis, pasca-rilis, & template hasil audit | `[ADA]` kontrol & scan statis / `[RENCANA]` audit live & pasca-rilis |
+| [`security-traceability.md`](./security-traceability.md) | Keterlacakan `NFR-01`–`NFR-08`, `AGENTS.md`, & keputusan ke bukti | `[ADA]` pemetaan & implementasi / `[RENCANA]` beban & prod live |
+| [`security-gap-register.md`](./security-gap-register.md) | Register kesenjangan keamanan aktual & keputusan terbuka | `[ADA]` register audit (11 gap tertutup; sisa prod & celah spesifik `[RENCANA]`) |

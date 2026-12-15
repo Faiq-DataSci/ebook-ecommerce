@@ -1,6 +1,6 @@
 # Panduan Database Development (`Prisma 7 & PostgreSQL Supabase`)
 
-**Status:** `[ADA]` (skema valid `schema.prisma`, `prisma.config.ts`, `src/config/prisma.ts`) | `[RENCANA]` (migrasi `prisma/migrations/`, seed data, koneksi DB live)  
+**Status:** `[ADA]` (skema valid 12 model & 4 enum di `schema.prisma`, `prisma.config.ts`, `src/config/prisma.ts`, **4 migrasi SQL** di `backend/prisma/migrations/` + 8 SQL `CHECK`, `seed.ts` & `seed-data.ts`, serta `test:cloud`) | `[RENCANA]` (re-apply live 2 migrasi 3 Des pada DB target, migrasi perbaikan drift `payments.provider DEFAULT 'midtrans'`, helper readiness DB di `prisma.ts`, & policy RLS detail)  
 **Referensi Utama:** [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma), [`backend/prisma.config.ts`](../../backend/prisma.config.ts), [`backend/src/config/prisma.ts`](../../backend/src/config/prisma.ts), [`docs/10-maintenance/troubleshooting.md`](../10-maintenance/troubleshooting.md).
 
 ---
@@ -9,7 +9,7 @@
 
 - **Versi:** Prisma `^7.10.0` dengan `@prisma/adapter-pg` (`PrismaPg`) dan `pg` (`Pool`).
 - **`backend/prisma.config.ts`:** Mengarahkan `schema` ke `prisma/schema.prisma`, `migrations.path` ke `prisma/migrations`, dan `datasource.url` ke `process.env.DIRECT_URL ?? process.env.DATABASE_URL ?? ''`.
-- **`backend/src/config/prisma.ts`:** Membuat `Pool({ connectionString: env.DATABASE_URL })`, menginisialisasi `PrismaClient({ adapter })` (diimpor dari `../generated/prisma/client.js`), serta mengekspor `prisma`, `checkDatabaseConnection()` (`SELECT 1`), dan `disconnectDatabase()` (`$disconnect()` + `pool.end()`).
+- **`backend/src/config/prisma.ts`:** Membuat `Pool({ connectionString: env.DATABASE_URL, max: process.env.VERCEL ? 3 : 10, ... })`, menginisialisasi `PrismaClient({ adapter })` (diimpor dari `../generated/prisma/client.js`), serta mengekspor **`prisma`** dan **`disconnectDatabase()`** (`$disconnect()` + `pool.end()`). *(Catatan jujur: fungsi `checkDatabaseConnection()` belum ada di `prisma.ts` dan masih berstatus `[RENCANA]`.)*
 
 ---
 
@@ -26,8 +26,8 @@
 
 ## 3. Ringkasan Skema (`backend/prisma/schema.prisma` — `[ADA]`)
 
-- **12 Model:** `User`, `Category`, `Author`, `Ebook`, `Order`, `OrderItem`, `Payment`, `Transaction`, `EbookAccess`, `AuditLog`, `SawCriterion`, `EbookReview`.
-- **3 Enum:** `UserRole` (`CUSTOMER`, `ADMIN`), `OrderStatus` (`PENDING`, `PAID`, `FAILED`, `EXPIRED`, `CANCELLED`), `PaymentStatus` (`PENDING`, `VERIFIED`, `FAILED`, `EXPIRED`).
+- **12 Model:** `User`, `Category`, `Author`, `Ebook`, `Order`, `OrderItem`, `Payment`, `Transaction`, `EbookAccess`, `AuditLog`, `SawCriterion`, `EbookReview` (15 FK, 3 composite unique, 19 `@@index`, & 8 SQL `CHECK` constraints pada migrasi).
+- **4 Enum:** `UserRole` (`CUSTOMER`, `ADMIN`), `OrderStatus` (`PENDING`, `PAID`, `FAILED`, `EXPIRED`, `CANCELLED`), `PaymentStatus` (`PENDING`, `VERIFIED`, `FAILED`, `EXPIRED`), `SawCriterionType` (`BENEFIT`, `COST`).
 - **Output Prisma Client:** `backend/src/generated/prisma/client.js` (wajib import dengan ekstensi `.js` pada ESM).
 
 ---
@@ -37,19 +37,19 @@
 | Perintah | Tujuan | Environment | Status |
 |---|---|---|---|
 | `npm --prefix backend run prisma:validate` | Validasi sintaks `schema.prisma` | Lokal / CI | `[ADA]` (PASS) |
-| `npx --prefix backend prisma generate` | Generate Prisma Client ke `src/generated/prisma/` | Lokal / CI | `[RENCANA]` |
-| `npx --prefix backend prisma migrate dev --name init` | Buat & terapkan migrasi awal | Development (`DIRECT_URL`) | `[RENCANA]` |
-| `npx --prefix backend prisma migrate deploy` | Terapkan migrasi di staging/prod | Staging / Prod (`DIRECT_URL`) | `[RENCANA]` |
-| `npx --prefix backend prisma migrate status` | Periksa status sinkronisasi migrasi | Semua | `[RENCANA]` |
-| `npx --prefix backend prisma studio` | Antarmuka visual inspeksi tabel | Development | `[RENCANA]` |
-| `npx --prefix backend prisma db seed` | Jalankan skrip seed awal | Development | `[RENCANA]` |
+| `npm --prefix backend run prisma:generate` | Generate Prisma Client ke `src/generated/prisma/` | Lokal / CI | `[ADA]` |
+| `npx --prefix backend prisma migrate dev --name <nama>` | Buat & terapkan migrasi baru | Development (`DIRECT_URL`) | `[ADA]` (4 migrasi tersedia) |
+| `npm --prefix backend run prisma:migrate:deploy` | Terapkan migrasi di staging/prod | Staging / Prod (`DIRECT_URL`) | `[ADA]` skrip / `[RENCANA]` re-apply live 2 migrasi 3 Des |
+| `npx --prefix backend prisma migrate status` | Periksa status sinkronisasi migrasi | Semua | `[ADA]` |
+| `npx --prefix backend prisma studio` | Antarmuka visual inspeksi tabel | Development | `[ADA]` |
+| `npm --prefix backend run prisma:seed` | Jalankan `prisma/seed.ts` (9 model `"DATA SIMULASI"`) | Development | `[ADA]` |
 
 ---
 
 ## 5. Status Migrasi, Seed (`"DATA SIMULASI"`), & Troubleshooting
 
-- **Migrasi:** Direktori `backend/prisma/migrations/` belum ada (`[RENCANA]`).
-- **Seed Data (`[RENCANA]`):** Mengacu [`database-seeding-plan.md`](../04-database/database-seeding-plan.md), seluruh data uji wajib berlabel `"DATA SIMULASI"` dan mengikuti urutan foreign key: `Category` -> `Ebook` -> `User` -> `Order` -> `OrderItem` -> `Payment` -> `Transaction` -> `EbookAccess`.
+- **Migrasi (`[ADA]`):** Direktori `backend/prisma/migrations/` memuat **4 migrasi SQL ter-commit**: `20261116000000_init`, `20261126000000_add_saw_criteria`, `20261203000000_add_ebook_reviews`, dan `20261203120000_add_authors`. *(Sisa `[RENCANA]`: verifikasi apply live 2 migrasi 3 Des & buat migrasi perbaikan drift `payments.provider DEFAULT 'midtrans'` -> `'xendit'`.)*
+- **Seed Data (`[ADA]`):** `backend/prisma/seed.ts` & `seed-data.ts` men-seed 9 model (`User`, `Category`, `Ebook`, `Order`, `OrderItem`, `Payment`, `Transaction`, `EbookAccess`, `SawCriterion`) berlabel `"DATA SIMULASI"`, dilindungi guard `NODE_ENV === 'production' && ALLOW_SIMULATION_SEED !== 'true'`, dan diverifikasi unit test `seed-data.test.ts`.
 - **Troubleshooting Umum:**
   - *Migrasi menggantung:* Pastikan `DIRECT_URL` (port `5432`) terisi dan dipakai oleh `prisma.config.ts`.
   - *Versi Prisma RC tidak diinginkan:* Jalankan `npm view prisma dist-tags` sebelum instalasi (`AGENTS.md`).

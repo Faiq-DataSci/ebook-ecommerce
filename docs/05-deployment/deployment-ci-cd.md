@@ -7,11 +7,11 @@
 
 ## 1. Status Aktual CI/CD di Repository (`[ADA]`)
 
-File [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) saat ini berisi satu job `placeholder` yang berjalan pada `push` dan `pull_request` ke branch `main`:
+File [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) saat ini masih berisi satu job `placeholder` yang menargetkan `push` dan `pull_request` ke branch `main` *(catatan: branch aktif utama repositori adalah `master`)*:
 
 - Langkah yang ada hanya `actions/checkout@v4` dan `echo "CI placeholder - belum ada build/test yang dikonfigurasi"`.
-- Belum ada pemeriksaan otomatis untuk `backend/`, `web/admin-web/`, `web/pengunjung-web/`, maupun `mobile/ebook_store/`.
-- Belum ada workflow Continuous Deployment (CD) ke platform hosting mana pun (menunggu Keputusan #10 dan kesiapan fase implementasi).
+- Belum ada pemeriksaan otomatis di GitHub Actions untuk `backend/`, `web/admin-web/`, `web/pengunjung-web/`, maupun `mobile/ebook_store/` (pemeriksaan lokal melalui `scripts/security-check.mjs` & `.githooks/pre-commit` sudah `[ADA]`, namun belum dijalankan di CI).
+- Manifest deployment manual/Git-connected sudah tersedia di root [`vercel.json`](../../vercel.json) dan [`render.yaml`](../../render.yaml) (`[ADA]`), namun workflow Continuous Deployment (CD) otomatis di GitHub Actions masih `[RENCANA]` menunggu penguncian formal Keputusan #10.
 
 ---
 
@@ -46,18 +46,18 @@ flowchart LR
 6. `npm run build` (`tsc`)
 
 ### B. Job Web (`web/admin-web` & `web/pengunjung-web`)
-1. `web/admin-web`: `npm ci` -> `npm run lint` -> `npm run build` (`tsc --noEmit` + `vite build`).
-2. `web/pengunjung-web`: `npm ci` -> `npm run lint` -> `npm run build` (`vite build`).
+1. `web/admin-web`: `npm ci` -> `npm run lint` -> `npm test` (`scripts/test-*.mjs`) -> `npm run build` (`tsc --noEmit` + `vite build`).
+2. `web/pengunjung-web`: `npm ci` -> `npm run lint` -> `npm run typecheck` -> `npm run build` (`tsc --noEmit` + `vite build`, 100% TypeScript).
 
 ### C. Job Mobile (`working-directory: mobile/ebook_store`)
 1. Setup Flutter SDK (sesuai Dart SDK `^3.12.0`).
 2. `flutter pub get`
 3. `flutter analyze`
-4. `flutter test`
+4. `flutter test` (26 file `*_test.dart`)
 
-### D. Job Keamanan & Kebersihan Repo (`[RENCANA]`)
-1. Pemeriksaan bahwa tidak ada file `.env` (selain `.env.example`) atau file keystore (`.jks`/`.keystore`) yang ter-commit.
-2. Pemindaian pola secret (`SUPABASE_SERVICE_ROLE_KEY`, key gateway) di folder `web/` dan `mobile/`.
+### D. Job Keamanan & Kebersihan Repo (`[RENCANA]` Integrasi CI)
+1. Jalankan pemindai secret yang sudah ada di repo: `node scripts/security-check.mjs` (`[ADA]` lokal -> integrasi CI `[RENCANA]`) untuk memblokir file `.env`, keystore (`.jks`/`.keystore`), dan pola secret di `web/` maupun `mobile/`.
+2. Opsional: tambahkan `npm audit --audit-level=high` dan Dependabot (`[RENCANA]`).
 
 ---
 

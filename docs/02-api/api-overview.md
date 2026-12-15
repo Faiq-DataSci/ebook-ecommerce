@@ -1,6 +1,6 @@
 # Gambaran Umum API (`API Overview`)
 
-**Status:** `[ADA]` (seluruh endpoint inti bisnis, callback verifikasi email `GET /` & `GET /auth/verified`, ulasan/rating, demo QRIS, & Admin CRUD lengkap termasuk penulis & upload cover/PDF di `backend/src/` — **21 file Vitest**, 185/185 tes lulus 5 Des + 2 tes callback baru `e6e102d` perlu re-run; manifest deploy `vercel.json` Multi-Services & `render.yaml` tersedia) | `[RENCANA]` (re-run tes pasca-`e6e102d`, verifikasi E2E live lintas platform penuh, & verifikasi runtime URL produksi)
+**Status:** `[ADA]` (seluruh endpoint inti bisnis, callback verifikasi email `GET /` & `GET /auth/verified`, ulasan/rating, demo QRIS, Admin CRUD lengkap termasuk penulis, upload cover/PDF, & signed upload `POST /admin/ebooks/upload-pdf-url`, serta **9 endpoint Business Intelligence & Data Warehouse `/api/v1/admin/bi/*`** di `backend/src/` — **23 file / 214 kasus Vitest seluruhnya lulus 15 Des 2026**; manifest deploy `vercel.json` Multi-Services & `render.yaml` tersedia) | `[RENCANA]` (verifikasi E2E live lintas platform penuh & verifikasi runtime URL produksi)
 
 Dokumen ini menjelaskan arsitektur REST API **E-Book Store** pada `backend/` (*Node.js + Express + TypeScript + Zod + Prisma 7 ESM*), batas tanggung jawab antar komponen, serta daftar status implementasi endpoint.
 
@@ -20,7 +20,7 @@ Dokumen ini menjelaskan arsitektur REST API **E-Book Store** pada `backend/` (*N
 |---|---|---|
 | **Publik** | Mengakses halaman callback verifikasi email Supabase (non-API), kesehatan layanan, konfigurasi publik auth, katalog aktif, detail & ulasan `e-book`, rekomendasi SAW, dan utilitas demo QRIS | `GET /`, `GET /auth/verified` *(non-API HTML)*; `/health`, `/auth/public-config`, `/categories`, `/ebooks`, `/ebooks/{id}`, `/ebooks/{id}/reviews`, `/recommendations/saw`, `/payments/demo-qris/*` |
 | **Pelanggan (`CUSTOMER`)** | Sinkronisasi/kelola profil, ulasan/rating, checkout/batal pesanan, pantau order & riwayat transaksi, minta `signed URL` PDF | `/auth/sync`, `/users/me`, `/ebooks/{id}/reviews*`, `/orders*`, `/transactions/my`, `/ebooks/{id}/access-url` |
-| **Admin (`ADMIN`)** | Manajemen kategori, penulis, & `e-book` (+ upload cover/PDF), pantau pelanggan/order/payment/transaksi, simulasi pembayaran, laporan, bobot SAW, cabut akses | `/admin/*` |
+| **Admin (`ADMIN`)** | Manajemen kategori, penulis, & `e-book` (+ `upload-cover`, `upload-pdf-url`, `upload-pdf`), pantau pelanggan/order/payment/transaksi, simulasi pembayaran, laporan, bobot SAW, cabut akses | `/admin/*` |
 | **Payment Gateway** | Mengirim notifikasi status pembayaran secara asinkron | `POST /api/v1/payments/webhook` |
 
 ---
@@ -67,12 +67,16 @@ flowchart LR
 | `/api/v1/recommendations/saw` | `GET` | Publik | **`[ADA]`** (`recommendation.routes.ts` & `saw.service.ts`, teruji di Vitest) |
 | `/api/v1/orders`, `/orders/me`, `/orders/{id}`, `/orders/{id}/cancel` | `POST`, `GET` | Terautentikasi (`authenticate`, kepemilikan `userId`) | **`[ADA]`** (`order.routes.ts`, mencakup inisiasi Xendit Dynamic QRIS & alur e-book gratis Rp 0, teruji di Vitest) |
 | `/api/v1/transactions/my` | `GET` | `CUSTOMER` (`authorize('CUSTOMER')`) | **`[ADA]`** (`transaction.routes.ts`, teruji di Vitest) |
-| `/api/v1/ebooks/{id}/access-url` | `GET` | `CUSTOMER` (wajib `EbookAccess` aktif) `\| ADMIN` | **`[ADA]`** (`catalog.routes.ts` & `ebook-access.service.ts`, TTL default **300 detik**, teruji di Vitest) |
+| `/api/v1/ebooks/{id}/access-url` | `GET` | `CUSTOMER` (wajib `EbookAccess` aktif) `\| ADMIN` | **`[ADA]`** (`catalog.routes.ts` & `ebook-access.service.ts`, TTL default **300 detik**; *celah `BR-ACC-06` baca arsip `[RENCANA]`*) |
 | `/api/v1/payments/webhook`, `/api/v1/payments/demo-qris/*` | `POST`, `GET` | Payment Gateway / Demo | **`[ADA]`** (`payment.routes.ts`, verifikasi `x-callback-token` Xendit + HMAC-SHA512 & idempoten, teruji di Vitest) |
 | `/api/v1/admin/dashboard`, `/api/v1/admin/saw/weights` | `GET`, `PUT` | `ADMIN` | **`[ADA]`** (`admin.routes.ts`, teruji di Vitest) |
-| `/api/v1/admin/categories*`, `/admin/authors*`, `/admin/ebooks*` (termasuk `upload-cover` & `upload-pdf`), `/admin/customers*`, `/admin/orders*` (termasuk `access` & `simulate-payment`), `/admin/payments`, `/admin/transactions`, `/admin/reports/sales`, `/admin/accesses/{id}` | `GET`, `POST`, `PATCH`, `PUT`, `DELETE` | `ADMIN` | **`[ADA]`** (`admin.routes.ts`, **56 test integrasi lulus** di `admin-routes.test.ts`) |
+| `/api/v1/admin/categories*`, `/admin/authors*`, `/admin/ebooks*` (termasuk `upload-cover`, `upload-pdf-url`, & `upload-pdf`), `/admin/customers*`, `/admin/orders*` (termasuk `access` & `simulate-payment`), `/admin/payments`, `/admin/transactions`, `/admin/reports/sales`, `/admin/accesses/{id}` | `GET`, `POST`, `PATCH`, `PUT`, `DELETE` | `ADMIN` | **`[ADA]`** (`admin.routes.ts`, **60 tes integrasi** di `admin-routes.test.ts` lulus 15 Des 2026) |
+| `/api/v1/admin/bi/etl/run`, `/etl/status`, `/overview`, `/olap/cube`, `/funnel`, `/saw-impact`, `/customers/rfm`, `/forecast`, `/export` | `POST`, `GET` | `ADMIN` | **`[ADA]`** (`backend/src/modules/bi/*`, ETL bulk upsert ke schema `dw` + OLAP/RFM/Forecast/CSV-JSON, **23 tes Vitest** di `bi-analytics.test.ts` & `bi-routes.test.ts` lulus 15 Des 2026) |
+| `/api/v1/internal/bi/etl/run` | `GET`, `POST` | Secret `CRON_SECRET` (`Authorization: Bearer` / `x-cron-secret`) | **`[ADA]`** (penjadwal ETL `INCREMENTAL` untuk Vercel Cron harian; 503 bila secret belum diatur, 401 bila salah) |
+| `/api/v1/payments`, `/api/v1/payments/{id}` *(deprecated di `api-spec.yaml`)* | `POST`, `GET` | `CUSTOMER` | **`[RENCANA]`** *(tidak dibuat terpisah; inisiasi & pantau QRIS tergabung di `POST /orders` & `GET /orders/{id}`)* |
+| `/api/v1/admin/saw/audit` *(snapshot historis #11)* | `GET` | `ADMIN` | **`[RENCANA]`** *(menunggu Keputusan #11 / `SawCalculationSnapshot`)* |
 
-> **Catatan Sinkronisasi:** Dokumen lama pada `docs/05-api/api-endpoints.md` masih mencantumkan endpoint register/login kredensial lokal serta variasi path `/ebooks/:id/access` dan `/ebooks/recommendations`. Acuan spesifikasi API terbaru adalah [`api-spec.yaml`](./api-spec.yaml).
+> **Catatan Sinkronisasi:** Spesifikasi kanonik API berada pada [`api-spec.yaml`](./api-spec.yaml) (`69/69` operasi bertanda `x-implementation-status`, termasuk 9 endpoint BI & Data Warehouse) dan telah diselaraskan lintas `docs/05-api/` serta [`business-intelligence.md`](../06-modules/business-intelligence.md).
 
 ---
 

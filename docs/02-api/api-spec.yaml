@@ -1,10 +1,10 @@
 openapi: 3.1.0
 info:
   title: E-Book E-Commerce & SPK SAW API
-  version: 0.3.0
+  version: 0.4.0
   description: |
-    Spesifikasi REST API untuk Sistem Informasi E-Commerce E-Book (BUKU KITA) dan Sistem Pendukung Keputusan (SPK) metode Simple Additive Weighting (SAW).
-    Status aktual backend (commit c57dfb0, 6 Des 2026): seluruh endpoint inti bisnis dan Admin CRUD (`/health`, `/auth/public-config`, `/auth/sync`, `/users/me`, `/categories`, `/ebooks`, `/ebooks/{id}/reviews*`, `/recommendations/saw`, `/orders` + `/orders/{id}/cancel`, `/payments/webhook`, `/payments/demo-qris/*`, `/transactions/my`, `/ebooks/{id}/access-url`, serta `/admin/*` termasuk `/admin/authors*`, `upload-cover`, `upload-pdf`, `simulate-payment`) berstatus `[ADA]` di `backend/src/`. Suite Vitest memiliki 21 file (185/185 tes lulus pada verifikasi 5 Des 2026 + 2 tes integrasi baru untuk rute HTML non-API `GET /` & `GET /auth/verified` pada commit `e6e102d` yang perlu dijalankan ulang).
+    Spesifikasi REST API untuk Sistem Informasi E-Commerce E-Book (BUKU KITA), Sistem Pendukung Keputusan (SPK) metode Simple Additive Weighting (SAW), serta Business Intelligence & Data Warehouse (Star Schema `dw`).
+    Status aktual backend (15 Des 2026): seluruh endpoint inti bisnis, Admin CRUD lengkap, serta **9 endpoint Business Intelligence & Data Warehouse (`/admin/bi/*`)** berstatus `[ADA]` di `backend/src/`. Suite Vitest memiliki **23 file / 214 kasus uji** yang seluruhnya lulus (`214/214 PASS`).
     Catatan rute non-API di luar prefix `/api/v1`: `GET /` dan `GET /auth/verified` (`auth-verification-page.ts`) merender halaman HTML konfirmasi verifikasi email Supabase Auth dengan CSP nonce, `Cache-Control: no-store`, dan auto-sync ke `POST /api/v1/auth/sync`.
     Autentikasi pengguna (registrasi/login) dikelola oleh Supabase Auth, sedangkan backend Express memverifikasi Bearer JWT dan menegakkan otorisasi peran (`CUSTOMER` / `ADMIN`). Inisiasi Xendit Dynamic QRIS digabung di `POST /api/v1/orders` dan tidak menggunakan rute `/payments` terpisah.
 servers:
@@ -55,6 +55,8 @@ tags:
     description: Konfigurasi dan audit bobot SPK SAW oleh Admin [ADA]
   - name: Admin Access
     description: Pencabutan dan pemulihan EbookAccess oleh Admin [ADA]
+  - name: Admin BI & Data Warehouse
+    description: Pipeline ETL Data Warehouse (schema dw), OLAP Cube, Funnel nyata, Dampak SAW, RFM, Forecasting, dan Ekspor CSV/JSON oleh Admin [ADA]
 
 paths:
   /health:
@@ -1883,6 +1885,362 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SuccessResponse"
+
+  /admin/bi/etl/run:
+    post:
+      tags: [Admin BI & Data Warehouse]
+      summary: Jalankan pipeline ETL OLTP ke Data Warehouse (schema dw)
+      description: "[ADA] Mengekstrak data OLTP (schema public), menghitung skor SAW & segmen RFM, lalu memuat bulk upsert idempoten ke 5 tabel dimensi & 2 tabel fakta di schema dw."
+      x-implementation-status: "[ADA]"
+      x-required-role: ADMIN
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                runType:
+                  type: string
+                  enum: [FULL, INCREMENTAL]
+                  default: FULL
+      responses:
+        "200":
+          description: Sinkronisasi ETL selesai
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /admin/bi/etl/status:
+    get:
+      tags: [Admin BI & Data Warehouse]
+      summary: Ambil status Star Schema Data Warehouse dan riwayat ETL
+      description: "[ADA] Mengembalikan jumlah baris 7 tabel Star Schema dw, paritas OLTP vs DW, serta 10 log eksekusi ETL terakhir."
+      x-implementation-status: "[ADA]"
+      x-required-role: ADMIN
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Status Data Warehouse berhasil dimuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /admin/bi/overview:
+    get:
+      tags: [Admin BI & Data Warehouse]
+      summary: Ringkasan KPI Eksekutif BI & perbandingan periode-ke-periode (PoP)
+      description: "[ADA] Mengagregasi KPI utama dari dw.fact_sales dan dw.fact_order_funnel beserta perbandingan pertumbuhan periode sebelumnya."
+      x-implementation-status: "[ADA]"
+      x-required-role: ADMIN
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [7D, 30D, 90D, YTD, ALL, CUSTOM]
+            default: 30D
+        - name: startDate
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Ringkasan BI berhasil dimuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /admin/bi/olap/cube:
+    get:
+      tags: [Admin BI & Data Warehouse]
+      summary: Query OLAP Cube multidimensi (Slice, Dice, Roll-Up, Drill-Down)
+      description: "[ADA] Melakukan agregasi multidimensi pada dw.fact_sales lintas 5 dimensi Star Schema."
+      x-implementation-status: "[ADA]"
+      x-required-role: ADMIN
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: groupBy
+          in: query
+          schema:
+            type: string
+            enum: [date, category, ebook, paymentMethod, customerSegment, sawTier]
+            default: date
+        - name: granularity
+          in: query
+          schema:
+            type: string
+            enum: [day, week, month, quarter, year]
+            default: day
+        - name: startDate
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: categoryId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: paymentMethod
+          in: query
+          schema:
+            type: string
+        - name: rfmSegment
+          in: query
+          schema:
+            type: string
+            enum: [CHAMPION, LOYAL, POTENTIAL, NEW, AT_RISK, INACTIVE]
+        - name: isTopSaw
+          in: query
+          schema:
+            type: string
+            enum: ["true", "false"]
+        - name: sortBy
+          in: query
+          schema:
+            type: string
+            enum: [grossRevenue, netRevenue, unitsSold, transactionsCount, label]
+            default: grossRevenue
+        - name: sortOrder
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: desc
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        "200":
+          description: Data OLAP cube berhasil dimuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+
+  /admin/bi/funnel:
+    get:
+      tags: [Admin BI & Data Warehouse]
+      summary: Analisis corong konversi pesanan nyata dari dw.fact_order_funnel
+      description: "[ADA] Mengembalikan tahapan Pesanan Dibuat -> Pembayaran Lunas -> Lisensi Aktif beserta breakdown status dan seri harian."
+      x-implementation-status: "[ADA]"
+      x-required-role: ADMIN
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: startDate
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Analisis corong konversi berhasil dimuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+
+  /admin/bi/saw-impact:
+    get:
+      tags: [Admin BI & Data Warehouse]
+      summary: Analisis korelasi dan dampak penjualan Top 5 SPK SAW vs katalog reguler
+      description: "[ADA] Membandingkan performa unit terjual, omzet, dan uplift per judul antara e-book Top 5 SAW dan non-Top SAW."
+      x-implementation-status: "[ADA]"
+      x-required-role: ADMIN
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: startDate
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Analisis dampak SPK SAW berhasil dimuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+
+  /admin/bi/customers/rfm:
+    get:
+      tags: [Admin BI & Data Warehouse]
+      summary: Segmentasi pelanggan RFM dan Lifetime Value (LTV)
+      description: "[ADA] Mengembalikan distribusi 6 segmen RFM, repeat buyer rate, rata-rata LTV, dan daftar pelanggan dari dw.dim_customer."
+      x-implementation-status: "[ADA]"
+      x-required-role: ADMIN
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: segment
+          in: query
+          schema:
+            type: string
+            enum: [CHAMPION, LOYAL, POTENTIAL, NEW, AT_RISK, INACTIVE]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        "200":
+          description: Segmentasi RFM berhasil dimuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+
+  /admin/bi/forecast:
+    get:
+      tags: [Admin BI & Data Warehouse]
+      summary: Proyeksi penjualan harian (Hybrid Linear Trend + 7-Day Moving Average)
+      description: "[ADA] Menghitung proyeksi omzet, unit, dan transaksi 7-30 hari ke depan beserta tingkat keyakinan dan rentang estimasi."
+      x-implementation-status: "[ADA]"
+      x-required-role: ADMIN
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: horizonDays
+          in: query
+          schema:
+            type: integer
+            minimum: 7
+            maximum: 30
+            default: 14
+        - name: lookbackDays
+          in: query
+          schema:
+            type: integer
+            minimum: 14
+            maximum: 90
+            default: 60
+      responses:
+        "200":
+          description: Proyeksi penjualan berhasil dihitung
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+
+  /admin/bi/export:
+    get:
+      tags: [Admin BI & Data Warehouse]
+      summary: Ekspor hasil query OLAP Data Warehouse dalam format CSV atau JSON
+      description: "[ADA] Menghasilkan lampiran unduhan CSV atau JSON dengan metadata sumber Data Warehouse (schema dw) dan timestamp ETL terakhir."
+      x-implementation-status: "[ADA]"
+      x-required-role: ADMIN
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: groupBy
+          in: query
+          schema:
+            type: string
+            enum: [date, category, ebook, paymentMethod, customerSegment, sawTier]
+            default: date
+        - name: granularity
+          in: query
+          schema:
+            type: string
+            enum: [day, week, month, quarter, year]
+            default: day
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum: [csv, json]
+            default: csv
+        - name: startDate
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Berkas ekspor CSV atau JSON berhasil dihasilkan
+          content:
+            text/csv:
+              schema:
+                type: string
+            application/json:
+              schema:
+                type: object
+        "400":
+          $ref: "#/components/responses/ValidationError"
 
 components:
   securitySchemes:

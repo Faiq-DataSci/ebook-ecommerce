@@ -1,6 +1,6 @@
 # Arsitektur Keamanan Berlapis (`Security Architecture`)
 
-**Status:** `[ADA]` (kebijakan & middleware kerangka) | `[RENCANA]` (integrasi penuh & operasional produksi)  
+**Status:** `[ADA]` (seluruh kontrol keamanan aplikasi & middleware pipeline aktif di `backend/src/app.ts` — Helmet + HSTS prod, CORS, `apiRateLimiter`, `sensitiveEndpointLimiter`, `sanitizeRequestBody`, `noStoreCacheHeaders`, Zod, Auth/RBAC + kill-switch, Xendit webhook, Signed URL privat, `AuditLog`) | `[RENCANA]` (operasional produksi live, RLS detail PostgreSQL Supabase, & audit penetrasi runtime)  
 **Sumber:** [`docs/02-architecture/security-architecture.md`](../02-architecture/security-architecture.md), [`backend/src/app.ts`](../../backend/src/app.ts), [`backend/prisma.config.ts`](../../backend/prisma.config.ts).
 
 ---
@@ -40,7 +40,7 @@ flowchart TB
 
 ### 7 Trust Boundaries Sistem
 1. **Boundary 1 (Internet -> Klien):** Input pengguna di mobile/web dianggap tidak tepercaya.
-2. **Boundary 2 (Klien -> Backend):** Wajib HTTPS di produksi, melewati `helmet()`, `cors()`, `express.json({ limit: '1mb' })`, rate limiter `[RENCANA]`, Zod `validate`, dan `authenticate`/`authorize`.
+2. **Boundary 2 (Klien -> Backend):** Wajib HTTPS di produksi (`[RENCANA]`), melewati `helmet()`, `cors()`, `express.json({ limit: '1mb' })`, `sanitizeRequestBody`, `noStoreCacheHeaders`, `apiRateLimiter` & `sensitiveEndpointLimiter`, Zod `validate`, dan `authenticate`/`authorize` (`[ADA]`).
 3. **Boundary 3 (Backend -> Supabase Auth):** Verifikasi keaslian JWT ke server Supabase Auth (`getUser`).
 4. **Boundary 4 (Backend -> PostgreSQL):** Akses privat via Prisma ORM (parameterized queries) melalui `DATABASE_URL` / `DIRECT_URL`.
 5. **Boundary 5 (Backend -> Supabase Storage):** Akses privat memakai `SUPABASE_SERVICE_ROLE_KEY` untuk upload admin & penerbitan signed URL sementara.
@@ -60,16 +60,16 @@ flowchart TB
 
 | Domain | Mekanisme & Aturan | Status Aktual | Bukti File |
 |---|---|---|---|
-| **Autentikasi & JWT** | Verifikasi Bearer JWT via Supabase Auth | `[ADA]` kerangka / `[RENCANA]` DB sync | `backend/src/middlewares/auth.middleware.ts` |
-| **RBAC (`CUSTOMER`/`ADMIN`)** | Middleware `authorize('ADMIN')` | `[ADA]` kerangka / `[RENCANA]` bisnis | `auth.middleware.ts`, `app.ts` |
-| **Pembeda `401` vs `403`** | `401` gagal autentikasi; `403` gagal otorisasi/kepemilikan | `[ADA]` di `auth.middleware.ts` | `backend/src/middlewares/auth.middleware.ts` |
-| **Validasi Input** | Middleware `validate` berbasis Zod | `[ADA]` helper / `[RENCANA]` skema | `backend/src/middleware/validate.ts` |
-| **Hardening HTTP & Rate Limit** | `helmet()`, `cors()`, `sensitiveEndpointLimiter` | `[ADA]` sebagian / `[RENCANA]` mount limiter | `app.ts`, `rate-limit.middleware.ts` |
-| **Integritas Harga & SAW** | Harga dari DB; SAW murni di backend | `[RENCANA]` | `ADR-0002`, `docs/03-saw/` |
-| **Perlindungan Secret** | `.gitignore` & Zod env schema | `[ADA]` aturan & `.gitignore` | `.gitignore`, `backend/src/config/env.ts` |
-| **Proteksi PDF** | Bucket privat + `createPrivatePdfSignedUrl` | `[ADA]` helper / `[RENCANA]` cek `EbookAccess` | `supabase-storage.ts` |
-| **Keamanan Webhook** | Verifikasi signature, idempotensi, `prisma.$transaction` | `[RENCANA]` | `docs/02-api/webhook-contract.md` |
-| **Sanitasi Error** | `errorHandler` sembunyikan stack trace | `[ADA]` di `app.ts` | `backend/src/middlewares/error.middleware.ts` |
+| **Autentikasi & JWT** | Verifikasi Bearer JWT via Supabase Auth + `authCache` 30s + kill-switch `User.isActive` + `/auth/sync` | `[ADA]` (lookup `dbUser.role` di `auth.middleware.ts:92` `[RENCANA]`) | `backend/src/middlewares/auth.middleware.ts`, `modules/auth/` |
+| **RBAC (`CUSTOMER`/`ADMIN`)** | Middleware `authorize('ADMIN')` / `authorize('CUSTOMER')` aktif pada seluruh rute terproteksi | `[ADA]` | `auth.middleware.ts`, `admin.routes.ts`, `transaction.routes.ts` |
+| **Pembeda `401` vs `403`** | `401 UNAUTHENTICATED` gagal autentikasi; `403 FORBIDDEN` gagal otorisasi/kepemilikan/akun nonaktif | `[ADA]` | `backend/src/middlewares/auth.middleware.ts` |
+| **Validasi Input & Sanitasi** | Middleware `validate` berbasis Zod + skema seluruh modul + `sanitizeRequestBody` (anti prototype pollution) | `[ADA]` | `backend/src/middlewares/validate.middleware.ts`, `security.middleware.ts` |
+| **Hardening HTTP & Rate Limit** | `helmet()` (`frameguard: deny`, `no-referrer`, `hsts` prod), `cors()`, `noStoreCacheHeaders`, `apiRateLimiter`, `sensitiveEndpointLimiter`, CSP nonce `/auth/verified` | `[ADA]` (tuning domain prod `[RENCANA]`) | `app.ts`, `rate-limit.middleware.ts`, `auth-verification-page.ts` |
+| **Integritas Harga & SAW** | Harga dari DB (server-side total + jalur gratis `Rp 0`); SAW murni di backend (`saw.service.ts`, `saw_criteria`) | `[ADA]` (penguncian #5/#7/#9/#11 `[RENCANA]`) | `order.service.ts`, `saw.service.ts`, `ADR-0002` |
+| **Perlindungan Secret** | `.gitignore`, `.githooks/pre-commit`, `scripts/security-check.mjs`, & Zod `env.ts` `.superRefine` prod | `[ADA]` (rotasi berkala `[RENCANA]`) | `.gitignore`, `scripts/security-check.mjs`, `backend/src/config/env.ts` |
+| **Proteksi PDF** | Bucket privat `ebooks-private` + cek `EbookAccess` (`!isRevoked`) + `createPrivatePdfSignedUrl` (300s) + `upload-pdf-url` | `[ADA]` (perbaikan celah `BR-ACC-06` `[RENCANA]`) | `supabase-storage.ts`, `ebook-access.service.ts` |
+| **Keamanan Webhook** | Verifikasi `x-callback-token` Xendit + HMAC-SHA512 `timingSafeEqual`, cek nominal, idempotensi, `prisma.$transaction` | `[ADA]` Test Mode / `[RENCANA]` Xendit Live | `payment.controller.ts`, `payment.service.ts` |
+| **Audit Log & Sanitasi Error** | `AuditLog` (`recordSecurityEvent`) & `errorHandler` sembunyikan stack trace | `[ADA]` | `utils/audit-logger.ts`, `error.middleware.ts` |
 
 ---
 
@@ -77,10 +77,10 @@ flowchart TB
 
 | Dari | Ke | Port | Protokol | Tujuan | Status |
 |---|---|---|---|---|---|
-| Klien (Mobile/Web) | Backend Express | `443` (Prod) / `3000` (Lokal) | HTTPS / HTTP | REST API (`/api/v1/*`) | `[ADA]` lokal / `[RENCANA]` prod |
-| Backend Express | PostgreSQL Supabase (Runtime) | `6543` | PostgreSQL (PgBouncer TLS) | Query & transaksi runtime (`DATABASE_URL`) | `[ADA]` config / `[RENCANA]` prod |
-| Prisma CLI (Migrasi) | PostgreSQL Supabase (Direct) | `5432` | PostgreSQL (TLS) | `prisma migrate` (`DIRECT_URL`) | `[ADA]` config / `[RENCANA]` migrasi |
-| Backend Express | Supabase Auth | `443` | HTTPS | `supabase.auth.getUser(token)` | `[ADA]` kode / `[RENCANA]` prod |
-| Backend Express | Supabase Storage | `443` | HTTPS | Upload PDF & `createSignedUrl` | `[ADA]` helper / `[RENCANA]` prod |
-| Backend Express | Payment Gateway | `443` | HTTPS | Buat transaksi pembayaran | `[RENCANA]` |
-| Payment Gateway | Backend Express | `443` | HTTPS | Webhook `POST /api/v1/payments/webhook` | `[RENCANA]` |
+| Klien (Mobile/Web) | Backend Express | `443` (Prod) / `3000` (Lokal) | HTTPS / HTTP | REST API (`/api/v1/*`) & callback `/auth/verified` | `[ADA]` lokal & manifest / `[RENCANA]` prod live |
+| Backend Express | PostgreSQL Supabase (Runtime) | `6543` | PostgreSQL (PgBouncer TLS) | Query & transaksi runtime (`DATABASE_URL`, pool `max: 3` Vercel / `10` lokal) | `[ADA]` / `[RENCANA]` prod live |
+| Prisma CLI (Migrasi) | PostgreSQL Supabase (Direct) | `5432` | PostgreSQL (TLS) | `prisma migrate` (`DIRECT_URL`, 4 migrasi SQL) | `[ADA]` 4 migrasi / `[RENCANA]` re-apply 2 migrasi 3 Des live |
+| Backend Express | Supabase Auth | `443` | HTTPS | `supabase.auth.getUser(token)` | `[ADA]` / `[RENCANA]` prod live |
+| Backend Express | Supabase Storage | `443` | HTTPS | Upload PDF/Cover (`upload-pdf`, `upload-pdf-url`, `upload-cover`) & `createSignedUrl` | `[ADA]` / `[RENCANA]` prod live |
+| Backend Express | Payment Gateway (Xendit) | `443` | HTTPS | Buat Dynamic QRIS (`POST /qr_codes`) & sinkronisasi status | `[ADA]` Test Mode / `[RENCANA]` Xendit Live |
+| Payment Gateway (Xendit) | Backend Express | `443` | HTTPS | Webhook `POST /api/v1/payments/webhook` | `[ADA]` Test Mode / `[RENCANA]` prod live |

@@ -11,7 +11,7 @@
 - **Batasan Keamanan:**
   - Tidak boleh memasukkan password asli, token JWT asli, atau email pengguna sungguhan (gunakan domain contoh non-aktif seperti `simulasi.example.test`).
   - Seluruh record simulasi ditandai jelas dengan prefiks/label `"DATA SIMULASI"` pada judul/nama.
-  - Seed hanya dijalankan di lingkungan pengembangan/staging, **bukan** sebagai data bisnis nyata di production (dicegah otomatis oleh pengaman `process.env.NODE_ENV === 'production'` pada `seed.ts`).
+  - Seed hanya dijalankan di lingkungan pengembangan/staging, **bukan** sebagai data bisnis nyata di production (dicegah otomatis oleh pengaman `process.env.NODE_ENV === 'production' && process.env.ALLOW_SIMULATION_SEED !== 'true'` pada `seed.ts:7`).
 
 ---
 
@@ -27,6 +27,9 @@
 | **6** | `Payment` | Menyediakan rekaman pembayaran simulasi (`PENDING` / `VERIFIED`) | `Order` | `"DATA SIMULASI"` | `[ADA]` |
 | **7** | `Transaction` | Menyediakan transaksi resmi simulasi untuk pesanan `PAID` | `Order`, `Payment`, `User` | `"DATA SIMULASI"` | `[ADA]` |
 | **8** | `EbookAccess` | Memberikan hak akses baca simulasi untuk pesanan `PAID` (serta 1 contoh `isRevoked = true` untuk uji `403`) | `User`, `Ebook`, `Order` | `"DATA SIMULASI"` | `[ADA]` |
+| **9** | `SawCriterion` | Menyediakan 3 kriteria default `SIMULATION_SAW_CRITERIA` (`C1` Cost `0.40`, `C2` Benefit `0.35`, `C3` Benefit `0.25`) ke tabel `saw_criteria` | Tidak ada | `"DATA SIMULASI"` | `[ADA]` |
+
+> **Catatan Cakupan Seed:** Model `Author`, `EbookReview`, dan `AuditLog` tidak di-seed langsung oleh `seed.ts` (penulis eksisting di-backfill otomatis oleh migrasi `20261203120000_add_authors`, sedangkan ulasan dan log audit terbentuk dari aktivitas pengujian/operasional).
 
 ---
 

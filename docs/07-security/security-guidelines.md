@@ -1,6 +1,6 @@
 # Pedoman Keamanan Pengembangan (`Security Guidelines`)
 
-**Status:** `[ADA]` (aturan proyek pada `AGENTS.md`, `mobile/AGENTS.md`, & `.gitignore`) | `[RENCANA]` (penerapan menyeluruh pada fitur bisnis)
+**Status:** `[ADA]` (aturan proyek pada `AGENTS.md`, `mobile/AGENTS.md`, `.gitignore`, `.githooks/pre-commit`, `scripts/security-check.mjs`, serta implementasi kontrol keamanan pada seluruh endpoint backend, web, dan mobile) | `[RENCANA]` (hardening lanjutan produksi: non-`localStorage` token web, lookup `dbUser.role`, perbaikan celah `BR-ACC-06`, RLS detail Supabase, & audit penetrasi live)
 
 ---
 
@@ -31,21 +31,22 @@
 
 ## 2. Keamanan API, Autentikasi, dan Otorisasi
 
-1. **Validasi Input (`Zod`):** Semua `req.body`, `req.params`, dan `req.query` wajib divalidasi melalui `validate.ts` (`[ADA]`) sebelum masuk ke service bisnis (`[RENCANA]`).
-2. **Otorisasi di Backend:** Seluruh endpoint admin wajib menggunakan `authenticate` + `authorize('ADMIN')`; menyembunyikan menu di UI hanya kosmetik.
-3. **Pencegahan IDOR:** Endpoint pelanggan wajib memfilter kepemilikan berdasarkan `req.user.id`, bukan ID dari parameter body/query.
-4. **SAW Backend-Only (`ADR-0002`):** Bobot dari klien publik ditolak/diabaikan.
+1. **Validasi Input (`Zod`):** Semua `req.body`, `req.params`, dan `req.query` divalidasi melalui `validate.middleware.ts` + skema Zod seluruh modul serta `sanitizeRequestBody` (`[ADA]`).
+2. **Otorisasi di Backend:** Seluruh endpoint admin menggunakan `authenticate` + `authorize('ADMIN')` (`[ADA]`); menyembunyikan menu di UI hanya kosmetik.
+3. **Pencegahan IDOR:** Endpoint pelanggan memfilter kepemilikan berdasarkan `req.user.id` (`[ADA]`), bukan ID dari parameter body/query.
+4. **SAW Backend-Only (`ADR-0002`):** Bobot dari klien publik ditolak/diabaikan (`[ADA]`).
 
 | Endpoint | Otorisasi | Pencegahan IDOR | Validasi Zod | Status |
 |---|---|---|---|---|
-| `GET /api/v1/health` | Publik | Tidak relevan | Tidak perlu | `[ADA]` |
+| `GET /api/v1/health`, `/auth/public-config`, `/`, `/auth/verified` | Publik | Tidak relevan | — | `[ADA]` |
 | `GET /api/v1/admin/ping` | `ADMIN` | Role check server | — | `[ADA]` |
-| `GET/PATCH /api/v1/users/me` | `CUSTOMER` / `ADMIN` | Pakai `req.user.id` | Body (`PATCH`) | `[RENCANA]` |
-| `POST/GET /api/v1/orders*` | `CUSTOMER` | Filter `userId = req.user.id` | Body, Params, Query | `[RENCANA]` |
-| `POST/GET /api/v1/payments*` | `CUSTOMER` | Cek kepemilikan `Order` | Body, Params | `[RENCANA]` |
-| `POST /api/v1/payments/webhook` | Signature Gateway | Cek `externalRef` + nominal | Body | `[RENCANA]` |
-| `GET /api/v1/ebooks/:id/access-url` | `CUSTOMER` | Cek `EbookAccess(req.user.id, id)` | Params (`uuid`) | `[RENCANA]` |
-| Seluruh `/api/v1/admin/*` | `ADMIN` | Role `ADMIN` di backend | Body, Params, Query | `[RENCANA]` |
+| `POST /api/v1/auth/sync`, `GET/PATCH /api/v1/users/me` | `CUSTOMER` / `ADMIN` | Pakai `req.user.id` | Body (`PATCH` / `POST`) | `[ADA]` |
+| `POST/GET /api/v1/orders*`, `POST /api/v1/orders/:id/cancel` | `CUSTOMER` | Filter `userId = req.user.id` | Body, Params, Query | `[ADA]` |
+| `GET /api/v1/transactions/my` | `CUSTOMER` | Filter `userId = req.user.id` | Query | `[ADA]` |
+| `POST/DELETE /api/v1/ebooks/:id/reviews*` | `CUSTOMER` / `ADMIN` | Pakai `req.user.id` | Body, Params | `[ADA]` |
+| `POST /api/v1/payments/webhook` | `x-callback-token` / HMAC-SHA512 | Cek `externalRef` + nominal | Body | `[ADA]` (Test Mode) / `[RENCANA]` (Live) |
+| `GET /api/v1/ebooks/:id/access-url` | `CUSTOMER` / bypass `ADMIN` | Cek `EbookAccess(req.user.id, id)` | Params (`uuid`) | `[ADA]` (celah `BR-ACC-06` `[RENCANA]`) |
+| Seluruh `/api/v1/admin/*` (termasuk `upload-cover`, `upload-pdf`, `upload-pdf-url`, `authors`, `saw/weights`) | `ADMIN` | Role `ADMIN` di backend | Body, Params, Query | `[ADA]` |
 
 ---
 
@@ -61,19 +62,19 @@
 
 ## 4. Keamanan Mobile (`Flutter — ebook_store`)
 
-- Token sesi wajib disimpan menggunakan `flutter_secure_storage` (`[ADA]` di `pubspec.yaml` / `[RENCANA]` implementasi).
-- Dilarang menyimpan secret di kode Dart atau `--dart-define`.
-- Perhitungan SAW dan validasi otorisasi tetap berada di backend.
-- Pembacaan PDF dilakukan *in-app* melalui signed URL sementara dari backend.
-- `baseUrl` wajib memisahkan emulator (`http://10.0.2.2:3000/api/v1`), perangkat fisik LAN, dan produksi (`https://...`).
+- Token sesi disimpan menggunakan `flutter_secure_storage` dengan *session recovery* di `dio_client.dart` (`[ADA]`).
+- Tidak ada secret di kode Dart atau `--dart-define` (`api_config.dart` hanya menyimpan base URL dan kunci publik anon Supabase `[ADA]`).
+- Perhitungan SAW dan validasi otorisasi tetap berada di backend (`[ADA]`).
+- Pembacaan PDF dilakukan *in-app* melalui `pdfrx` memakai signed URL sementara dari backend (`[ADA]`).
+- `baseUrl` di `api_config.dart` mendukung konfigurasi `--dart-define` untuk lokal/LAN maupun backend HTTPS remote (`[ADA]`).
 
 ---
 
 ## 5. Keamanan Web (`admin-web` & `pengunjung-web`)
 
-- Tidak ada secret pada `VITE_*`.
-- Pengelolaan token sesi di web menggunakan mekanisme aman (`httpOnly` cookie atau *in-memory* `[RENCANA]`).
-- Penerapan gaya neo-brutalism (`docs/01-design/ui-ux/design.md`) murni pada lapisan UI dan tidak boleh melemahkan kontrol otorisasi backend.
+- Tidak ada secret pada `VITE_*` (terverifikasi oleh `scripts/security-check.mjs` `[ADA]`).
+- Saat ini klien web masih menyimpan access token Supabase pada `localStorage`; evaluasi/migrasi ke mekanisme non-`localStorage` (`httpOnly` cookie atau *in-memory* + refresh flow) tetap berstatus `[RENCANA]`.
+- Penerapan gaya neo-brutalism (`docs/01-design/ui-ux/design.md`) pada `admin-web` murni pada lapisan UI; seluruh aksi admin tetap ditegakkan di backend (`[ADA]`).
 
 ---
 

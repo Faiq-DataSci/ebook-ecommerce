@@ -1,6 +1,6 @@
 # Dokumentasi Diagram Sistem: Sistem Informasi E-Commerce E-Book dan SPK (SAW)
 
-**Status Dokumen:** `[ADA]` — Seluruh **5 file Draw.io (*Multiple Pages*, total 44 halaman editable XML)** telah disinkronkan penuh pada **10 Desember 2026** terhadap codebase aktual (**12 model/tabel & 4 migrasi SQL** termasuk `authors` & `ebook_reviews`, **3 aktor utama** `Pengunjung` / `Pelanggan` / `Admin`, modul `reviews`, jalur e-book gratis `Rp 0`, `/auth/verified`, `/upload-pdf-url`, `syncPendingOrderWithXendit`, Demo/Simulasi QRIS Test Mode, serta manifest deploy `vercel.json` Multi-Services & `render.yaml`), dikonversi ke notasi **Yourdon & DeMarco** pada seluruh 4 halaman DFD, serta lulus validasi XML, geometri (`0 overlap`, `0 overflow`, `0 crossing`), semantik, dan inspeksi visual render. *Catatan jujur:* verifikasi runtime URL live produksi (Keputusan #10), penguncian final kriteria SAW (#9), dan snapshot historis SAW (#11) tetap berstatus `[RENCANA]`.
+**Status Dokumen:** `[ADA]` — Seluruh **6 file Draw.io (*Multiple Pages*, total 49 halaman editable XML)** telah disinkronkan terhadap codebase aktual: 5 file inti (**44 halaman**, sinkron 10 Desember 2026 untuk 12 tabel OLTP & 3 aktor) ditambah **Kategori 06: Business Intelligence & Data Warehouse (`06-business-intelligence/bi-data-warehouse.drawio`, 5 halaman, ditambahkan 15 Desember 2026)** mencakup arsitektur dual-schema `public`/`dw`, alur ETL bulk upsert idempoten, Star Schema Physical ERD 8 tabel & 3 enum, Sequence Diagram ETL & OLAP, serta DFD Yourdon & DeMarco subsistem BI. Seluruh file lulus validasi XML & geometri (`0 overlap`). *Catatan jujur:* verifikasi runtime URL live produksi (Keputusan #10), penguncian final kriteria SAW (#9), dan snapshot historis SAW (#11) tetap berstatus `[RENCANA]`.
 
 ---
 
@@ -17,16 +17,17 @@ Seluruh diagram disusun dan disempurnakan untuk:
 
 ## 2. Daftar Kategori dan File `.drawio` Utama
 
-Sesuai arsitektur dokumentasi final (maksimal 5 file `.drawio`), seluruh diagram dikelompokkan sebagai berikut:
+Sesuai arsitektur dokumentasi terkini (**6 file `.drawio`**), seluruh diagram dikelompokkan sebagai berikut:
 
 | No. | Kategori | File `.drawio` | Jumlah Halaman | Status Modul |
 |---|---|---|---|---|
 | 01 | Business Process | [`01-business-process/business-process.drawio`](./01-business-process/business-process.drawio) | 8 halaman | `IMPLEMENTED` (`[ADA]`) |
-| 02 | UML Diagrams | [`02-uml/uml-diagrams.drawio`](./02-uml/uml-diagrams.drawio) | 15 halaman | `IMPLEMENTED` / `PARTIALLY IMPLEMENTED` (Manifest deploy `[ADA]`; diagram & live produksi `[RENCANA]`) |
+| 02 | UML Diagrams | [`02-uml/uml-diagrams.drawio`](./02-uml/uml-diagrams.drawio) | 15 halaman | `IMPLEMENTED` (`[ADA]` seluruh 15 halaman diagram & manifest deploy; verifikasi live produksi `[RENCANA]`) |
 | 03 | Database Diagrams | [`03-database/database-diagrams.drawio`](./03-database/database-diagrams.drawio) | 5 halaman | `IMPLEMENTED` (`[ADA]`) |
 | 04 | System Architecture dan Data Flow | [`04-system-architecture/architecture-diagrams.drawio`](./04-system-architecture/architecture-diagrams.drawio) | 9 halaman | `IMPLEMENTED` (`[ADA]`) |
 | 05 | SPK Metode SAW | [`05-spk/spk-saw.drawio`](./05-spk/spk-saw.drawio) | 7 halaman | `IMPLEMENTED` (`[ADA]`, bobot final menunggu Keputusan #9) |
-| **Total** | **5 Kategori** | **5 File `.drawio`** | **44 Halaman** | **Tervalidasi XML, Teknis, Semantik, dan Inspeksi Visual** |
+| 06 | Business Intelligence & Data Warehouse | [`06-business-intelligence/bi-data-warehouse.drawio`](./06-business-intelligence/bi-data-warehouse.drawio) | 5 halaman | `IMPLEMENTED` (`[ADA]`, schema `dw` & ETL live terverifikasi 15 Des 2026) |
+| **Total** | **6 Kategori** | **6 File `.drawio`** | **49 Halaman** | **Tervalidasi XML dan Geometri (0 Overlap)** |
 
 ---
 
@@ -62,8 +63,8 @@ Sesuai arsitektur dokumentasi final (maksimal 5 file `.drawio`), seluruh diagram
 | 11 | `E-Book Access Sequence` | Sequence 5-lifeline dengan **UML Activation Bars** dari permintaan `/ebooks/:id/access-url` hingga stream PDF langsung via Signed URL TTL 300 detik. | `IMPLEMENTED` (`[ADA]`) | `backend/src/modules/ebook-access/*`, `integrations/storage/supabase-storage.ts` |
 | 12 | `Admin Management Sequence` | Sequence 5-lifeline dengan **UML Activation Bars** mencakup upload PDF privat, update bobot SAW, dan pencabutan akses serta `AuditLog`. | `IMPLEMENTED` (`[ADA]`) | `backend/src/modules/admin/*`, `integrations/storage/supabase-storage.ts` |
 | 13 | `Class Diagram` | **12 domain entity aktual** (termasuk `Author` & `EbookReview` serta `Ebook.authorId`), 4 enum PostgreSQL, relasi & multiplisitas, serta 4 kelompok service layer lengkap (`«use»`). | `IMPLEMENTED` (`[ADA]`) | `backend/prisma/schema.prisma`, `backend/src/modules/*/*.service.ts` |
-| 14 | `Component Diagram` | Struktur komponen aktual monorepo (`mobile/ebook_store` 10 modul, `web/pengunjung-web` 13 rute + APK/pdfjs/gsap, `web/admin-web` `/admin/`, pipeline middleware & `/auth/verified`, 10 modul backend, Prisma 12 model, adapter eksternal). | `IMPLEMENTED` (`[ADA]`) | Struktur direktori `backend/src/`, `web/`, `mobile/ebook_store/lib/` |
-| 15 | `Deployment Diagram` | Topologi infrastruktur memetakan klien (`Flutter APK`, `pengunjung-web`, `admin-web`), manifest hosting **`vercel.json` Multi-Services & `render.yaml` (`[ADA]`)**, serta layanan cloud live (`Supabase Cloud` 12 tabel & `Xendit Test Mode`); verifikasi URL live produksi tetap `[RENCANA]`. | `IMPLEMENTED` (`[ADA]` cloud & manifest / `[RENCANA]` live produksi) | `vercel.json`, `render.yaml`, `docs/05-deployment/*`, `docs/00-project/keputusan-terbuka.md` |
+| 14 | `Component Diagram` | Struktur komponen aktual monorepo (`mobile/ebook_store` 10 modul, `web/pengunjung-web` 13 rute + APK/`pdfjs`/`gsap` + Vercel Analytics/Speed Insights, `web/admin-web` `/admin/` + Vercel Analytics/Speed Insights, pipeline middleware & `/auth/verified`, 10 modul backend + `upload-pdf-url`, Prisma 12 model, adapter eksternal). | `IMPLEMENTED` (`[ADA]`) | Struktur direktori `backend/src/`, `web/`, `mobile/ebook_store/lib/` |
+| 15 | `Deployment Diagram` | Topologi infrastruktur memetakan klien (`Flutter APK`, `pengunjung-web`, `admin-web` + `@vercel/analytics`/`@vercel/speed-insights`), manifest hosting **`vercel.json` Multi-Services (dengan pengecualian `/((?!_vercel/).*)`) & `render.yaml` (`[ADA]`)**, serta layanan cloud live (`Supabase Cloud` 12 tabel & `Xendit Test Mode`); verifikasi URL live produksi tetap `[RENCANA]`. | `IMPLEMENTED` (`[ADA]` cloud, diagram & manifest / `[RENCANA]` live produksi) | `vercel.json`, `render.yaml`, `docs/05-deployment/*`, `docs/00-project/keputusan-terbuka.md` |
 
 ### Kategori 03: [`03-database/database-diagrams.drawio`](./03-database/database-diagrams.drawio) (5 Halaman)
 
@@ -99,7 +100,17 @@ Sesuai arsitektur dokumentasi final (maksimal 5 file `.drawio`), seluruh diagram
 | 4 | `SAW Activity Diagram` | Activity Diagram 4-swimlane untuk pembaruan bobot Admin dan permintaan rekomendasi Pelanggan (ditempatkan eksklusif di kategori SPK). | `IMPLEMENTED` (`[ADA]`) | `admin.service.ts`, `recommendation.service.ts`, `saw.service.ts` |
 | 5 | `SAW Sequence Diagram` | Sequence Diagram 6-lifeline dengan **UML Activation Bars** mencakup Alur A (`PUT /admin/saw/weights`) dan Alur B (`GET /recommendations/saw`). | `IMPLEMENTED` (`[ADA]`) | `admin-saw.repository.ts`, `recommendation.service.ts`, `saw.service.ts` |
 | 6 | `SAW Data Flow` | Notasi **Yourdon & DeMarco** (lingkaran `3.1`–`3.4`, data store garis paralel terbuka `D4`, `D3`, `C1`, dan 3 entitas `Admin`, `Pengunjung`, `Pelanggan`), balanced terhadap Proses `3.0` pada `DFD Level 0` dan terisolasi dari `D5/D6/D7`. | `IMPLEMENTED` (`[ADA]`) | `recommendation.service.ts`, `saw.service.ts`, `ttl-cache.ts` |
-| 7 | `SAW Database Relationship` | Struktur fisik `saw_criteria`, `ebooks`, dan `categories` menggunakan **Native Draw.io ER Table** (3 kolom: `Key/Idx | Kolom | Tipe SQL`, editable per sel), pemetaan field dinamis non-FK ke 5 kolom `ebooks`, tabel default `DATA SIMULASI`, dan isolasi terhadap tabel komersial. | `IMPLEMENTED` (`[ADA]`) | `migrations/20261126000000_add_saw_criteria/migration.sql`, `saw.service.ts` |
+| 7 | `SAW Database Relationship` | Struktur fisik `saw_criteria`, `ebooks`, dan `categories` menggunakan **Native Draw.io ER Table** (3 kolom: `Key/Idx | Kolom | Tipe SQL`, editable per sel), pemetaan field dinamis non-FK ke 5 kolom `ebooks`, tabel default `DATA SIMULASI`, dan isolasi terhadap tabel komersial *(tervalidasi pula terhadap data DB aktual di `datasets/saw/dataset_saw.xlsx` & `notebooks/saw/index.ipynb`, 11 Des 2026)*. | `IMPLEMENTED` (`[ADA]`) | `migrations/20261126000000_add_saw_criteria/migration.sql`, `saw.service.ts`, `datasets/saw/dataset_saw.xlsx`, `notebooks/saw/index.ipynb` |
+
+### Kategori 06: [`06-business-intelligence/bi-data-warehouse.drawio`](./06-business-intelligence/bi-data-warehouse.drawio) (5 Halaman)
+
+| No. | Nama Halaman | Deskripsi Diagram | Status Implementasi | Sumber Codebase Utama |
+|---|---|---|---|---|
+| 1 | `BI and DW System Architecture` | Arsitektur 3 lapis subsistem BI: 3 sub-halaman `web/admin-web` (`/admin/bi/overview`, `/insights`, `/warehouse`), middleware `JWT + RBAC ADMIN + Zod`, `BiService` & `BiEtlService` (`/api/v1/admin/bi/*`), dan dual-schema PostgreSQL Supabase (`public` OLTP 12 tabel vs `dw` Star Schema 8 tabel). | `IMPLEMENTED` (`[ADA]`) | `backend/src/modules/bi/*`, `web/admin-web/src/features/business-intelligence/*` |
+| 2 | `DW ETL Pipeline Flow` | Alur lengkap Extract paralel dari OLTP `public` -> Transform (`DimDate`, skor & Top-5 SAW via `saw.service.ts`, MDR & net revenue, 6 segmen RFM, funnel harian) -> Load 2 gelombang bulk upsert idempoten (`ON CONFLICT DO UPDATE`) ke `dw` -> audit `dw.etl_run_logs` & `public.audit_logs`. | `IMPLEMENTED` (`[ADA]`) | `backend/src/modules/bi/bi-etl.service.ts`, `bi-analytics.helpers.ts`, `scripts/run-dw-etl.ts` |
+| 3 | `DW Star Schema Physical ERD` | Skema fisik **Star Schema** PostgreSQL `schema: dw` menggunakan **Native Draw.io ER Table** (`Key/Idx | Kolom | Tipe SQL`) lengkap untuk **5 Dimensi** (`dim_date`, `dim_category`, `dim_ebook`, `dim_customer`, `dim_payment_method`), **2 Fakta** (`fact_sales`, `fact_order_funnel`), **1 Audit Log** (`etl_run_logs`), 3 enum, dan 6 relasi Crow's Foot. | `IMPLEMENTED` (`[ADA]`) | `backend/prisma/schema.prisma`, `backend/prisma/migrations/20261215000000_add_dw_star_schema/migration.sql` |
+| 4 | `BI OLAP and ETL Sequence` | Sequence Diagram 6-lifeline dengan **UML Activation Bars** mencakup Alur A (`POST /api/v1/admin/bi/etl/run`) dan Alur B (`GET /overview`, `/olap/cube`, `/funnel`, `/saw-impact`, `/customers/rfm`, `/forecast`, `/export`). | `IMPLEMENTED` (`[ADA]`) | `backend/src/modules/bi/bi.routes.ts`, `bi.controller.ts`, `bi.service.ts`, `bi-etl.service.ts` |
+| 5 | `BI Data Flow Diagram` | Notasi **Yourdon & DeMarco** (proses lingkaran `9.1`–`9.4`, data store paralel terbuka `D1..D9` OLTP read-only & `DW1..DW3` Data Warehouse, entitas `Admin` & `CLI Scheduler`) memetakan arus sinkronisasi ETL, query OLAP/ekspor, funnel/SAW impact, serta RFM/forecasting. | `IMPLEMENTED` (`[ADA]`) | `backend/src/modules/bi/*`, `docs/04-database/data-warehouse.md`, `docs/06-modules/business-intelligence.md` |
 
 ---
 

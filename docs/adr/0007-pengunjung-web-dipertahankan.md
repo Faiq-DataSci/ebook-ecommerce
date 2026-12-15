@@ -4,9 +4,9 @@
 Diterima
 
 - **Status Keputusan:** Diterima (Keputusan #1 `[ADA]` di `keputusan-terbuka.md`)
-- **Status Implementasi:** `[ADA]` scaffold template Vite (`web/pengunjung-web/`) & lint/build | `[RENCANA]` implementasi fitur bisnis pelanggan
+- **Status Implementasi:** `[ADA]` (etalase `BUKU KITA` 13 rute + 100% TypeScript `92 .tsx / 34 .ts / 0 .jsx`, ulasan, rekomendasi SAW, checkout QRIS, `pdfjs-dist`, `@vercel/analytics` & `@vercel/speed-insights` 8 Des, manifest `vercel.json`, fix auth 7 Des & pagination 13 Des, serta 18/18 E2E simulasi & 15/15 E2E live lulus 2 Des) | `[RENCANA]` (deploy URL produksi live & pengujian otomatis di CI)
 - **Tanggal Keputusan:** 2026-11-14
-- **Tanggal Pembaruan:** 2026-11-14
+- **Tanggal Pembaruan:** 2026-12-14
 - **Pemutus:** Pemilik Proyek & Tim Pengembang
 - **Pengganti:** Tidak ada
 
@@ -28,7 +28,7 @@ Aplikasi mobile Android (`mobile/ebook_store`) merupakan platform utama pelangga
 ### Alternatif 1: Mobile Android + Portal Pengunjung Web (`web/pengunjung-web/`)
 - **Deskripsi:** Mempertahankan `web/pengunjung-web/` sebagai portal web pelanggan yang mengonsumsi REST API backend yang sama persis dengan aplikasi mobile `ebook_store`.
 - **Kelebihan:** Pengguna dapat mengakses sistem tanpa instalasi APK, mendukung demonstrasi multi-platform, dan tetap terpusat pada satu backend.
-- **Kekurangan:** Menambah beban pemeliharaan dua aplikasi klien pelanggan, serta terdapat perbedaan bahasa antara `pengunjung-web` (saat ini `.jsx`) dan `ebook_store` (Dart).
+- **Kekurangan:** Menambah beban pemeliharaan dua aplikasi klien pelanggan (`web/pengunjung-web` dalam TypeScript/React dan `mobile/ebook_store` dalam Dart/Flutter).
 - **Status:** Dipilih
 
 ### Alternatif 2: Mobile Only (Menghapus `web/pengunjung-web/`)
@@ -57,8 +57,7 @@ Direktori `web/pengunjung-web/` **dipertahankan** sebagai portal web pelanggan u
 - Satu backend melayani Mobile Android dan Pengunjung Web secara seragam.
 
 ### Negatif
-- Tim perlu merawat dua codebase klien pelanggan (`web/pengunjung-web/` dan `mobile/ebook_store/`).
-- Saat ini `web/pengunjung-web/` masih menggunakan JavaScript (`.jsx`) tanpa konfigurasi TypeScript seperti `web/admin-web/`.
+- Tim perlu merawat dua codebase klien pelanggan (`web/pengunjung-web/` berbasis TypeScript/React dan `mobile/ebook_store/` berbasis Flutter/Dart). *(Catatan: migrasi `pengunjung-web` dari `.jsx` ke TypeScript telah selesai 100% `[ADA]`.)*
 
 ### Netral
 - Kedua klien pelanggan memakai kontrak API, validasi backend, dan alur transaksi yang identik.
@@ -79,10 +78,10 @@ Direktori `web/pengunjung-web/` **dipertahankan** sebagai portal web pelanggan u
 - `CORS_ORIGINS` di backend wajib mendaftarkan domain resmi `pengunjung-web`.
 
 ### Pengujian
-- Skrip `npm run lint` dan `npm run build` di `web/pengunjung-web/` sudah `[ADA]` dan lulus pada verifikasi fondasi; pengujian alur bisnis UI masih `[RENCANA]`.
+- Skrip `npm run typecheck`, `npm run lint`, dan `npm run build` di `web/pengunjung-web/` berstatus `[ADA]`, dan 18/18 skenario E2E simulasi + 15/15 E2E live tercatat lulus pada 2 Des 2026; re-verifikasi pasca-commit 7–13 Des & otomatisasi CI masih `[RENCANA]`.
 
 ### Deployment
-- Di-build secara statis (`vite build` -> `dist/`) dan di-deploy ke layanan hosting statis/CDN dengan `VITE_API_BASE_URL` mengarah ke backend produksi (`[RENCANA]`).
+- Manifest static build & SPA rewrite `/((?!_vercel/).*)` tersedia di root [`vercel.json`](../../vercel.json) dan [`web/pengunjung-web/vercel.json`](../../web/pengunjung-web/vercel.json) (`[ADA]`), termasuk telemetri `@vercel/analytics` & `@vercel/speed-insights` (`[ADA]`, 8 Des); verifikasi runtime URL produksi live masih `[RENCANA]`.
 
 ## Referensi Silang
 - **Kebutuhan:** `FR-C01`–`FR-C11` pada [`requirements.md`](../00-project/requirements.md)
@@ -94,4 +93,4 @@ Direktori `web/pengunjung-web/` **dipertahankan** sebagai portal web pelanggan u
 - **Bukti Teknis:** [`web/pengunjung-web/package.json`](../../web/pengunjung-web/package.json), [`web/pengunjung-web/.env.example`](../../web/pengunjung-web/.env.example)
 
 ## Catatan
-Sesuai [`ADR-0003`](./0003-admin-web-sebelum-mobile.md), pembangunan fitur penuh `pengunjung-web` dijadwalkan pada Fase 3 setelah Backend dan Admin Web stabil. Evaluasi migrasi `.jsx` ke `.tsx` dicatat pada [`adr-gap-register.md`](./adr-gap-register.md).
+Pembangunan etalase penuh `web/pengunjung-web` (13 rute) beserta migrasi penuh ke TypeScript (`.tsx`/`.ts`, 0 file `.jsx`) telah selesai dan berstatus `[ADA]`, selaras dengan penutupan `GAP-ADR-13` pada [`adr-gap-register.md`](./adr-gap-register.md).

@@ -1,6 +1,6 @@
 # Modul Manajemen Pesanan (`Order Management`)
 
-**Status Implementasi:** `[ADA]` — Endpoint `POST /api/v1/orders` (termasuk e-book gratis Rp 0 & inisiasi Xendit Dynamic QRIS), `GET /api/v1/orders/me`, `GET /api/v1/orders/:id`, `POST /api/v1/orders/:id/cancel`, serta endpoint admin `/api/v1/admin/orders*` (termasuk `PATCH /:id/access` & `POST /:id/simulate-payment`) telah diimplementasikan dan lulus pada `order.service.test.ts` (13 tes), `order-payment-routes.test.ts` (13 tes), dan `admin-routes.test.ts` (56 tes).
+**Status Implementasi:** `[ADA]` — Endpoint `POST /api/v1/orders` (termasuk e-book gratis Rp 0 & inisiasi Xendit Dynamic QRIS), `GET /api/v1/orders/me`, `GET /api/v1/orders/:id`, `POST /api/v1/orders/:id/cancel`, serta endpoint admin `/api/v1/admin/orders*` (termasuk `PATCH /:id/access` & `POST /:id/simulate-payment`) telah diimplementasikan dan teruji pada `order.service.test.ts` (13 tes), `order-payment-routes.test.ts` (13 tes), dan `admin-routes.test.ts` (**60 tes**: 56 lulus 5 Des + 4 baru 7 Des).
 
 ---
 
@@ -58,7 +58,7 @@ flowchart LR
 | `created_at` | `createdAt` | `DateTime @db.Timestamptz()` | Tidak | `now()` | Waktu dibuat | `[ADA]` (schema) |
 
 - **Enum `OrderStatus`:** `PENDING`, `PAID`, `FAILED`, `EXPIRED`, `CANCELLED`.
-- **Constraint & Indeks:** `orderNumber` `@unique`; `@@unique([orderId, ebookId])` pada `OrderItem`; `@@index([userId])`, `@@index([status])` pada `Order`; `@@index([ebookId])` pada `OrderItem`.
+- **Constraint & Indeks:** `orderNumber` `@unique`; `@@unique([orderId, ebookId])` pada `OrderItem`; `@@index([userId])`, `@@index([status])`, `@@index([expiresAt])` pada `Order`; `@@index([ebookId])` pada `OrderItem`.
 - **Relasi `onDelete`:** `Order` -> `User` (`Restrict`), `Order` 1-to-N `OrderItem` (`Cascade`), `OrderItem` N-to-1 `Ebook` (`Restrict`).
 
 ---
@@ -67,11 +67,14 @@ flowchart LR
 
 | Endpoint | Method | Authentication | Authorization | Deskripsi | Status |
 |---|---|---|---|---|---|
-| `/api/v1/orders` | `POST` | Bearer JWT | `CUSTOMER` | Buat pesanan baru (harga dihitung dari DB) | `[ADA]` |
+| `/api/v1/orders` | `POST` | Bearer JWT | `CUSTOMER` | Buat pesanan baru (harga DB; gratis `Rp 0` langsung `PAID` + `EbookAccess`, berbayar inisiasi Xendit Dynamic QRIS) | `[ADA]` |
 | `/api/v1/orders/me` | `GET` | Bearer JWT | `CUSTOMER` | Daftar pesanan milik pelanggan aktif | `[ADA]` |
-| `/api/v1/orders/:id` | `GET` | Bearer JWT | `CUSTOMER` | Detail pesanan milik pelanggan aktif | `[ADA]` |
+| `/api/v1/orders/:id` | `GET` | Bearer JWT | `CUSTOMER` | Detail pesanan milik pelanggan aktif (+ sinkronisasi Xendit `syncPendingOrderWithXendit`) | `[ADA]` |
+| `/api/v1/orders/:id/cancel` | `POST` | Bearer JWT | `CUSTOMER` | Batalkan pesanan `PENDING` milik sendiri (`CANCELLED`) | `[ADA]` |
 | `/api/v1/admin/orders` | `GET` | Bearer JWT | `ADMIN` | Daftar semua pesanan (filter status/tanggal) | `[ADA]` |
 | `/api/v1/admin/orders/:id` | `GET` | Bearer JWT | `ADMIN` | Detail pesanan apa pun untuk audit admin | `[ADA]` |
+| `/api/v1/admin/orders/:id/access` | `PATCH` | Bearer JWT | `ADMIN` | Cabut atau pulihkan `EbookAccess` terkait pesanan | `[ADA]` |
+| `/api/v1/admin/orders/:id/simulate-payment` | `POST` | Bearer JWT | `ADMIN` | Simulasi status pembayaran (`settlement`/`expire`/`cancel`) pada Test Mode | `[ADA]` |
 
 ### Contoh Kontrak (`POST /api/v1/orders` — `[ADA]`)
 - **Zod Body:** `{ ebookIds: z.array(z.string().uuid()).min(1) }`.
@@ -110,10 +113,13 @@ sequenceDiagram
     API->>DB: Cek Ebook aktif & cek belum ada EbookAccess aktif
     alt Ebook tidak aktif / sudah dimiliki
         API-->>C: 404 NOT_FOUND / 409 CONFLICT
-    else Valid
-        API->>DB: Transaksi: buat Order (PENDING) + OrderItem (unitPrice snapshot)
-        DB-->>API: Order (id, orderNumber, totalAmount)
-        API-->>C: 201 Created (Detail Order)
+    else totalAmount == 0 (E-Book Gratis)
+        API->>DB: createFreeOrderTransaction (Order PAID + EbookAccess + salesCount)
+        API-->>C: 201 Created (Order PAID & Akses Aktif)
+    else totalAmount > 0 (Berbayar)
+        API->>DB: Transaksi: buat Order (PENDING) + OrderItem (unitPrice snapshot) + Payment Xendit QRIS
+        DB-->>API: Order & Payment (orderNumber, totalAmount, qrPayload)
+        API-->>C: 201 Created (Detail Order + Instruksi QRIS)
     end
 ```
 
@@ -139,7 +145,8 @@ sequenceDiagram
 
 ```mermaid
 stateDiagram-v2
-    [*] --> PENDING : Checkout valid (Order dibuat)
+    [*] --> PAID : Checkout e-book gratis Rp 0 (createFreeOrderTransaction)
+    [*] --> PENDING : Checkout berbayar valid (Order + Dynamic QRIS dibuat)
     PENDING --> PAID : Webhook payment VERIFIED
     PENDING --> FAILED : Webhook payment FAILED
     PENDING --> EXPIRED : Batas waktu expiresAt habis / webhook EXPIRE

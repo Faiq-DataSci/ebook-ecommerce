@@ -11,7 +11,7 @@
 |---|---|---|---|
 | **CHK-D01** | Endpoint health check backend merespons normal | Panggil `GET /api/v1/health` -> pastikan HTTP `200 OK` (`status: "ok"`) | `[ADA]` (endpoint) / `[RENCANA]` (rutin) |
 | **CHK-D02** | Tidak ada lonjakan error `5xx` di backend | Periksa error log server / agregator log | `[RENCANA]` |
-| **CHK-D03** | Uptime web & API berada di atas target SLA | Periksa dashboard uptime monitoring | `[RENCANA]` |
+| **CHK-D03** | Uptime & Core Web Vitals web serta API berada di atas target SLA | Periksa dashboard Vercel Analytics/Speed Insights (`[ADA]` SDK web 8 Des) & uptime monitor eksternal (`[RENCANA]`) | `[ADA]` (SDK web) / `[RENCANA]` (uptime monitor) |
 | **CHK-D04** | Callback webhook payment gateway berjalan sukses | Cek log `POST /api/v1/payments/webhook` dan rekonsiliasi transaksi harian | `[RENCANA]` |
 
 ---
@@ -47,12 +47,12 @@
 | **CHK-R01** | Backup database diambil sebelum migrasi skema | Ambil snapshot manual di Supabase Dashboard / `pg_dump` | `[RENCANA]` |
 | **CHK-R02** | Validasi skema Prisma lolos | `npm --prefix backend run prisma:validate` -> PASS | `[ADA]` |
 | **CHK-R03** | Typecheck backend lolos tanpa error | `npm --prefix backend run typecheck` -> PASS | `[ADA]` |
-| **CHK-R04** | Suite pengujian backend lolos | `npm --prefix backend test` -> PASS | `[ADA]` |
-| **CHK-R05** | Build produksi backend lolos | `npm --prefix backend run build` -> PASS | `[ADA]` |
-| **CHK-R06** | Lint & build aplikasi web (`admin-web` & `pengunjung-web`) lolos | `npm run lint` dan `npm run build` pada masing-masing folder web -> PASS | `[ADA]` |
+| **CHK-R04** | Suite pengujian backend lolos | `npm --prefix backend test` (21 file / 191 kasus; re-run pasca-commit 6–13 Des `[RENCANA]`) -> PASS | `[ADA]` (suite) / `[RENCANA]` (re-run) |
+| **CHK-R05** | Build produksi backend lolos | `npm --prefix backend run build` / `build:vercel` -> PASS | `[ADA]` |
+| **CHK-R06** | Lint, typecheck, test, & build aplikasi web (`admin-web` & `pengunjung-web`) lolos | `npm run lint`, `npm test` (`admin-web`, 19+2), `typecheck` (`pengunjung-web`), dan `npm run build` -> PASS | `[ADA]` (skrip) / `[RENCANA]` (re-run) |
 | **CHK-R07** | Analisis statis mobile Flutter lolos | `flutter analyze` di `mobile/ebook_store/` -> PASS | `[ADA]` |
-| **CHK-R08** | Pengujian mobile Flutter lolos | `flutter test` di `mobile/ebook_store/` -> PASS | `[ADA]` |
-| **CHK-R09** | Pemindaian secret sebelum rilis bersih | Jalankan Gitleaks / cek GitHub Secret Scanning -> 0 temuan | `[RENCANA]` |
+| **CHK-R08** | Pengujian mobile Flutter lolos | `flutter test` di `mobile/ebook_store/` (26 file `*_test.dart`; re-run pasca-`a71bdbc` `[RENCANA]`) -> PASS | `[ADA]` (suite) / `[RENCANA]` (re-run) |
+| **CHK-R09** | Pemindaian secret sebelum rilis bersih | Jalankan `node scripts/security-check.mjs` (`[ADA]` lokal: 0 temuan pada 1028 file) + CI/Gitleaks (`[RENCANA]`) | `[ADA]` (skrip lokal) / `[RENCANA]` (CI) |
 | **CHK-R10** | `CHANGELOG.md` diperbarui untuk rilis terkait | Periksa entri perubahan terbaru di [`CHANGELOG.md`](../../CHANGELOG.md) | `[ADA]` (file & aturan) |
 | **CHK-R11** | Health check pasca-deploy merespons `200 OK` | Panggil `GET /api/v1/health` pada URL produksi | `[ADA]` (endpoint) / `[RENCANA]` (prod) |
 

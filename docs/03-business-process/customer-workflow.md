@@ -1,6 +1,6 @@
 # Alur Proses Bisnis Pelanggan (`Customer Workflow`)
 
-**Status:** `[ADA]` — Seluruh perjalanan **Pelanggan** (BP-C01 s.d. BP-C12 + ulasan/rating) telah diimplementasikan pada `backend/`, `web/pengunjung-web` (13 rute, E2E simulasi 18/18 & live 15/15 PASS), serta `mobile/ebook_store` (10 modul, default remote REST API/Supabase, `flutter analyze` 0 isu, 136/136 tes PASS). Uji E2E live perangkat Android & pembatasan ulasan hanya pembeli sah (#6) tetap `[RENCANA]`.
+**Status:** `[ADA]` — Seluruh perjalanan **Pengunjung & Pelanggan** (`BP-C01` s.d. `BP-C12` + ulasan/rating, gratis `Rp 0`, & pembatalan pesanan) telah diimplementasikan pada `backend/`, `web/pengunjung-web` (13 rute TypeScript, `@vercel/analytics`/`@vercel/speed-insights`, fix auth 7 Des & pagination 13 Des, E2E simulasi 18/18 & live 15/15 lulus 2 Des), serta `mobile/ebook_store` (10 modul, default remote REST API/Supabase, 26 file tes: 24 file/136 lulus 5–6 Des + 2 file baru `a71bdbc`). Uji E2E live perangkat Android, re-run tes 6–13 Des, celah `BR-ACC-06`, & pembatasan ulasan hanya pembeli sah (#6) tetap `[RENCANA]`.
 
 ---
 
@@ -41,7 +41,7 @@ flowchart TD
 | **Tujuan** | Mengautentikasi Pelanggan secara sah dan menyinkronkan profil pada tabel `users`. |
 | **Prakondisi** | Pelanggan membuka halaman registrasi/login di `mobile/ebook_store` atau `web/pengunjung-web`. |
 | **Pemicu** | Pelanggan mengirimkan email dan password. |
-| **Alur Utama** | 1. Klien mengirim kredensial ke Supabase Auth. 2. Supabase Auth mengembalikan `JWT`. 3. Klien memanggil `POST /api/v1/auth/sync` dengan Bearer `JWT`. 4. Backend memverifikasi `JWT` dan menyinkronkan `User` (`role = CUSTOMER`). |
+| **Alur Utama** | 1. Klien mengirim kredensial ke Supabase Auth (registrasi menyertakan verifikasi email via callback HTML `GET /` & `GET /auth/verified`). 2. Supabase Auth mengembalikan `JWT`. 3. Klien memanggil `POST /api/v1/auth/sync` dengan Bearer `JWT`. 4. Backend memverifikasi `JWT` (`authCache` + kill-switch `isActive`) dan menyinkronkan `User` (`role = CUSTOMER`). |
 | **Alur Alternatif** | Pelanggan sudah memiliki akun -> langsung login tanpa registrasi ulang. |
 | **Alur Gagal** | Kredensial salah -> pesan error generik; token tidak valid (`401`); akun nonaktif (`403`). |
 | **Pascakondisi** | Token sesi tersimpan aman di klien dan record `User` aktif tersedia di PostgreSQL. |
@@ -128,7 +128,7 @@ flowchart TD
 | **Pemicu** | Pelanggan membuka tab/menu Rekomendasi SAW. |
 | **Alur Utama** | 1. Klien memanggil `GET /api/v1/recommendations/saw`. 2. Backend mengambil kandidat `e-book` aktif dan bobot server. 3. Backend menormalisasi, menghitung skor $V_i$, mengurutkan dengan *tie-breaker* A–Z, dan mengembalikan hasil. |
 | **Alur Alternatif** | Filter opsional `categoryId` atau `limit` diterapkan sebelum pemeringkatan akhir. |
-| **Alur Gagal** | Bobot server tidak valid -> `500 SAW_CONFIGURATION_INVALID`; katalog kosong -> daftar kosong `[]`. |
+| **Alur Gagal** | Bobot server tidak valid -> `400 SAW_CONFIGURATION_INVALID`; nilai negatif -> `400 SAW_DATA_INVALID`; katalog kosong -> daftar kosong `[]`. |
 | **Pascakondisi** | Pelanggan melihat daftar peringkat rekomendasi tanpa kalkulasi di klien. |
 | **Data Utama** | Masukan: `categoryId?`, `limit?`; Keluaran: daftar `{ ebookId, title, sawScore, rank }`. |
 | **Kebutuhan Terkait** | `FR-C06`, `FR-S01`–`FR-S04` |
@@ -143,11 +143,11 @@ flowchart TD
 | **Tujuan** | Membentuk `Order` (`PENDING`) dan `OrderItem` dengan *snapshot* harga resmi dari database. |
 | **Prakondisi** | Pelanggan login (`CUSTOMER`); `e-book` aktif dan belum ada di `EbookAccess`. |
 | **Pemicu** | Pelanggan menekan tombol Checkout. |
-| **Alur Utama** | 1. Klien mengirim `POST /api/v1/orders` berisi `ebookIds`. 2. Backend memverifikasi `JWT` & role `CUSTOMER`. 3. Backend cek e-book aktif & belum dimiliki, menghitung `totalAmount` dari DB, lalu menyimpan `Order` + `OrderItem`. |
-| **Alur Alternatif** | Pelanggan membeli beberapa judul sekaligus dalam satu pesanan. |
+| **Alur Utama** | 1. Klien mengirim `POST /api/v1/orders` berisi `ebookIds`. 2. Backend memverifikasi `JWT` & role `CUSTOMER`. 3. Backend cek e-book aktif & belum dimiliki, menghitung `totalAmount` dari DB. 4. Jika `totalAmount == 0` (e-book gratis), jalankan `createFreeOrderTransaction` (langsung `Order PAID` + `EbookAccess`); jika `> 0`, buat `Order` (`PENDING`) + `OrderItem` sekaligus inisiasi Xendit Dynamic QRIS (`Payment PENDING` + `qrPayload`). |
+| **Alur Alternatif** | Pelanggan membeli beberapa judul sekaligus, membeli e-book gratis `Rp 0`, atau membatalkan pesanan `PENDING` via `POST /api/v1/orders/{id}/cancel`. |
 | **Alur Gagal** | Daftar kosong (`400`), e-book tidak aktif (`404`), atau sudah dimiliki (`409 CONFLICT`). |
-| **Pascakondisi** | `Order` berstatus `PENDING` dengan `expiresAt` tercatat di PostgreSQL. |
-| **Data Utama** | Masukan: `ebookIds[]`; Keluaran: `Order` (`id`, `orderNumber`, `totalAmount`, `status`). |
+| **Pascakondisi** | `Order` tercatat di PostgreSQL (`PENDING` dengan `qrPayload` & `expiresAt`, atau langsung `PAID` + `EbookAccess` bila gratis `Rp 0`). |
+| **Data Utama** | Masukan: `ebookIds[]`; Keluaran: `Order` (`id`, `orderNumber`, `totalAmount`, `status`) & `payment` (`qrPayload`). |
 | **Kebutuhan Terkait** | `FR-C07`, `NFR-07` |
 | **Status** | `[ADA]` |
 
@@ -156,17 +156,17 @@ flowchart TD
 |---|---|
 | **ID Proses** | `BP-C08` |
 | **Nama Proses** | Melanjutkan Pembayaran |
-| **Aktor** | Pelanggan, `backend`, Payment Gateway |
-| **Tujuan** | Menginisiasi pembayaran pesanan `PENDING` melalui *payment gateway* nyata. |
-| **Prakondisi** | `Order` milik Pelanggan berstatus `PENDING` dan belum kedaluwarsa. |
-| **Pemicu** | Pelanggan memilih metode pembayaran dan menekan Bayar. |
-| **Alur Utama** | 1. Klien mengirim `POST /api/v1/payments`. 2. Backend memvalidasi kepemilikan & status `Order`. 3. Backend memanggil API Payment Gateway, menyimpan `Payment` (`PENDING`, `externalRef`), dan mengembalikan instruksi/URL bayar. |
-| **Alur Alternatif** | Pelanggan mengulang pembayaran baru jika `Payment` sebelumnya gagal/kedaluwarsa sementara `Order` masih aktif. |
-| **Alur Gagal** | Bukan pemilik order (`403`), order tidak `PENDING` (`409`), atau gateway gagal merespons (`502/503`). |
-| **Pascakondisi** | Instruksi pembayaran tampil dan `Payment` menunggu konfirmasi *webhook*. |
-| **Data Utama** | Masukan: `orderId`, `paymentMethod`; Keluaran: `paymentId`, `status`, instruksi gateway. |
+| **Aktor** | Pelanggan, `backend`, Payment Gateway (Xendit Dynamic QRIS) |
+| **Tujuan** | Menyelesaikan pembayaran Dynamic QRIS atas pesanan `PENDING` melalui Xendit Test Mode (atau *Demo QRIS* Test Mode `/api/v1/payments/demo-qris/*`). |
+| **Prakondisi** | `Order` milik Pelanggan berstatus `PENDING`, memiliki `Payment` QRIS dari `POST /api/v1/orders`, dan belum kedaluwarsa. |
+| **Pemicu** | Pelanggan memindai/menyelesaikan kode QRIS hasil `BP-C07`. |
+| **Alur Utama** | 1. Klien menampilkan `qrPayload` yang dikembalikan `POST /api/v1/orders` *(rute terpisah `POST /api/v1/payments` tidak dibuat)*. 2. Pelanggan menyelesaikan pembayaran melalui Xendit Dynamic QRIS atau Demo QRIS Test Mode (`/payments/demo-qris/*`). 3. Gateway mengirim webhook `POST /api/v1/payments/webhook` ke backend untuk pelunasan atomik. |
+| **Alur Alternatif** | Pelanggan membatalkan pesanan `PENDING` via `POST /api/v1/orders/{id}/cancel`, atau membuat pesanan baru jika `Order` kedaluwarsa. |
+| **Alur Gagal** | Bukan pemilik order (`403`), status bukan `PENDING` (`409 PAYMENT_NOT_PENDING`/`PAYMENT_EXPIRED`), atau gateway gagal merespons (`502/503`). |
+| **Pascakondisi** | `Payment` terverifikasi `VERIFIED`, `Order -> PAID`, `Transaction` & `EbookAccess` aktif. |
+| **Data Utama** | Masukan: `qrPayload`/`externalRef`; Keluaran: status pembayaran `VERIFIED` & akses aktif. |
 | **Kebutuhan Terkait** | `FR-C08` |
-| **Status** | `[ADA]` |
+| **Status** | `[ADA]` *(Xendit Test Mode; Live `[RENCANA]`)* |
 
 ### `BP-C09` — Melihat Status Pembayaran
 | Elemen | Isi |
@@ -174,14 +174,14 @@ flowchart TD
 | **ID Proses** | `BP-C09` |
 | **Nama Proses** | Melihat Status Pembayaran |
 | **Aktor** | Pelanggan, `backend` |
-| **Tujuan** | Memantau perkembangan status `Payment` (`PENDING`, `VERIFIED`, `FAILED`, `EXPIRED`). |
-| **Prakondisi** | Pelanggan login dan memiliki record `Payment`. |
-| **Pemicu** | Pelanggan membuka halaman status pembayaran atau melakukan *refresh*. |
-| **Alur Utama** | 1. Klien memanggil `GET /api/v1/payments/{id}` + Bearer `JWT`. 2. Backend memverifikasi kepemilikan dan mengembalikan status terkini dari DB. |
-| **Alur Alternatif** | Klien melakukan *polling* berkala setelah kembali dari halaman Payment Gateway. |
+| **Tujuan** | Memantau perkembangan status `Order` & `Payment` (`PENDING`, `VERIFIED`, `FAILED`, `EXPIRED`). |
+| **Prakondisi** | Pelanggan login dan memiliki record `Order`/`Payment`. |
+| **Pemicu** | Pelanggan membuka halaman detail pesanan/pembayaran atau melakukan *refresh*/*auto-polling*. |
+| **Alur Utama** | 1. Klien memanggil `GET /api/v1/orders/{id}` + Bearer `JWT` *(rute terpisah `GET /api/v1/payments/{id}` tidak dibuat)*. 2. Backend memverifikasi kepemilikan (anti-IDOR), menyinkronkan status tertunda ke Xendit (`syncPendingOrderWithXendit`), dan mengembalikan status terkini dari DB. |
+| **Alur Alternatif** | Klien melakukan *auto-polling* berkala setelah pembayaran QRIS. |
 | **Alur Gagal** | Bukan milik Pelanggan (`403 FORBIDDEN`) atau tidak ditemukan (`404 NOT_FOUND`). |
-| **Pascakondisi** | Pelanggan mengetahui status pembayaran yang akurat. |
-| **Data Utama** | Masukan: `paymentId`; Keluaran: `status`, `amount`, `paidAt?`. |
+| **Pascakondisi** | Pelanggan mengetahui status pesanan & pembayaran yang akurat. |
+| **Data Utama** | Masukan: `orderId`; Keluaran: `status`, `payment` (`status`, `amount`, `paidAt?`). |
 | **Kebutuhan Terkait** | `FR-C09` |
 | **Status** | `[ADA]` |
 
@@ -212,12 +212,12 @@ flowchart TD
 | **Prakondisi** | Pembayaran terverifikasi sehingga `EbookAccess` aktif (`isRevoked = false`) sudah diterbitkan. |
 | **Pemicu** | Pelanggan memilih `e-book` pada pustaka pribadi dan menekan Baca. |
 | **Alur Utama** | 1. Klien memanggil `GET /api/v1/ebooks/{id}/access-url`. 2. Backend memverifikasi `JWT` dan `EbookAccess` aktif (`!isRevoked`). 3. Backend meminta `signed URL` TTL singkat ke `bucket privat` dan mengembalikannya. |
-| **Alur Alternatif** | `Ebook` telah diarsipkan oleh Admin (`isActive = false`), tetapi pembeli sah lama tetap diizinkan membaca. |
-| **Alur Gagal** | Belum membeli atau `isRevoked = true` (`403 EBOOK_ACCESS_DENIED`); gagal membuat URL (`500`). |
-| **Pascakondisi** | Klien menerima `signedUrl` sementara dan `expiresInSeconds`. |
+| **Alur Alternatif** | Target aturan `BR-ACC-06`: pembeli sah lama tetap dapat membaca `Ebook` yang diarsipkan (`isActive = false`). *(Catatan celah kode aktual `[RENCANA]`: `ebook-access.service.ts:30` saat ini masih menolak `!ebook.isActive` dengan `404 NOT_FOUND`.)* |
+| **Alur Gagal** | Belum membeli atau `isRevoked = true` (`403 FORBIDDEN`, alias rancangan `EBOOK_ACCESS_DENIED`); gagal membuat URL (`500 STORAGE_ERROR`). |
+| **Pascakondisi** | Klien menerima `signedUrl` sementara dan `expiresInSeconds` (default `300`). |
 | **Data Utama** | Masukan: `ebookId`, Bearer `JWT`; Keluaran: `signedUrl`, `expiresInSeconds`. |
 | **Kebutuhan Terkait** | `FR-C11`, `NFR-02` |
-| **Status** | `[ADA]` |
+| **Status** | `[ADA]` *(celah baca arsip `BR-ACC-06` `[RENCANA]`)* |
 
 ### `BP-C12` — Membaca PDF Melalui Pembaca Internal dengan `Signed URL`
 | Elemen | Isi |

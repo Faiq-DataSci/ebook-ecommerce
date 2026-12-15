@@ -1,6 +1,6 @@
 # Strategi Data Uji & Fixture (`Test Data & Fixtures`)
 
-**Status:** `[RENCANA]` (0 fixture & 0 seed di repository saat ini)  
+**Status:** `[ADA]` (seed `backend/prisma/seed.ts` & `seed-data.ts` berlabel `"DATA SIMULASI"`, `seed-data.test.ts`, helper uji mobile `mobile/ebook_store/test/helpers/test_fakes.dart`, serta dataset pembuktian SAW DB live `datasets/saw/dataset_saw.xlsx`) | `[RENCANA]` (direktori terpusat `backend/tests/fixtures/` untuk factory data uji modular)  
 **Referensi Utama:** [`perhitungan-manual.md`](../03-saw/perhitungan-manual.md), [`webhook-contract.md`](../02-api/webhook-contract.md), [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma).
 
 ---
@@ -13,16 +13,17 @@
 
 ---
 
-## 2. Kategori Data Uji (`"DATA SIMULASI"` — `[RENCANA]`)
+## 2. Kategori Data Uji (`"DATA SIMULASI"` — `[ADA]` di `seed-data.ts` & Suite Tes)
 
-| Kategori | Contoh Data | Sumber Referensi | Status |
+| Kategori | Contoh Data | Sumber Referensi / Bukti | Status |
 |---|---|---|---|
-| **Category** | `"DATA SIMULASI - Teknologi"`, `"DATA SIMULASI - Bisnis"` | `schema.prisma` | `[RENCANA]` |
-| **Ebook** | `"DATA SIMULASI - Panduan Praktis Flutter"` + `storagePath` dummy | `schema.prisma`, `perhitungan-manual.md` | `[RENCANA]` |
-| **User** | `"DATA SIMULASI - Budi Santoso"` (`supabaseUserId` dummy) | `schema.prisma`, `api-spec.yaml` | `[RENCANA]` |
-| **Order** | `"ORD-DATA-SIMULASI-001"` (`Decimal(12,2)`) | `webhook-contract.md` | `[RENCANA]` |
-| **Payment & Webhook** | `"DATA-SIMULASI-GW-20261114-001"` | `webhook-contract.md` bagian 5 | `[RENCANA]` |
-| **SAW Dataset** | 3 alternatif `A1`, `A2`, `A3`; bobot `[0.40, 0.35, 0.25]` | `perhitungan-manual.md` | `[RENCANA]` |
+| **Category** | `"DATA SIMULASI - Teknologi"`, `"DATA SIMULASI - Bisnis"` | `backend/prisma/seed-data.ts`, `schema.prisma` | `[ADA]` |
+| **Ebook** | `"DATA SIMULASI - Panduan Praktis Flutter"` + `storagePath` dummy | `seed-data.ts`, `saw.service.test.ts`, `perhitungan-manual.md` | `[ADA]` |
+| **User** | `"DATA SIMULASI - Budi Santoso"` (`supabaseUserId` dummy) | `seed-data.ts`, `user-auth-routes.test.ts` | `[ADA]` |
+| **Order** | `"ORD-DATA-SIMULASI-001"` (`Decimal(12,2)`) | `seed-data.ts`, `order.service.test.ts` | `[ADA]` |
+| **Payment & Webhook** | `"DATA-SIMULASI-GW-20261114-001"` / Xendit QRIS payload | `payment.service.test.ts`, `xendit-payment.test.ts` | `[ADA]` |
+| **SAW Dataset** | 3 alternatif `A1`..`A3` (`saw.service.test.ts`) + 19 e-book DB live (`datasets/saw/dataset_saw.xlsx`) | `perhitungan-manual.md`, `datasets/saw/dataset_saw.xlsx` | `[ADA]` |
+| **SawCriterion** | 4 kriteria aktif (`C1..C4`) + 1 non-aktif (`C5`) | `seed.ts`, `notebooks/saw/index.ipynb` | `[ADA]` |
 
 ---
 
@@ -50,9 +51,9 @@
 
 ---
 
-## 5. Urutan Pembuatan Data Uji (Foreign Key) & Strategi Fixture/Mock (`[RENCANA]`)
+## 5. Urutan Pembuatan Data Uji (Foreign Key) & Strategi Fixture/Mock (`[ADA]` Seed & Mock / `[RENCANA]` `tests/fixtures/`)
 
-1. `Category` -> 2. `Ebook` -> 3. `User` -> 4. `Order` -> 5. `OrderItem` -> 6. `Payment` -> 7. `Transaction` -> 8. `EbookAccess`.
+1. `Category` & `Author` -> 2. `Ebook` -> 3. `User` -> 4. `Order` -> 5. `OrderItem` -> 6. `Payment` -> 7. `Transaction` -> 8. `EbookAccess` -> 9. `SawCriterion` & `EbookReview` (`seed.ts` men-seed 9 model dengan guard `NODE_ENV === 'production' && ALLOW_SIMULATION_SEED !== 'true'` `[ADA]`).
 
-- **Fixture (`backend/tests/fixtures/` `[RENCANA]`):** Factory function dengan nilai default `"DATA SIMULASI"`, mendukung override per test case dan cleanup otomatis.
-- **Mock Strategy:** Mock Prisma Client (unit test), mock `supabase.auth.getUser()` (auth middleware), mock `createPrivatePdfSignedUrl()` (akses PDF), dan mock HTTP adapter Payment Gateway (webhook).
+- **Fixture (`backend/tests/fixtures/` `[RENCANA]`):** Saat ini data mock masih didefinisikan per file test backend (dan `mobile/ebook_store/test/helpers/test_fakes.dart` `[ADA]` untuk mobile); factory terpusat di `backend/tests/fixtures/` tetap `[RENCANA]`.
+- **Mock Strategy (`[ADA]`):** Mock Prisma/repository (unit & route test backend), mock `supabase.auth.getUser()` (auth), mock `createPrivatePdfSignedUrl()` (akses PDF), dan mock adapter Xendit (`xendit-payment.test.ts`).

@@ -1,6 +1,6 @@
 # Strategi Data Uji (`Test Data Strategy`)
 
-> **Status Dokumen:** `[ADA]` (Dokumentasi strategi data uji) | **Implementasi Fixture & Seed:** `[RENCANA]`
+> **Status Dokumen:** `[ADA]` (Strategi data uji — sinkron dengan [`docs/09-testing/test-data.md`](../09-testing/test-data.md)) | **Seed & Helper Uji:** `[ADA]` (`backend/prisma/seed.ts`, `seed-data.ts`, `seed-data.test.ts`, `mobile/ebook_store/test/helpers/test_fakes.dart`, `datasets/saw/dataset_saw.xlsx`) | **Factory Terpusat `backend/tests/fixtures/`:** `[RENCANA]`
 > **Referensi:** [`perhitungan-manual.md`](../03-saw/perhitungan-manual.md), [`database-seeding-plan.md`](../04-database/database-seeding-plan.md), [`webhook-contract.md`](../02-api/webhook-contract.md)
 
 ---
@@ -29,23 +29,25 @@
 
 ---
 
-## 3. Urutan Pembuatan Data Uji Berdasarkan Foreign Key (`[RENCANA]`)
+## 3. Urutan Pembuatan Data Uji Berdasarkan Foreign Key (`[ADA]` di `seed.ts`)
 
 | Urutan | Entitas | Tujuan Data Uji | Ketergantungan | Label Data | Status |
 | :---: | :--- | :--- | :--- | :--- | :--- |
-| **1** | `Category` | Pengelompokan katalog e-book uji | Tidak ada | `"DATA SIMULASI"` | `[RENCANA]` |
-| **2** | `Ebook` | Katalog aktif/arsip & dataset SAW manual | `Category` | `"DATA SIMULASI"` | `[RENCANA]` |
-| **3** | `User` | Akun uji `CUSTOMER` & `ADMIN` | Tidak ada | `"DATA SIMULASI"` | `[RENCANA]` |
-| **4** | `Order` | Pesanan `PENDING`, `PAID`, `EXPIRED` | `User` | `"DATA SIMULASI"` | `[RENCANA]` |
-| **5** | `OrderItem` | Item pesanan dengan snapshot `unitPrice` | `Order`, `Ebook` | `"DATA SIMULASI"` | `[RENCANA]` |
-| **6** | `Payment` | Pembayaran `PENDING`, `VERIFIED`, `FAILED` | `Order` | `"DATA SIMULASI"` | `[RENCANA]` |
-| **7** | `Transaction` | Buku besar transaksi sah 1-to-1 | `Order`, `Payment`, `User` | `"DATA SIMULASI"` | `[RENCANA]` |
-| **8** | `EbookAccess` | Hak akses aktif & dicabut (`isRevoked`) | `User`, `Ebook`, `Order` | `"DATA SIMULASI"` | `[RENCANA]` |
+| **1** | `Category` & `Author` | Pengelompokan katalog & direktori penulis | Tidak ada | `"DATA SIMULASI"` | `[ADA]` (`seed.ts` & migrasi) |
+| **2** | `Ebook` | Katalog aktif/arsip & dataset SAW manual | `Category`, `Author` | `"DATA SIMULASI"` | `[ADA]` (`seed.ts`) |
+| **3** | `User` | Akun uji `CUSTOMER` & `ADMIN` | Tidak ada | `"DATA SIMULASI"` | `[ADA]` (`seed.ts`) |
+| **4** | `Order` | Pesanan `PENDING`, `PAID`, `EXPIRED` | `User` | `"DATA SIMULASI"` | `[ADA]` (`seed.ts`) |
+| **5** | `OrderItem` | Item pesanan dengan snapshot `unitPrice` | `Order`, `Ebook` | `"DATA SIMULASI"` | `[ADA]` (`seed.ts`) |
+| **6** | `Payment` | Pembayaran `PENDING`, `VERIFIED`, `FAILED` | `Order` | `"DATA SIMULASI"` | `[ADA]` (`seed.ts`) |
+| **7** | `Transaction` | Buku besar transaksi sah 1-to-1 | `Order`, `Payment`, `User` | `"DATA SIMULASI"` | `[ADA]` (`seed.ts`) |
+| **8** | `EbookAccess` | Hak akses aktif & dicabut (`isRevoked`) | `User`, `Ebook`, `Order` | `"DATA SIMULASI"` | `[ADA]` (`seed.ts`) |
+| **9** | `SawCriterion` & `EbookReview` | Kriteria SAW persisten (`C1..C5`) & ulasan | `User`, `Ebook` | `"DATA SIMULASI"` | `[ADA]` (`seed.ts` & tes) |
 
 ---
 
-## 4. Strategi Fixture, Mock, Idempotency & Cleanup (`[RENCANA]`)
+## 4. Strategi Fixture, Mock, Idempotency & Cleanup (`[ADA]` Mock & Seed / `[RENCANA]` `backend/tests/fixtures/`)
 
-- **Fixture Factory:** Fungsi pembuat data uji dengan nilai default `"DATA SIMULASI"` dan opsi *override* field per skenario.
-- **Strategi Mock:** Mock Prisma Client untuk unit test murni; mock Supabase Auth `getUser()` untuk uji middleware RBAC; mock Supabase Storage `createSignedUrl()` untuk uji akses PDF; mock request webhook untuk uji payment gateway.
-- **Idempotency & Cleanup:** Gunakan UUID deterministik atau generate per suite, reset state DB test sebelum suite, rollback transaksi per test, dan hapus hanya record berlabel simulasi agar tidak pernah menyentuh data produksi.
+- **Seed & Guard Produksi (`[ADA]`):** `backend/prisma/seed.ts` (men-seed 9 model) dilindungi guard `NODE_ENV === 'production' && ALLOW_SIMULATION_SEED !== 'true'` dan diuji invarian `"DATA SIMULASI"` pada `seed-data.test.ts`.
+- **Fixture Factory:** Helper `mobile/ebook_store/test/helpers/test_fakes.dart` sudah `[ADA]`; konsolidasi direktori terpusat `backend/tests/fixtures/` masih `[RENCANA]`.
+- **Strategi Mock (`[ADA]`):** Mock repository/service pada 21 file Vitest backend (Prisma, Supabase Auth, Storage, adapter Xendit).
+- **Idempotency & Cleanup (`[ADA]` di E2E live & `seed.ts` / `[RENCANA]` CI DB test):** `seed.ts` bersifat upsert idempoten dan E2E live `pengunjung-web` membersihkan data uji otomatis; reset DB test terisolasi di CI tetap `[RENCANA]`.

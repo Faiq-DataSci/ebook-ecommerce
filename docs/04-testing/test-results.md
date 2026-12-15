@@ -1,7 +1,7 @@
 # Hasil Pengujian Aktual (`Test Results`)
 
-> **Status Dokumen:** `[ADA]` — Berisi ringkasan hasil eksekusi pengujian aktual yang tercatat pada [`docs/09-testing/test-results.md`](../09-testing/test-results.md) dan diverifikasi dari file tes di repositori.
-> **Prinsip Kejujuran:** Dokumen ini hanya mencatat pengujian yang benar-benar telah dijalankan. Seluruh tes fitur bisnis, SAW, keamanan penuh, dan integrasi payment gateway masih berstatus `[RENCANA]`.
+> **Status Dokumen:** `[ADA]` — Ringkasan sinkron hasil pengujian aktual (sumber operasional rinci berada di [`docs/09-testing/test-results.md`](../09-testing/test-results.md), per commit `980c584`, 13 Des 2026).
+> **Prinsip Kejujuran:** Hanya pengujian yang benar-benar dijalankan yang ditandai `PASS`; tambahan tes pasca-commit 6–13 Des (6 kasus backend, +2 subtes `admin-web`, +2 file mobile) dan uji live `admin-web`/Android tetap ditandai `[RENCANA]` re-run.
 
 ---
 
@@ -18,37 +18,33 @@
 
 | Komponen | Perintah | Hasil | Catatan |
 | :--- | :--- | :--- | :--- |
-| **Backend (`backend/`)** | `npm --prefix backend run typecheck` | **PASS** `[ADA]` | `tsc --noEmit` keluar dengan kode `0` |
-| **Backend (`backend/`)** | `npm --prefix backend test` | **PASS** `[ADA]` | 2 file tes (`health.test.ts`, `unit/validate.test.ts`), **5 tes lulus** (`0.64 s`) |
-| **Backend (`backend/`)** | `npm --prefix backend run build` | **PASS** `[ADA]` | Kompilasi `tsc` sukses |
-| **Backend (`backend/`)** | `npm --prefix backend run prisma:validate` | **PASS** `[ADA]` | `schema.prisma` valid (belum ada migrasi DB) |
-| **Admin Web (`web/admin-web/`)** | `npm --prefix web/admin-web run lint` & `build` | **PASS** `[ADA]` | Lint ESLint & Vite build sukses; belum ada tes otomatis UI |
-| **Pengunjung Web (`web/pengunjung-web/`)** | `npm --prefix web/pengunjung-web run lint` & `build` | **PASS** `[ADA]` | Lint ESLint & Vite build sukses; belum ada tes otomatis UI |
-| **Mobile (`mobile/ebook_store/`)** | `flutter analyze` | **PASS** `[ADA]` | Tidak ada error analisis statis |
-| **Mobile (`mobile/ebook_store/`)** | `flutter test` | **PASS** `[ADA]` | 1 tes template bawaan (`widget_test.dart`) lulus; belum ada tes fitur bisnis |
+| **Backend (`backend/`)** | `npm --prefix backend run typecheck` & `run build` | **PASS** `[ADA]` | `tsc --noEmit` & `build` 0 error (5–6 Des 2026) |
+| **Backend (`backend/`)** | `npm --prefix backend test` | **PASS** *(5 Des)* / Re-run `[RENCANA]` | **21 file Vitest (kini 191 kasus):** 185/185 lulus 5 Des + 6 kasus baru 6–7 Des (`+2` `e6e102d`, `+4` `d7b8919`) menunggu re-run |
+| **Backend (`backend/`)** | `npm --prefix backend run prisma:validate` | **PASS** `[ADA]` | `schema.prisma` valid (12 model, 4 enum, 4 migrasi SQL di repo; `migrate deploy` live 2 migrasi 3 Des `[RENCANA]`) |
+| **Backend Cloud (`backend/`)** | `npm --prefix backend run test:cloud` | **PASS (4/4)** *(27 Nov)* | DB Supabase, Auth Admin, Storage privat `ebooks-private`, & Xendit Dynamic QRIS Test Mode (re-run `[RENCANA]`) |
+| **SAW Proof (`datasets/`, `notebooks/`)** | [`dataset_saw.xlsx`](../../datasets/saw/dataset_saw.xlsx) & [`index.ipynb`](../../notebooks/saw/index.ipynb) | **PASS (11/11)** `[ADA]` | Verifikasi silang DB live 11 Des 2026 (19 e-book aktif, 4 kriteria aktif `C1..C4` + 1 non-aktif `C5`) |
+| **Admin Web (`web/admin-web/`)** | `npm --prefix web/admin-web run lint`, `test`, & `build` | **PASS** *(5–6 Des)* | ESLint & build 0 error; 19/19 skenario `node:test` lulus 5 Des + 2 subtes baru `upload-pdf-url` 7 Des menunggu re-run |
+| **Pengunjung Web (`web/pengunjung-web/`)** | `typecheck`, `lint`, `build` & Headless Chrome CDP E2E | **PASS** *(2–6 Des)* | 100% TypeScript (0 `.jsx`), 18/18 E2E simulasi & 15/15 E2E live lulus 2 Des (re-run pasca-7–13 Des `[RENCANA]`) |
+| **Mobile (`mobile/ebook_store/`)** | `flutter analyze` & `flutter test` | **PASS (136/136)** *(5–6 Des)* | `flutter analyze` 0 isu; kini **26 file `*_test.dart`** (24 file / 136 lulus 5–6 Des + 2 file `a71bdbc` menunggu re-run) |
+| **Repository Security** | `node scripts/security-check.mjs` | **PASS** `[ADA]` | 1028 file tracked diperiksa, 0 kebocoran (6 Des 2026) |
 
 ---
 
-## 3. Daftar 5 Tes Backend Aktual yang Lulus (`[ADA]`)
+## 3. Rincian Lengkap Suite Pengujian (`[ADA]`)
 
-Berdasarkan [`backend/tests/health.test.ts`](../../backend/tests/health.test.ts) dan [`backend/tests/unit/validate.test.ts`](../../backend/tests/unit/validate.test.ts):
-1. `GET /api/v1/health returns 200 OK` — [`backend/tests/health.test.ts`](../../backend/tests/health.test.ts)
-2. `GET /api/v1/admin/ping without token returns 401 Unauthorized` — [`backend/tests/health.test.ts`](../../backend/tests/health.test.ts)
-3. `validate middleware meneruskan ke next() dan mem-parsing body valid` — [`backend/tests/unit/validate.test.ts`](../../backend/tests/unit/validate.test.ts)
-4. `validate middleware meneruskan ZodError ke next(err) saat body tidak valid` — [`backend/tests/unit/validate.test.ts`](../../backend/tests/unit/validate.test.ts)
-5. `sendSuccess helper mengirim format respons sukses standar` — [`backend/tests/unit/validate.test.ts`](../../backend/tests/unit/validate.test.ts)
+Inventaris per file untuk seluruh **21 file Vitest backend (191 kasus)** dan **26 file `*_test.dart` mobile** dirawat terpusat di [`docs/09-testing/test-results.md`](../09-testing/test-results.md) agar tidak terjadi duplikasi drift.
 
 ---
 
 ## 4. Cakupan Aktual & Temuan Tindak Lanjut
 
-- **Cakupan Aktual:** Pengujian otomatis saat ini baru mencakup fondasi backend (health, penolakan 401 tanpa token, middleware Zod `validate`, helper `sendSuccess`), pemeriksaan statis/build web, serta 1 widget test template mobile. **Belum ada tes untuk katalog, pesanan, pembayaran/webhook, `EbookAccess`/signed URL, maupun SPK SAW.**
-- **Temuan & Tindak Lanjut:**
-  1. Tes fitur bisnis (`TC-AUTH-*`, `TC-CAT-*`, `TC-ORD-*`, `TC-PAY-*`, `TC-ACC-*`, `TC-ADM-*`, `TC-SAW-*`) belum tersedia (`[RENCANA]`).
-  2. Migrasi Prisma (`backend/prisma/migrations/`) belum dibuat (`[RENCANA]`).
-  3. Skrip lint backend belum tersedia di `backend/package.json` (`[RENCANA]`).
-  4. `admin-web` dan `pengunjung-web` belum memiliki framework/suite tes otomatis komponen UI (`[RENCANA]`).
-  5. `health.test.ts` masih memeriksa `error.code === 'UNAUTHORIZED'`, perlu diselaraskan dengan `'UNAUTHENTICATED'` pada [`error-catalog.md`](../02-api/error-catalog.md) saat pembaruan middleware.
+- **Cakupan Aktual (`[ADA]`):** Seluruh modul inti backend (auth, katalog, penulis, ulasan, order, Xendit QRIS Test Mode & webhook, akses PDF privat, admin CRUD, `upload-pdf-url`, SPK SAW), service `admin-web`, E2E `pengunjung-web`, 10 modul mobile Flutter, serta pembuktian SAW Excel/Jupyter 11 Des telah memiliki suite pengujian otomatis.
+- **Temuan & Sisa Pekerjaan (`[RENCANA]`):**
+  1. Re-eksekusi suite pasca-commit 6–13 Des (191 kasus backend, +2 subtes `admin-web`, `pengunjung-web`, 26 file mobile, `test:cloud` + apply live 2 migrasi 3 Des).
+  2. Perbaikan celah kode `BR-ACC-06` (`ebook-access.service.ts:30`) & drift `payments.provider DEFAULT 'midtrans'`.
+  3. Penambahan ESLint backend, `@vitest/coverage-v8`, framework component test UI web, serta otomatisasi `.github/workflows/ci.yml`.
+  4. Uji E2E live penuh `admin-web` & perangkat Android fisik, serta uji penetrasi runtime live.
+  *(Catatan: konflik lama `UNAUTHORIZED` vs `UNAUTHENTICATED` telah terselesaikan `[ADA]` — seluruh middleware & tes memakai `UNAUTHENTICATED`.)*
 
 ---
 
