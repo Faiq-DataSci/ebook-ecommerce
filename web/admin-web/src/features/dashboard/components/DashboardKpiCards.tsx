@@ -17,6 +17,7 @@ export function DashboardKpiCards({ cards }: DashboardKpiCardsProps) {
         value: card.value,
         numericValue: card.numericValue,
         numericFormat: card.numericFormat,
+        unit: card.unit,
         subtext: card.deltaLabel,
         tone: TONE_BY_INDEX[index % TONE_BY_INDEX.length],
       }))}

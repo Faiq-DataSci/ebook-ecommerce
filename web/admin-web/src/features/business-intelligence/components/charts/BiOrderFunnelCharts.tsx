@@ -160,7 +160,10 @@ export function BiOrderFunnelStageChart({
                   stroke: BI_CHART_COLORS.grid,
                   strokeWidth: 1,
                 }}
-                isAnimationActive={false}
+                isAnimationActive
+                animationDuration={700}
+                animationBegin={80}
+                animationEasing="ease-out"
               >
                 <LabelList
                   dataKey="valueLabel"
@@ -379,7 +382,10 @@ export function BiDailyConversionTrendChart({
                 stroke={BI_CHART_COLORS.ink}
                 strokeWidth={1.5}
                 maxBarSize={36}
-                isAnimationActive={false}
+                isAnimationActive
+                animationDuration={700}
+                animationBegin={80}
+                animationEasing="ease-out"
               />
               <Bar
                 yAxisId="orders"
@@ -390,7 +396,10 @@ export function BiDailyConversionTrendChart({
                 stroke={BI_CHART_COLORS.ink}
                 strokeWidth={1.5}
                 maxBarSize={36}
-                isAnimationActive={false}
+                isAnimationActive
+                animationDuration={700}
+                animationBegin={140}
+                animationEasing="ease-out"
               />
               <Line
                 yAxisId="rate"
@@ -411,7 +420,10 @@ export function BiDailyConversionTrendChart({
                   stroke: BI_CHART_COLORS.ink,
                   strokeWidth: 1.5,
                 }}
-                isAnimationActive={false}
+                isAnimationActive
+                animationDuration={900}
+                animationBegin={160}
+                animationEasing="ease-out"
               />
             </ComposedChart>
           </ResponsiveContainer>

@@ -85,6 +85,8 @@ export function OmzetReportPanel({
             id: 'fin-gmv',
             label: 'Total Penjualan',
             value: isLive ? grossRevenue : '—',
+            numericValue: isLive ? totalRevenueNumeric : undefined,
+            numericFormat: 'currency',
             subtext:
               isLive && trxCount > 0
                 ? `${trxCount} transaksi lunas`
@@ -95,6 +97,8 @@ export function OmzetReportPanel({
             id: 'fin-mdr',
             label: 'Biaya Layanan',
             value: isLive ? formatRupiah(mdrAmount) : '—',
+            numericValue: isLive ? mdrAmount : undefined,
+            numericFormat: 'currency',
             subtext: isLive
               ? 'Perkiraan potongan QRIS 0,7%'
               : 'Data belum tersedia',
@@ -104,6 +108,8 @@ export function OmzetReportPanel({
             id: 'fin-net',
             label: 'Pendapatan Bersih',
             value: isLive ? netRevenue : '—',
+            numericValue: isLive ? netRevenueNumeric : undefined,
+            numericFormat: 'currency',
             subtext: isLive
               ? 'Setelah dikurangi biaya layanan'
               : 'Data belum tersedia',
@@ -113,6 +119,9 @@ export function OmzetReportPanel({
             id: 'fin-avg-trx',
             label: 'Rata-Rata per Transaksi',
             value: isLive && trxCount > 0 ? formatRupiah(avgPerTransaction) : '—',
+            numericValue:
+              isLive && trxCount > 0 ? avgPerTransaction : undefined,
+            numericFormat: 'currency',
             subtext:
               isLive && trxCount > 0
                 ? `Dari ${trxCount} transaksi lunas`

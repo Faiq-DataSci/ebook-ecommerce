@@ -119,18 +119,26 @@ export function OrderDetailModal({
             >
               {initialLetter}
             </span>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, flex: 1 }}>
-              <div>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gap: 16,
+                flex: 1,
+                minWidth: 0,
+              }}
+            >
+              <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--nb-text-muted)', textTransform: 'uppercase' }}>
                   NAMA PELANGGAN
                 </div>
-                <div style={{ fontSize: 14, fontWeight: 800 }}>{order.customerName}</div>
+                <div style={{ fontSize: 14, fontWeight: 800, overflowWrap: 'break-word' }}>{order.customerName}</div>
               </div>
-              <div>
+              <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--nb-text-muted)', textTransform: 'uppercase' }}>
                   EMAIL
                 </div>
-                <div className="tf-mono" style={{ fontSize: 13 }}>{order.customerEmail}</div>
+                <div className="tf-mono" style={{ fontSize: 13, overflowWrap: 'anywhere' }}>{order.customerEmail}</div>
               </div>
             </div>
           </div>

@@ -260,8 +260,7 @@ export function BiForecastChart({ forecast }: BiForecastChartProps) {
                 activeDot={false}
                 isAnimationActive={false}
                 connectNulls={false}
-              />
-              <Area
+              />              <Area
                 type="monotone"
                 dataKey="bandRange"
                 stackId="confidenceBand"
@@ -271,7 +270,10 @@ export function BiForecastChart({ forecast }: BiForecastChartProps) {
                 fill={BI_CHART_COLORS.confidenceBandFill}
                 fillOpacity={0.32}
                 activeDot={false}
-                isAnimationActive={false}
+                isAnimationActive
+                animationDuration={900}
+                animationBegin={120}
+                animationEasing="ease-out"
                 connectNulls={false}
               />
 
@@ -300,7 +302,10 @@ export function BiForecastChart({ forecast }: BiForecastChartProps) {
                   stroke: BI_CHART_COLORS.ink,
                   strokeWidth: 2,
                 }}
-                isAnimationActive={false}
+                isAnimationActive
+                animationDuration={900}
+                animationBegin={80}
+                animationEasing="ease-out"
                 connectNulls={false}
               />
 
@@ -335,7 +340,10 @@ export function BiForecastChart({ forecast }: BiForecastChartProps) {
                   stroke: BI_CHART_COLORS.ink,
                   strokeWidth: 2,
                 }}
-                isAnimationActive={false}
+                isAnimationActive
+                animationDuration={900}
+                animationBegin={200}
+                animationEasing="ease-out"
                 connectNulls={false}
               />
             </ComposedChart>

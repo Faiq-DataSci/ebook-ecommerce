@@ -236,6 +236,8 @@ export function SettlementReportPanel({
             id: 'stl-settled',
             label: 'Dana Bersih Sudah Cair',
             value: isLive ? formatRupiah(summary.settledAmount) : '-',
+            numericValue: isLive ? summary.settledAmount : undefined,
+            numericFormat: 'currency',
             subtext:
               isLive && summary.settledCount > 0
                 ? `${summary.settledCount} batch cair (${summary.netRatioPct}% dari bruto)`
@@ -251,6 +253,8 @@ export function SettlementReportPanel({
             id: 'stl-processing',
             label: 'Dalam Proses Cair (H+1)',
             value: isLive ? formatRupiah(summary.processingAmount) : '-',
+            numericValue: isLive ? summary.processingAmount : undefined,
+            numericFormat: 'currency',
             subtext:
               isLive && summary.processingCount > 0
                 ? `${summary.processingCount} batch hari ini menunggu transfer H+1`
@@ -268,6 +272,8 @@ export function SettlementReportPanel({
             id: 'stl-mdr',
             label: 'Potongan Biaya Layanan',
             value: isLive ? formatRupiah(summary.totalMdrFee) : '-',
+            numericValue: isLive ? summary.totalMdrFee : undefined,
+            numericFormat: 'currency',
             subtext:
               isLive && summary.totalGross > 0
                 ? `Estimasi MDR 0,7% dari bruto ${formatRupiah(summary.totalGross)}`
@@ -278,6 +284,8 @@ export function SettlementReportPanel({
             id: 'stl-volume',
             label: 'Batch & Volume Transaksi',
             value: isLive ? `${settlements.length}` : '-',
+            numericValue: isLive ? settlements.length : undefined,
+            numericFormat: 'number',
             unit: isLive ? 'batch' : undefined,
             subtext:
               isLive && summary.totalOrders > 0

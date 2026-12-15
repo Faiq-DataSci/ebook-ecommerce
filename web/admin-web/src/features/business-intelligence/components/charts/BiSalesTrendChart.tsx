@@ -234,7 +234,10 @@ export function BiSalesTrendChart({
               stroke={BI_CHART_COLORS.ink}
               strokeWidth={1.5}
               maxBarSize={32}
-              isAnimationActive={false}
+              isAnimationActive
+              animationDuration={700}
+              animationBegin={80}
+              animationEasing="ease-out"
             />
             <Line
               yAxisId="revenue"
@@ -259,7 +262,10 @@ export function BiSalesTrendChart({
                 stroke: BI_CHART_COLORS.ink,
                 strokeWidth: 2,
               }}
-              isAnimationActive={false}
+              isAnimationActive
+              animationDuration={900}
+              animationBegin={120}
+              animationEasing="ease-out"
             />
             {summary.showBrush && (
               <Brush

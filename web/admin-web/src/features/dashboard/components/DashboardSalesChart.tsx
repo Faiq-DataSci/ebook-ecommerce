@@ -235,7 +235,10 @@ export function DashboardSalesChart({
                   name="Transaksi Lunas"
                   maxBarSize={48}
                   shape={renderPaidBarShape}
-                  isAnimationActive={false}
+                  isAnimationActive
+                  animationDuration={700}
+                  animationBegin={80}
+                  animationEasing="ease-out"
                 />
                 <Bar
                   dataKey="pendingAmount"
@@ -243,7 +246,10 @@ export function DashboardSalesChart({
                   name="Menunggu Pembayaran"
                   maxBarSize={48}
                   shape={renderPendingBarShape}
-                  isAnimationActive={false}
+                  isAnimationActive
+                  animationDuration={700}
+                  animationBegin={80}
+                  animationEasing="ease-out"
                 />
                 <Line
                   type="monotone"

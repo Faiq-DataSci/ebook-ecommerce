@@ -192,7 +192,10 @@ export function BiRfmDistributionChart({
               name="Jumlah Pelanggan"
               maxBarSize={56}
               shape={renderRfmBarShape}
-              isAnimationActive={false}
+              isAnimationActive
+              animationDuration={700}
+              animationBegin={80}
+              animationEasing="ease-out"
               cursor="pointer"
               onClick={(entry) => {
                 const raw = entry?.payload as RfmSegmentBarPoint | undefined

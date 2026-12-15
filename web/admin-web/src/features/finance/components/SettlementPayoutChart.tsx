@@ -214,7 +214,10 @@ export function SettlementPayoutChart({
                 name="Dana Bersih"
                 maxBarSize={44}
                 shape={renderNetPayoutBarShape}
-                isAnimationActive={false}
+                isAnimationActive
+                animationDuration={700}
+                animationBegin={80}
+                animationEasing="ease-out"
               />
               <Bar
                 dataKey="mdrFee"
@@ -224,7 +227,10 @@ export function SettlementPayoutChart({
                 stroke={BI_CHART_COLORS.ink}
                 strokeWidth={1.5}
                 maxBarSize={44}
-                isAnimationActive={false}
+                isAnimationActive
+                animationDuration={700}
+                animationBegin={140}
+                animationEasing="ease-out"
               />
               <Line
                 type="monotone"

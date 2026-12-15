@@ -64,25 +64,23 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
           return
         }
 
-        const role = updatedSession.user?.app_metadata?.role
-        if (role === 'ADMIN') {
-          const adminUser: AdminUser = {
-            id: updatedSession.user.id,
-            email: updatedSession.user.email ?? '',
-            fullName:
-              (updatedSession.user.user_metadata?.full_name as string) ||
-              'Administrator Toko',
-            role: 'ADMIN',
+        // Resolusi identitas admin tetap memakai profil akun yang benar-benar
+        // masuk (backend /users/me dengan fallback metadata sesi).
+        void (async () => {
+          const adminUser = await authService.getAdminFromSession(updatedSession)
+          if (!isMounted) return
+
+          if (!adminUser) {
+            void authService.logout()
+            adminQueryClient.clear()
+            setUser(null)
+            setSession(null)
+            return
           }
+
           setUser(adminUser)
           setSession(updatedSession)
-        } else {
-          // Invalidate non-admin session
-          void authService.logout()
-          adminQueryClient.clear()
-          setUser(null)
-          setSession(null)
-        }
+        })()
       },
     )
 

@@ -8,6 +8,7 @@ export interface KpiStatItem {
   value: string
   numericValue?: number
   numericFormat?: 'currency' | 'number'
+  unit?: string
   deltaBadgeText: string
   deltaBadgeBg: string
   deltaBadgeColor: string

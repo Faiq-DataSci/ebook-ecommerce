@@ -239,7 +239,10 @@ export function OmzetTrendChart({
                 stroke: '#000000',
                 strokeWidth: 2,
               }}
-              isAnimationActive={false}
+              isAnimationActive
+              animationDuration={900}
+              animationBegin={120}
+              animationEasing="ease-out"
             />
             {showBrush && (
               <Brush

@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, type CSSProperties } from 'react'
 import type { MetricType, TimeSeriesPoint } from '../types/analytics'
 
 interface AnalyticsTrendChartProps {
@@ -173,10 +173,13 @@ export function AnalyticsTrendChart({
                 {/* Batang Histogram */}
                 <div
                   className="analytics-bar-pillar"
-                  style={{
-                    height: `${heightPercent}%`,
-                    backgroundColor: getMetricColor(),
-                  }}
+                  style={
+                    {
+                      height: `${heightPercent}%`,
+                      backgroundColor: getMetricColor(),
+                      '--nb-bar-i': idx,
+                    } as CSSProperties
+                  }
                 >
                   {/* Aksen Porsi SAW di puncak batang */}
                   {sawPercent > 0 && (

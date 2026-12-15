@@ -7,6 +7,8 @@ export interface AnalyticsKpi {
   title: string
   value: string
   numericValue: number
+  numericFormat?: 'currency' | 'number'
+  numericPrefix?: string
   unit?: string
   comparisonText: string
   growthPercentage: number

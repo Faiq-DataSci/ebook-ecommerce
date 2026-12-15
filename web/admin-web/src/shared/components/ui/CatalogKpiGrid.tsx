@@ -1,5 +1,8 @@
 import { useAutoAnimate } from '@formkit/auto-animate/react'
-import { RUPIAH_NUMBER_FORMAT } from '../../utils/animatedNumber'
+import {
+  RUPIAH_NUMBER_FORMAT,
+  SCORE_NUMBER_FORMAT,
+} from '../../utils/animatedNumber'
 import { AnimatedNumber } from './AnimatedNumber'
 
 export type CatalogKpiTone =
@@ -16,7 +19,8 @@ export interface CatalogKpiItem {
   label: string
   value: string | number
   numericValue?: number
-  numericFormat?: 'currency' | 'number'
+  numericFormat?: 'currency' | 'number' | 'score'
+  numericPrefix?: string
   unit?: string
   subtext: string
   icon?: string
@@ -77,8 +81,11 @@ export function CatalogKpiGrid({
                   format={
                     item.numericFormat === 'currency'
                       ? RUPIAH_NUMBER_FORMAT
-                      : undefined
+                      : item.numericFormat === 'score'
+                        ? SCORE_NUMBER_FORMAT
+                        : undefined
                   }
+                  prefix={item.numericPrefix}
                   ariaLabel={`${item.label}: ${item.value}${item.unit ? ` ${item.unit}` : ''}`}
                 />
               ) : (

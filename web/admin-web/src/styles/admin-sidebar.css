@@ -437,6 +437,11 @@
   border: var(--nb-border-15);
 }
 
+/* Sesi pratinjau lokal ditandai kuning; sesi akun nyata tetap hijau. */
+.sidebar-user-status.is-simulation {
+  background-color: var(--nb-yellow);
+}
+
 .sidebar-logout-btn {
   width: 100%;
   min-height: 44px;

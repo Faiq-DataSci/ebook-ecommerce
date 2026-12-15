@@ -17,10 +17,24 @@ interface AdminSidebarProps {
   onLogoutClick: () => void
 }
 
-function getInitials(fullName?: string): string {
-  if (!fullName) return 'AD'
-  return fullName
-    .replace('DATA SIMULASI - ', '')
+function stripSimulationMarker(rawName?: string): string {
+  if (!rawName) return ''
+  return rawName.replace(/^DATA SIMULASI\s*[-—:]*\s*/i, '').trim()
+}
+
+function fallbackDisplayName(email?: string): string {
+  const localPart = email?.split('@')[0]?.trim()
+  if (!localPart) return 'Administrator Toko'
+  return localPart
+    .split(/[._\-+]+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ')
+}
+
+function getInitials(displayName?: string): string {
+  if (!displayName) return 'AD'
+  return displayName
     .split(' ')
     .filter(Boolean)
     .map((part) => part[0])
@@ -41,8 +55,10 @@ export function AdminSidebar({
   onLogoutClick,
 }: AdminSidebarProps) {
   const { user } = useAuth()
-  const displayName = user?.fullName || 'Administrator Toko'
-  const initials = getInitials(user?.fullName)
+  const displayName =
+    stripSimulationMarker(user?.fullName) || fallbackDisplayName(user?.email)
+  const initials = getInitials(displayName)
+  const identityText = user?.email || 'Administrator'
 
   return (
     <aside
@@ -114,6 +130,7 @@ export function AdminSidebar({
       <SidebarFooter
         displayName={displayName}
         initials={initials}
+        identityText={identityText}
         isSimulation={Boolean(user?.isSimulation)}
         onLogoutClick={onLogoutClick}
       />

@@ -318,7 +318,10 @@ export function BiParetoChart({
               name={metricLabel}
               maxBarSize={26}
               shape={renderParetoBarShape}
-              isAnimationActive={false}
+              isAnimationActive
+              animationDuration={700}
+              animationBegin={80}
+              animationEasing="ease-out"
               cursor={drillableCategories.length > 0 ? 'pointer' : 'default'}
               onClick={(entry) => {
                 const raw = entry?.payload as ParetoChartPoint | undefined
@@ -365,7 +368,10 @@ export function BiParetoChart({
                   stroke: BI_CHART_COLORS.ink,
                   strokeWidth: 1.5,
                 }}
-                isAnimationActive={false}
+                isAnimationActive
+                animationDuration={900}
+                animationBegin={160}
+                animationEasing="ease-out"
               />
             )}
           </ComposedChart>

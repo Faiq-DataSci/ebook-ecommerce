@@ -1,11 +1,70 @@
-import type { Session } from '@supabase/supabase-js'
-import { API_BASE_URL } from '../../../services/api/apiClient'
+import type { Session, User } from '@supabase/supabase-js'
+import { API_BASE_URL, apiClient } from '../../../services/api/apiClient'
 import { isSupabaseConfigured, supabase } from '../../../services/supabase/client'
 import type { AdminUser, LoginCredentials } from '../types/auth.types'
 
 const SIMULATION_SESSION_KEY = 'admin_simulasi_session'
 
+interface BackendProfileResponse {
+  id?: string
+  email?: string
+  fullName?: string
+  role?: 'ADMIN' | 'CUSTOMER'
+}
+
+/** Nama tampilan cadangan yang diturunkan dari email akun yang masuk. */
+function displayNameFromEmail(email: string): string {
+  const localPart = email.split('@')[0]?.trim()
+  if (!localPart) return 'Administrator Toko'
+  return localPart
+    .split(/[._\-+]+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ')
+}
+
 export class AuthService {
+  /**
+   * Menyusun identitas admin dari sesi Supabase Auth aktif.
+   *
+   * Nama dan email diambil dari profil backend `GET /users/me` milik akun yang
+   * sedang masuk (sumber paling otoritatif). Bila backend tidak terjangkau,
+   * turun ke metadata Supabase, lalu terakhir ke nama yang diturunkan dari
+   * email supaya kartu akun di sidebar tidak pernah menampilkan identitas dummy.
+   */
+  async getAdminFromSession(session: Session | null): Promise<AdminUser | null> {
+    const authUser: User | undefined = session?.user
+    if (!session || !authUser) return null
+
+    if (authUser.app_metadata?.role !== 'ADMIN') {
+      return null
+    }
+
+    const sessionEmail = authUser.email ?? ''
+    let fullName =
+      (authUser.user_metadata?.full_name as string | undefined) ||
+      (authUser.user_metadata?.name as string | undefined) ||
+      ''
+    let email = sessionEmail
+
+    try {
+      const res = await apiClient.get<BackendProfileResponse>('/users/me')
+      if (res.data && res.data.role === 'ADMIN') {
+        fullName = res.data.fullName?.trim() || fullName
+        email = res.data.email?.trim() || sessionEmail
+      }
+    } catch {
+      // Backend belum terjangkau: identitas tetap berasal dari sesi akun masuk.
+    }
+
+    return {
+      id: authUser.id,
+      email,
+      fullName: fullName || displayNameFromEmail(email),
+      role: 'ADMIN',
+    }
+  }
+
   /**
    * Logs in an administrator using Supabase Auth or verified development simulation fixture.
    */
@@ -51,14 +110,10 @@ export class AuthService {
             }
           }
 
-          const adminUser: AdminUser = {
-            id: data.user.id,
-            email: data.user.email ?? email,
-            fullName:
-              (data.user.user_metadata?.full_name as string) ||
-              (data.user.user_metadata?.name as string) ||
-              'Administrator Toko',
-            role: 'ADMIN',
+          const adminUser = await this.getAdminFromSession(data.session)
+          if (!adminUser) {
+            await supabase.auth.signOut()
+            throw new Error('Kamu tidak memiliki akses ke halaman ini.')
           }
 
           return { user: adminUser, session: data.session }
@@ -110,19 +165,10 @@ export class AuthService {
       try {
         const { data, error } = await supabase.auth.getSession()
         if (!error && data.session?.user) {
-          const role = data.session.user.app_metadata?.role
-          if (role !== 'ADMIN') {
+          const adminUser = await this.getAdminFromSession(data.session)
+          if (!adminUser) {
             await supabase.auth.signOut()
             return { user: null, session: null }
-          }
-
-          const adminUser: AdminUser = {
-            id: data.session.user.id,
-            email: data.session.user.email ?? '',
-            fullName:
-              (data.session.user.user_metadata?.full_name as string) ||
-              'Administrator Toko',
-            role: 'ADMIN',
           }
 
           return { user: adminUser, session: data.session }

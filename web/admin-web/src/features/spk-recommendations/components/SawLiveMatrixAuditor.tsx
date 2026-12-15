@@ -94,6 +94,8 @@ export function SawLiveMatrixAuditor({
                 id: 'saw-alt',
                 label: 'Buku Dinilai',
                 value: auditData.totalAlternatives,
+                numericValue: auditData.totalAlternatives,
+                numericFormat: 'number',
                 unit: 'buku',
                 subtext: 'E-book aktif di toko',
                 tone: 'lavender',
@@ -102,6 +104,8 @@ export function SawLiveMatrixAuditor({
                 id: 'saw-crit',
                 label: 'Kriteria Dipakai',
                 value: auditData.activeCriteriaCount,
+                numericValue: auditData.activeCriteriaCount,
+                numericFormat: 'number',
                 unit: 'kriteria',
                 subtext: criteria.map((c) => c.name).join(', '),
                 tone: 'yellow',
@@ -110,6 +114,9 @@ export function SawLiveMatrixAuditor({
                 id: 'saw-weight',
                 label: 'Total Bobot',
                 value: `${Math.round(auditData.totalWeight * 100)}%`,
+                numericValue: Math.round(auditData.totalWeight * 100),
+                numericFormat: 'number',
+                unit: '%',
                 subtext: auditData.isWeightValid
                   ? 'Sudah pas 100%'
                   : 'Belum pas 100%',
@@ -119,6 +126,8 @@ export function SawLiveMatrixAuditor({
                 id: 'saw-top',
                 label: 'Skor Tertinggi',
                 value: topScore.toFixed(4),
+                numericValue: topScore,
+                numericFormat: 'score',
                 subtext: candidates[0]
                   ? `${candidateCodeMap.get(candidates[0].id)} · ${candidates[0].title.slice(0, 26)}...`
                   : '-',

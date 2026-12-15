@@ -106,24 +106,36 @@ export function BiKpiGrid({ overview }: BiKpiGridProps) {
     {
       label: 'Pendapatan Bersih',
       value: formatRupiah(kpis.netRevenue.current),
+      numericValue: kpis.netRevenue.current,
+      numericFormat: 'currency' as const,
+      numericSuffix: undefined as string | undefined,
       hint: null as string | null,
       progressPct: null as number | null,
     },
     {
       label: 'Beban Layanan (MDR)',
       value: formatRupiah(kpis.mdrFeeTotal.current),
+      numericValue: kpis.mdrFeeTotal.current,
+      numericFormat: 'currency' as const,
+      numericSuffix: undefined as string | undefined,
       hint: null as string | null,
       progressPct: null as number | null,
     },
     {
       label: 'Rata-Rata per Transaksi',
       value: formatRupiah(kpis.averageOrderValue.current),
+      numericValue: kpis.averageOrderValue.current,
+      numericFormat: 'currency' as const,
+      numericSuffix: undefined as string | undefined,
       hint: null as string | null,
       progressPct: null as number | null,
     },
     {
       label: 'Buku Terjual',
       value: `${kpis.unitsSold.current.toLocaleString('id-ID')} buku`,
+      numericValue: kpis.unitsSold.current,
+      numericFormat: 'number' as const,
+      numericSuffix: ' buku',
       hint: null as string | null,
       progressPct: null as number | null,
     },
@@ -132,6 +144,11 @@ export function BiKpiGrid({ overview }: BiKpiGridProps) {
       value: hasTarget
         ? `${(monthlyTarget.achievementPct ?? 0).toLocaleString('id-ID')}%`
         : 'Belum diatur',
+      numericValue: hasTarget
+        ? (monthlyTarget.achievementPct ?? 0)
+        : undefined,
+      numericFormat: 'number' as const,
+      numericSuffix: '%',
       hint: targetHint,
       progressPct: hasTarget ? targetBarWidth : null,
     },
@@ -180,12 +197,21 @@ export function BiKpiGrid({ overview }: BiKpiGridProps) {
         {detailStats.map((stat) => (
           <div key={stat.label} className="bi-mini-stat">
             <span className="bi-mini-stat-label">{stat.label}</span>
-            <span
-              className="bi-mini-stat-value"
-              style={stat.hint ? { fontSize: hasTarget ? undefined : 14 } : undefined}
-            >
-              {stat.value}
-            </span>
+            {stat.numericValue !== undefined ? (
+              <AnimatedNumber
+                className="bi-mini-stat-value"
+                value={stat.numericValue}
+                format={
+                  stat.numericFormat === 'currency'
+                    ? RUPIAH_NUMBER_FORMAT
+                    : undefined
+                }
+                suffix={stat.numericSuffix}
+                ariaLabel={`${stat.label}: ${stat.value}`}
+              />
+            ) : (
+              <span className="bi-mini-stat-value">{stat.value}</span>
+            )}
             {stat.progressPct !== null && (
               <div
                 className="bi-progress-outer"
