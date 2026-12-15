@@ -34,8 +34,8 @@ export function OmzetReportPanel({
     for (const trx of officialTransactions) {
       const label =
         trx.paymentMethod?.toUpperCase() === 'QRIS'
-          ? 'QRIS Dinamis (Xendit)'
-          : trx.paymentMethod || 'QRIS Dinamis (Xendit)'
+          ? 'QRIS (Xendit)'
+          : trx.paymentMethod || 'QRIS (Xendit)'
       const cur = grouped.get(label) ?? { count: 0, amount: 0 }
       cur.count += 1
       cur.amount += trx.amount
@@ -68,45 +68,45 @@ export function OmzetReportPanel({
         items={[
           {
             id: 'fin-gmv',
-            label: 'Omzet Kotor (GMV)',
+            label: 'Total Penjualan',
             value: grossRevenue,
-            subtext: `${trxCount} transaksi terverifikasi`,
+            subtext: `${trxCount} transaksi lunas`,
             tone: 'green',
           },
           {
             id: 'fin-mdr',
-            label: 'Beban MDR Gateway',
+            label: 'Biaya Layanan Bayar',
             value: formatRupiah(mdrAmount),
-            subtext: 'Estimasi MDR QRIS 0.7% (Xendit)',
+            subtext: 'Perkiraan potongan QRIS 0,7%',
             tone: 'pink',
           },
           {
             id: 'fin-net',
             label: 'Pendapatan Bersih',
             value: netRevenue,
-            subtext: 'Setelah potongan fee gateway',
+            subtext: 'Setelah dikurangi biaya layanan',
             tone: 'yellow',
           },
           {
             id: 'fin-settlement',
-            label: 'Estimasi Cair',
+            label: 'Perkiraan Dana Cair',
             value: netRevenue,
-            subtext: 'Sinkron dari transaksi lunas',
+            subtext: 'Siap dicairkan dari transaksi lunas',
             tone: 'blue',
           },
         ]}
       />
 
       <div className="tf-breakdown-grid">
-        <section className="tf-breakdown-card" aria-label="Distribusi Saluran dan Tarif MDR">
+        <section className="tf-breakdown-card" aria-label="Metode Bayar dan Biaya Layanan">
           <div className="tf-card-header">
-            <h3 className="tf-card-title">Distribusi Saluran &amp; Tarif MDR</h3>
+            <h3 className="tf-card-title">Metode Bayar &amp; Biaya Layanan</h3>
           </div>
 
           <div className="tf-share-list">
             {liveChannels.length === 0 ? (
               <div style={{ padding: '12px 0', fontSize: 13, color: 'var(--nb-text-muted)' }}>
-                Belum ada transaksi terverifikasi di database.
+                Belum ada transaksi lunas yang tercatat.
               </div>
             ) : (
               liveChannels.map((method, idx) => (
@@ -136,17 +136,17 @@ export function OmzetReportPanel({
           </div>
 
           <div className="tf-tariff-note">
-            <strong className="tf-tariff-note-title">Catatan Tarif Gateway (Xendit)</strong>
+            <strong className="tf-tariff-note-title">Informasi Biaya Layanan (Xendit)</strong>
             <ul className="tf-tariff-note-list">
-              <li>QRIS Dinamis: MDR 0.7% (regulasi Bank Indonesia)</li>
-              <li>Verifikasi otomatis via webhook Xendit (`x-callback-token`)</li>
+              <li>Pembayaran QRIS: potongan biaya layanan 0,7% sesuai ketentuan Bank Indonesia.</li>
+              <li>Setiap pembayaran masuk dikonfirmasi otomatis oleh Xendit.</li>
             </ul>
           </div>
         </section>
 
-        <section className="tf-breakdown-card" aria-label="Transaksi Masuk Terbaru">
+        <section className="tf-breakdown-card" aria-label="Pembayaran Masuk Terbaru">
           <div className="tf-card-header">
-            <h3 className="tf-card-title">Transaksi Masuk Terbaru</h3>
+            <h3 className="tf-card-title">Pembayaran Masuk Terbaru</h3>
             <button
               type="button"
               className="tf-ghost-link-btn"
@@ -162,15 +162,15 @@ export function OmzetReportPanel({
                 <tr>
                   <th scope="col">No. Pesanan</th>
                   <th scope="col">Pelanggan</th>
-                  <th scope="col" className="is-right">Total Bruto</th>
-                  <th scope="col">Waktu Pelunasan</th>
+                  <th scope="col" className="is-right">Nominal</th>
+                  <th scope="col">Waktu Lunas</th>
                 </tr>
               </thead>
               <tbody>
                 {recentRows.length === 0 ? (
                   <tr>
                     <td colSpan={4} style={{ textAlign: 'center', padding: '16px', color: 'var(--nb-text-muted)' }}>
-                      Belum ada transaksi terverifikasi di database.
+                      Belum ada transaksi lunas yang tercatat.
                     </td>
                   </tr>
                 ) : (

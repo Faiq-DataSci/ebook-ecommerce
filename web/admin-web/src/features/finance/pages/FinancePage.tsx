@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
+import { recordAdminActivity } from '../../../app/services/adminActivityBus'
 import { formatRupiah } from '../../../shared/utils/formatters'
+import { useAuth } from '../../authentication/hooks/useAuth'
 import {
   fetchAdminOfficialTransactions,
   fetchAdminSalesReport,
@@ -12,6 +14,7 @@ import { OmzetReportPanel } from '../components/OmzetReportPanel'
 import { SettlementBatchModal } from '../components/SettlementBatchModal'
 import { SettlementReportPanel } from '../components/SettlementReportPanel'
 
+
 interface FinancePageProps {
   currentPath?: string
   onNavigate?: (path: string) => void
@@ -21,6 +24,8 @@ export function FinancePage({
   currentPath = '/admin/keuangan/laporan',
   onNavigate,
 }: FinancePageProps) {
+  const { user } = useAuth()
+
   // Derive active tab directly from route path
   const activeTab: FinanceTab = currentPath.includes('/settlement')
     ? 'settlement'
@@ -57,8 +62,8 @@ export function FinancePage({
         netPayout,
         netPayoutFormatted: formatRupiah(netPayout),
         orderCount: officialTransactions.length,
-        destinationBank: 'Xendit QRIS Settlement',
-        bankAccountNumber: 'Tersinkronisasi',
+        destinationBank: 'Pencairan Xendit (QRIS)',
+        bankAccountNumber: 'Sudah Tersinkron',
         status: 'SETTLED',
       },
     ]
@@ -68,7 +73,7 @@ export function FinancePage({
     let cancelled = false
     Promise.all([
       fetchAdminSalesReport({ groupBy: 'day' }),
-      fetchAdminOfficialTransactions({ page: 1, limit: 20 }),
+      fetchAdminOfficialTransactions({ page: 1, limit: 50 }),
     ])
       .then(([report, transactions]) => {
         if (cancelled) return
@@ -96,42 +101,45 @@ export function FinancePage({
     setToasts((prev) => prev.filter((t) => t.id !== id))
   }
 
-  // Action: Export Financial CSV
-  const handleExportFinanceCSV = () => {
-    const headers = [
-      'Ref Settlement Batch',
-      'Tanggal',
-      'Jumlah Pesanan',
-      'Gross Amount (Rp)',
-      'Gateway MDR Fee (Rp)',
-      'Net Payout (Rp)',
-      'Bank Tujuan',
-      'No. Rekening',
-      'Status',
-    ]
-    const rows = settlements.map((s) => [
-      s.batchReference,
-      `"${s.date}"`,
-      s.orderCount,
-      s.totalGross,
-      s.gatewayMdrFee,
-      s.netPayout,
-      `"${s.destinationBank}"`,
-      `"${s.bankAccountNumber}"`,
-      s.status,
-    ])
-    const csvContent =
-      'data:text/csv;charset=utf-8,' +
-      [headers.join(','), ...rows.map((r) => r.join(','))].join('\n')
-    const encodedUri = encodeURI(csvContent)
-    const link = document.createElement('a')
-    link.setAttribute('href', encodedUri)
-    link.setAttribute('download', `buku-besar-keuangan-${Date.now()}.csv`)
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
+  // Action: Export Financial Report (Microsoft Word)
+  const handleExportFinanceWord = async () => {
+    try {
+      const { buildFinanceCashWordFilename, generateFinanceCashWordReport } =
+        await import('../services/financeWordReport.service')
 
-    showToast('success', 'Rekapitulasi keuangan & settlement CSV berhasil diunduh.')
+      const blob = await generateFinanceCashWordReport({
+        salesReport,
+        officialTransactions,
+        settlements,
+        preparedByName: user?.fullName ?? 'Admin Keuangan',
+        preparedByEmail: user?.email ?? '',
+        isSimulated,
+      })
+
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = buildFinanceCashWordFilename()
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      URL.revokeObjectURL(url)
+
+      showToast(
+        'success',
+        'Laporan kas & pembayaran masuk (Word) berhasil diunduh.',
+      )
+      recordAdminActivity({
+        section: 'keuangan',
+        moduleLabel: 'Keuangan',
+        title: 'Mengunduh laporan kas (Word)',
+        description:
+          'Dokumen laporan omzet, pembayaran masuk, dan pencairan kas (.docx) telah diunduh.',
+        targetPath: '/admin/keuangan/laporan',
+      })
+    } catch {
+      showToast('error', 'Gagal membuat dokumen laporan kas (Word).')
+    }
   }
 
   return (
@@ -146,23 +154,25 @@ export function FinancePage({
               </span>
             </div>
           )}
-          <h1 className="tf-page-title">Keuangan &amp; Pembukuan Toko E-Book</h1>
+          <h1 className="tf-page-title">Keuangan Toko</h1>
           <p className="tf-page-subtitle">
-            Rekonsiliasi Omzet (GMV), Potongan MDR Payment Gateway, Laba Bersih, &amp; Riwayat Settlement ke Rekening Giro
+            Pantau total penjualan, biaya layanan pembayaran, pendapatan bersih, dan pencairan dana ke rekening.
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className="tf-action-btn"
-            style={{ height: '40px', padding: '0 16px', backgroundColor: 'var(--nb-yellow)' }}
-            onClick={handleExportFinanceCSV}
-            title="Unduh Buku Besar Keuangan CSV"
-          >
-            <span>Unduh Buku Kas (CSV)</span>
-          </button>
-        </div>
+        {activeTab === 'omzet' && (
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="tf-action-btn"
+              style={{ height: '40px', padding: '0 16px', backgroundColor: 'var(--nb-yellow)' }}
+              onClick={handleExportFinanceWord}
+              title="Unduh laporan kas lengkap (omzet, pembayaran masuk, pencairan) dalam format Word"
+            >
+              <span>Unduh Laporan Kas</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Tab Navigation Strip */}
@@ -174,8 +184,7 @@ export function FinancePage({
           className={`tf-tab-btn ${activeTab === 'omzet' ? 'is-active' : ''}`}
           onClick={() => handleTabChange('omzet')}
         >
-          <span>Laporan Omzet &amp; Beban Gateway</span>
-          <span className="tf-tab-badge" style={{ backgroundColor: '#00B894' }}>IDR</span>
+          <span>Laporan Omzet</span>
         </button>
 
         <button
@@ -185,14 +194,11 @@ export function FinancePage({
           className={`tf-tab-btn ${activeTab === 'settlement' ? 'is-active' : ''}`}
           onClick={() => handleTabChange('settlement')}
         >
-          <span>Settlement &amp; Buku Kas</span>
-          <span className="tf-tab-badge" style={{ backgroundColor: '#74B9FF' }}>
-            {settlements.filter((s) => s.status === 'PROCESSING').length} Proses
-          </span>
+          <span>Pencairan Kas</span>
         </button>
       </div>
 
-      {/* TAB 1: LAPORAN OMZET & BEBAN GATEWAY */}
+      {/* TAB 1: LAPORAN OMZET */}
       {activeTab === 'omzet' && (
         <OmzetReportPanel
           onNavigate={onNavigate}
@@ -202,7 +208,7 @@ export function FinancePage({
         />
       )}
 
-      {/* TAB 2: SETTLEMENT & BUKU KAS */}
+      {/* TAB 2: PENCAIRAN & KAS */}
       {activeTab === 'settlement' && (
         <SettlementReportPanel
           settlements={settlements}
@@ -218,7 +224,7 @@ export function FinancePage({
           settlement={selectedSettlement}
           onClose={() => setSelectedSettlement(null)}
           onDownloadProof={() => {
-            showToast('success', `Bukti transfer batch ${selectedSettlement.batchReference} telah disiapkan.`)
+            showToast('success', `Bukti transfer pencairan ${selectedSettlement.batchReference} berhasil disiapkan.`)
             setSelectedSettlement(null)
           }}
         />
