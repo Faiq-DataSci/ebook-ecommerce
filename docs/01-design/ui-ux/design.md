@@ -1,6 +1,6 @@
 # design.md — Panduan UI/UX Neubrutalism
 
-> **Status Dokumen:** `[ADA]` (Spesifikasi desain UI/UX) | **Implementasi UI & Komponen:** `[RENCANA]`
+> **Status Dokumen:** `[ADA]` (Spesifikasi desain UI/UX + 63 halaman FigCraft di `design/`) | **Implementasi UI & Komponen:** `[ADA]` sebagian (antarmuka Neo-Brutalism **BUKU KITA** aktif pada `web/admin-web`, `web/pengunjung-web`, dan `mobile/ebook_store`) | `[RENCANA]` (audit QA aksesibilitas WCAG penuh, *golden test* Flutter, & penguncian keputusan terbuka)
 > **Proyek:** Sistem Informasi E-Commerce E-Book dan SPK Berbasis Mobile (Metode SAW)
 > **Cakupan:** Aplikasi pelanggan (Flutter, Android — `mobile/ebook_store`), Dashboard Admin (React + TypeScript + Vite — `web/admin-web`), dan Portal Pengunjung Web (React + TypeScript + Vite — `web/pengunjung-web`)
 > **Versi:** 2.0 — menggantikan versi sebelumnya yang berbasis Material Design 3
@@ -8,7 +8,7 @@
 > **Referensi gaya:** [neubrutalism.com](https://neubrutalism.com/) (repo: [neubrutalism/neubrutalism.com](https://github.com/neubrutalism/neubrutalism.com)), Nielsen Norman Group "Neobrutalism: Definition and Best Practices", WCAG 2.2
 > **Sumber Kebenaran Utama:** [`docs-proyek-ebook-ecommerce.md`](../../docs-proyek-ebook-ecommerce.md)
 
-> Dokumen ini adalah spesifikasi desain (`[RENCANA]` implementasi), bukan bukti bahwa UI sudah diimplementasikan. Semua angka, judul buku, skor, dan nama pengguna pada wireframe adalah **contoh ilustratif**. Di aplikasi, data harus berasal dari backend; data simulasi wajib berlabel **DATA SIMULASI** (lihat bagian 16).
+> Dokumen ini adalah spesifikasi desain acuan. Implementasi antarmuka Neo-Brutalism (**BUKU KITA**) sudah `[ADA]` pada `web/admin-web/`, `web/pengunjung-web/`, dan `mobile/ebook_store/`, ditambah 63 halaman desain native FigCraft pada folder `design/` (`admin-web`: 21, `pengunjung-web`: 22, `mobile-app`: 20) serta aset logo di `assets/logo/`; sementara audit QA aksesibilitas WCAG penuh, *golden test* Flutter, dan beberapa keputusan terbuka tetap berstatus `[RENCANA]`. Semua angka, judul buku, skor, dan nama pengguna pada wireframe tetap **contoh ilustratif**; di aplikasi, data berasal dari backend dan data simulasi wajib berlabel **DATA SIMULASI** (lihat bagian 17).
 
 ---
 
@@ -433,7 +433,7 @@ Lihat bagian 11 untuk detail transparansi.
 
 ## 9. Spesifikasi halaman portal pengunjung web (`web/pengunjung-web`)
 
-Portal web publik untuk aktor **Pengunjung Publik** dan **Pelanggan** (read-only katalog, detail, dan showcase rekomendasi SAW; transaksi dan baca penuh diarahkan sesuai otorisasi backend).
+Portal e-commerce web (`[ADA]`, 100% TypeScript, 13 rute) untuk aktor **Pengunjung Publik** (jelajah katalog, detail & ulasan, showcase rekomendasi SAW, unduh APK) serta **Pelanggan** terautentikasi (keranjang, checkout Dynamic QRIS, riwayat pesanan/transaksi, ulasan, profil, dan pustaka digital + *in-app PDF reader* berbasis `pdfjs-dist`).
 
 ### 9.1 Beranda & Hero Pengunjung — Zona A/B
 - Menggunakan `PublicNavbar` di bagian atas.
@@ -786,9 +786,9 @@ Pedoman React:
 
 ---
 
-## 16. Pemetaan ke Figma
+## 16. Pemetaan ke Figma & Artefak Desain FigCraft (`[ADA]`)
 
-File Figma proyek: `aa6O8Lp1ElIPkOsflZby58`.
+File Figma proyek: `aa6O8Lp1ElIPkOsflZby58`. Selain acuan Figma, repositori telah memiliki **3 berkas desain native FigCraft (`[ADA]`, total 63 halaman)** pada folder `design/` (`admin-web`: 21 halaman, `pengunjung-web`: 22 halaman, `mobile-app`: 20 halaman) beserta aset merek kerja **BUKU KITA** di `assets/logo/`.
 
 - **Variable collections:** `Color`, `Shape` (border, shadow offset, radius = 0), `Typography`, `Spacing`. Nama variabel mengikuti token `nb-*`.
 - **Batasan paket Starter:** satu mode per koleksi variabel, sehingga mode gelap tidak dapat dimodelkan sebagai mode; versi 1 memang hanya mode terang. Bayangan keras dibuat sebagai efek drop shadow dengan blur 0 dan offset sesuai token (atau sebagai persegi hitam di belakang elemen bila efek tidak cukup).
@@ -849,18 +849,20 @@ Selaras dengan aturan proyek:
 
 Diselaraskan dengan [`keputusan-terbuka.md`](../../00-project/keputusan-terbuka.md):
 
-**Sudah Ditetapkan (`[ADA]` dalam kesepakatan desain):**
-- **Portal Web Pengunjung (`web/pengunjung-web`)** masuk cakupan UI resmi sebagai katalog read-only & showcase SAW publik.
-- **Autentikasi Supabase Auth** dipakai untuk Pelanggan dan Admin, dengan verifikasi token & peran di backend.
-- **Payment gateway nyata** digunakan untuk alur transaksi (mode simulasi hanya jika explicitly ditandai `"DATA SIMULASI"`).
-- **Pembacaan PDF di dalam aplikasi (In-App Reader)** melalui *signed URL* berumur pendek dari bucket privat; tidak ada unduh bebas ke penyimpanan publik.
+**Sudah Ditetapkan & Terimplementasi (`[ADA]`):**
+- **Portal Web Pengunjung (`web/pengunjung-web`)** masuk cakupan UI resmi dan telah terimplementasi penuh (100% TypeScript, 13 rute: katalog publik & showcase SAW untuk Pengunjung, serta keranjang, checkout Dynamic QRIS, ulasan, profil, dan pustaka/`pdfjs-dist` *in-app reader* untuk Pelanggan).
+- **Autentikasi Supabase Auth** dipakai untuk Pelanggan dan Admin, dengan verifikasi token & peran di backend (serta halaman callback verifikasi email `/auth/verified`).
+- **Payment gateway nyata (Xendit Dynamic QRIS Test Mode + Demo QRIS)** telah terintegrasi pada alur transaksi (mode simulasi ditandai `"DATA SIMULASI"`; aktivasi Xendit Live produksi masih `[RENCANA]`).
+- **Pembacaan PDF di dalam aplikasi (In-App Reader)** (`pdfrx` mobile / `pdfjs-dist` web) melalui *signed URL* berumur pendek (300 detik) dari bucket privat `ebooks-private`; tidak ada unduh bebas ke penyimpanan publik.
+
+**Sebagian `[ADA]` (Implementasi Kerja) / Penguncian Formal `[RENCANA]`:**
+1. **Preferensi bobot rekomendasi oleh pelanggan** (Keputusan #5): pengaturan bobot oleh admin sudah `[ADA]` (`admin-web` & `/admin/saw/weights`); UI tidak menyediakan penggeser/preset bobot pelanggan sebelum keputusan final (`[RENCANA]`).
+2. **Ulasan & perlakuan e-book tanpa rating** (Keputusan #6 & #7): fitur ulasan (`ebook_reviews`, `isVerifiedPurchase`) & penanganan pembagi nol SAW sudah `[ADA]`; pembatasan pembeli sah/moderasi admin serta kebijakan formal `ratingAvg = 0` masih `[RENCANA]`.
+3. **Nama aplikasi dan logo final** (Keputusan #8): merek kerja **BUKU KITA** dan aset `assets/logo/*` sudah `[ADA]` lintas 3 klien; penguncian formal merek & `applicationId` Android non-`com.example` masih `[RENCANA]`.
+4. **Rekonsiliasi jumlah & bobot kriteria SAW** (Keputusan #9): tabel `saw_criteria` (4 kriteria aktif `C1..C4` + 1 nonaktif `C5`) sudah `[ADA]` dan tervalidasi Excel/Jupyter (11/11 PASS); penguncian akademik final masih `[RENCANA]`. UI tidak menanam bobot secara statis.
 
 **Masih Terbuka (`[RENCANA]`):**
-1. **Preferensi bobot rekomendasi oleh pelanggan** (Keputusan #5): dokumentasi saat ini menetapkan bobot hanya dikelola admin; UI belum menyediakan penggeser bobot pelanggan.
-2. **Ulasan & perlakuan e-book tanpa rating** (Keputusan #6 & #7): memengaruhi tampilan `RatingStars` pada detail e-book dan nilai C1 di SAW.
-3. **Nama aplikasi dan logo final** (Keputusan #8): splash, app bar, dan navbar web memakai nama kerja sementara.
-4. **Rekonsiliasi jumlah & bobot kriteria SAW** (Keputusan #9): penetapan final 4 kriteria vs 5 kriteria. UI tidak menanam bobot.
-5. **Snapshot riwayat hasil SAW** (Keputusan #11): apakah hasil perhitungan SAW disimpan di database atau dihitung *real-time*.
+5. **Snapshot riwayat hasil SAW** (Keputusan #11): belum ada tabel `SawCalculationSnapshot` maupun halaman `/admin/saw/audit`; rekomendasi dihitung *real-time* dengan cache TTL.
 6. **Implikasi Google Play Billing** bila aplikasi mobile dipublikasikan secara komersial.
 7. **Mode gelap:** tidak masuk versi 1.
 8. **Radio bulat atau siku:** default dokumen siku (radius 0); dapat dikecualikan jika uji kegunaan menunjukkan kebingungan dengan checkbox.

@@ -1,6 +1,6 @@
 # Activity Diagram
 
-**Status:** `[RENCANA]` — Seluruh alur proses bisnis di bawah ini merupakan rancangan implementasi. Komponen yang sudah `[ADA]` baru sebatas middleware kerangka (`validate`, `auth.middleware`, `error.middleware`) dan `/api/v1/health` di `backend/`.
+**Status:** `[ADA]` (seluruh 10 alur proses bisnis inti telah diimplementasikan pada `backend/`, `web/admin-web`, `web/pengunjung-web`, dan `mobile/ebook_store`, termasuk verifikasi email `/auth/verified`, ulasan `reviews`, penulis `authors`, jalur gratis `Rp 0`, pembatalan `/orders/:id/cancel`, Demo QRIS Test Mode, dan *signed upload* PDF `upload-pdf-url`) | `[RENCANA]` (snapshot historis SAW Keputusan #11, penguncian Keputusan #5/#6/#7/#9, mode produksi Xendit Live, serta perbaikan celah `BR-ACC-06` pada `ebook-access.service.ts:30`).
 
 Dokumen ini menyajikan **10 diagram aktivitas** dalam Mermaid beserta penjelasan titik validasi, autentikasi, otorisasi, transaksi database, dan penanganan kegagalan.
 
@@ -8,7 +8,7 @@ Dokumen ini menyajikan **10 diagram aktivitas** dalam Mermaid beserta penjelasan
 
 ---
 
-## 1. Registrasi dan Login (Supabase Auth + Sinkronisasi Backend) `[RENCANA]`
+## 1. Registrasi dan Login (Supabase Auth + Sinkronisasi Backend) `[ADA]`
 
 **Deskripsi:** Alur pendaftaran/masuk melalui Supabase Auth pada klien (`mobile/ebook_store`, `pengunjung-web`, atau `admin-web`), dilanjutkan verifikasi token JWT oleh backend Express dan sinkronisasi record `User`.
 
@@ -32,12 +32,12 @@ flowchart TD
     M --> Z
 ```
 
-- **Titik Validasi & Auth:** Klien tidak langsung mengakses tabel `users`. JWT diverifikasi di middleware backend sebelum controller dijalankan.
+- **Titik Validasi & Auth:** Klien tidak langsung mengakses tabel `users`. JWT diverifikasi di middleware `authenticate` (`authCache` 30 detik + *kill-switch* `isActive`) sebelum controller dijalankan; pendaftaran mendukung verifikasi email via halaman `GET /` & `GET /auth/verified` (`auth-verification-page.ts`) serta sinkronisasi akun via `POST /api/v1/auth/sync`.
 - **Penanganan Kegagalan:** Error autentikasi tidak membocorkan keberadaan email (`401` generik); akun nonaktif (`isActive = false`) ditolak dengan `403`.
 
 ---
 
-## 2. Jelajah Katalog, Pencarian, dan Filter Kategori `[RENCANA]`
+## 2. Jelajah Katalog, Pencarian, dan Filter Kategori `[ADA]`
 
 **Deskripsi:** Alur penjelajahan katalog publik e-book aktif dengan validasi parameter kueri oleh Zod.
 
@@ -55,21 +55,21 @@ flowchart TD
     I --> Z
 ```
 
-- **Titik Validasi & Keamanan:** Parameter paginasi/filter divalidasi dengan Zod. Kolom `storagePath` tidak pernah disertakan pada respons katalog publik.
+- **Titik Validasi & Keamanan:** Parameter paginasi/filter divalidasi dengan Zod dan dilayani melalui `catalogCache` (`GET /api/v1/categories`, `GET /api/v1/ebooks`, `GET /api/v1/ebooks/:id`, serta `GET /api/v1/ebooks/:id/reviews`). Kolom `storagePath` tidak pernah disertakan pada respons katalog publik.
 
 ---
 
-## 3. Rekomendasi E-Book Berbasis SAW (Backend-Only) `[RENCANA]`
+## 3. Rekomendasi E-Book Berbasis SAW (Backend-Only) `[ADA]` *(opsional snapshot #11 `[RENCANA]`)*
 
-**Deskripsi:** Perhitungan rekomendasi e-book menggunakan metode SAW yang dijalankan sepenuhnya di backend ([ADR-0002](../adr/0002-backend-only-saw.md)).
+**Deskripsi:** Perhitungan rekomendasi e-book menggunakan metode SAW yang dijalankan sepenuhnya di backend ([ADR-0002](../adr/0002-backend-only-saw.md)) melalui `GET /api/v1/recommendations/saw`.
 
 ```mermaid
 flowchart TD
-    A(["Mulai"]) --> B["Klien minta rekomendasi e-book ke backend"]
+    A(["Mulai"]) --> B["Klien kirim GET /api/v1/recommendations/saw ke backend"]
     B --> C["Backend terima request (abaikan/tolak bobot liar dari klien)"]
-    C --> D["Backend ambil konfigurasi bobot aktif dari database"]
+    C --> D["Backend ambil konfigurasi bobot aktif dari saw_criteria (sawCache)"]
     D --> E{"Total bobot == 1.0 dan valid?"}
-    E -- "Tidak" --> F["Backend hentikan proses -> 500/422 Config Error + log audit"]
+    E -- "Tidak" --> F["Backend hentikan proses -> 400 SAW_CONFIGURATION_INVALID"]
     F --> Z(["Selesai"])
     E -- "Ya" --> G["Backend ambil daftar Ebook aktif (isActive = true)"]
     G --> H{"Ada kandidat e-book?"}
@@ -78,7 +78,7 @@ flowchart TD
     H -- "Ya" --> J["Normalisasi Benefit/Cost (tangani pembagi nol -> 0)"]
     J --> K["Hitung nilai preferensi V_i = Sum(w_j * r_ij) dengan presisi penuh"]
     K --> L["Urutkan V_i menurun + tie-breaker judul A-Z"]
-    L --> M["(Opsional Keputusan #11) Simpan snapshot hasil SAW"]
+    L --> M["(Opsional Keputusan #11 [RENCANA]) Simpan snapshot hasil SAW"]
     M --> N["Backend kembalikan peringkat & skor SAW ke klien"]
     N --> Z
 ```
@@ -87,7 +87,7 @@ flowchart TD
 
 ---
 
-## 4. Checkout Pesanan `[RENCANA]`
+## 4. Checkout Pesanan `[ADA]`
 
 **Deskripsi:** Pembuatan `Order` dan `OrderItem` dari daftar ID e-book dengan penguncian harga dari database (*snapshot*).
 
@@ -112,41 +112,41 @@ flowchart TD
     M --> Z
 ```
 
-- **Transaksi DB & Integritas:** `totalAmount` dan `unitPrice` selalu diambil dari database, bukan dari payload klien.
+- **Transaksi DB & Integritas:** `totalAmount` dan `unitPrice` selalu diambil dari database, bukan dari payload klien. Pada implementasi aktual, `POST /api/v1/orders` sekaligus menangani jalur e-book gratis `Rp 0` (`createFreeOrderTransaction` -> langsung `Order PAID`, `Payment VERIFIED`, `Transaction`, dan `EbookAccess`), menginisiasi Xendit Dynamic QRIS untuk pesanan berbayar, serta mendukung pembatalan pesanan tertunda via `POST /api/v1/orders/:id/cancel`.
 
 ---
 
-## 5. Pembayaran Melalui Payment Gateway `[RENCANA]`
+## 5. Pembayaran Melalui Payment Gateway `[ADA]` *(Test Mode; Live `[RENCANA]`)*
 
-**Deskripsi:** Inisiasi pembayaran atas `Order` yang masih berstatus `PENDING` melalui integrasi payment gateway nyata (Keputusan #3 `[ADA]`).
+**Deskripsi:** Inisiasi pembayaran Dynamic QRIS atas `Order` melalui integrasi **Xendit Payment Gateway** Test Mode (Keputusan #3 `[ADA]`), dilengkapi *Demo QRIS* (`/api/v1/payments/demo-qris/*`) dan sinkronisasi status `syncPendingOrderWithXendit` via `GET /api/v1/orders/:id`.
 
 ```mermaid
 flowchart TD
-    A(["Mulai"]) --> B["Pelanggan pilih metode bayar untuk Order PENDING"]
-    B --> C["Klien kirim POST /api/v1/payments (orderId, paymentMethod) + Bearer Token"]
+    A(["Mulai"]) --> B["Pelanggan konfirmasi Checkout / buka detail Order PENDING"]
+    B --> C["Klien panggil POST /api/v1/orders (inisiasi Dynamic QRIS) atau GET /api/v1/orders/:id + Bearer Token"]
     C --> D{"Order milik user & status == PENDING & belum kedaluwarsa?"}
     D -- "Tidak (403/404/409)" --> E["Backend tolak inisiasi pembayaran"]
     E --> Z(["Selesai"])
-    D -- "Ya" --> F["Backend panggil API Payment Gateway untuk buat transaksi pembayaran"]
+    D -- "Ya" --> F["Backend panggil API Xendit (POST /qr_codes) atau Demo QRIS Test Mode"]
     F --> G{"Payment Gateway merespons sukses?"}
     G -- "Tidak" --> H["Backend log error & kembalikan 502/503 ke klien"]
     H --> Z
-    G -- "Ya" --> I["Simpan record Payment (status PENDING, externalRef) di DB"]
-    I --> J["Kembalikan token/URL/instruksi pembayaran ke klien"]
-    J --> K["Klien arahkan pelanggan menyelesaikan pembayaran"]
+    G -- "Ya" --> I["Simpan record Payment (status PENDING, externalRef, qrString) di DB"]
+    I --> J["Kembalikan detail Order & kode/instruksi QRIS ke klien"]
+    J --> K["Klien tampilkan QRIS untuk diselesaikan pelanggan"]
     K --> Z
 ```
 
 ---
 
-## 6. Webhook Pembayaran yang Idempoten `[RENCANA]`
+## 6. Webhook Pembayaran yang Idempoten `[ADA]`
 
-**Deskripsi:** Penerimaan notifikasi status pembayaran dari Payment Gateway secara aman dan idempoten.
+**Deskripsi:** Penerimaan notifikasi status pembayaran dari Payment Gateway (`POST /api/v1/payments/webhook`) secara aman dan idempoten.
 
 ```mermaid
 flowchart TD
-    A(["Mulai"]) --> B["Payment Gateway kirim POST Webhook ke Backend"]
-    B --> C{"Signature Webhook valid?"}
+    A(["Mulai"]) --> B["Payment Gateway kirim POST /api/v1/payments/webhook ke Backend"]
+    B --> C{"Token/Signature valid (x-callback-token / HMAC-SHA512 timingSafeEqual)?"}
     C -- "Tidak (401/403)" --> D["Tolak & catat log keamanan"]
     D --> Z(["Selesai"])
     C -- "Ya" --> E["Cari record Payment berdasarkan externalRef / orderId"]
@@ -164,11 +164,11 @@ flowchart TD
     M --> L
 ```
 
-- **Keamanan & Idempotensi:** Verifikasi *signature* wajib dilakukan sebelum membaca/mengubah data. Pengiriman ulang webhook untuk `Payment` yang sudah `VERIFIED` tidak menggandakan `Transaction` maupun `EbookAccess`.
+- **Keamanan & Idempotensi:** Verifikasi `x-callback-token` / HMAC-SHA512 (`timingSafeEqual`) wajib dilakukan sebelum membaca/mengubah data dan anomali dicatat ke `audit_logs`. Pengiriman ulang webhook untuk `Payment` yang sudah `VERIFIED` tidak menggandakan `Transaction` maupun `EbookAccess`.
 
 ---
 
-## 7. Penerbitan Akses E-Book (Transaksi Atomik Database) `[RENCANA]`
+## 7. Penerbitan Akses E-Book (Transaksi Atomik Database) `[ADA]`
 
 **Deskripsi:** Proses atomik (`prisma.$transaction`) yang dipicu saat pembayaran terverifikasi `VERIFIED`.
 
@@ -191,14 +191,14 @@ flowchart TD
 
 ---
 
-## 8. Permintaan Signed URL dan Pembacaan PDF Dalam Aplikasi `[RENCANA]`
+## 8. Permintaan Signed URL dan Pembacaan PDF Dalam Aplikasi `[ADA]` *(celah `BR-ACC-06` `[RENCANA]`)*
 
-**Deskripsi:** Alur akses konten PDF dari Supabase Storage bucket **privat** melalui *signed URL* sementara untuk dibaca di *in-app PDF reader* (Keputusan #4 `[ADA]`).
+**Deskripsi:** Alur akses konten PDF dari Supabase Storage bucket **privat** (`ebooks-private`) melalui *signed URL* sementara (TTL 300 detik) untuk dibaca di *in-app PDF reader* (`pdfrx` mobile / `pdfjs-dist` web — Keputusan #4 `[ADA]`).
 
 ```mermaid
 flowchart TD
     A(["Mulai"]) --> B["Pelanggan klik Baca E-Book di aplikasi"]
-    B --> C["Klien kirim GET /api/v1/ebooks/:id/access + Bearer Token"]
+    B --> C["Klien kirim GET /api/v1/ebooks/:id/access-url + Bearer Token"]
     C --> D{"JWT valid?"}
     D -- "Tidak (401)" --> E["Tolak 401 Unauthorized"]
     E --> Z(["Selesai"])
@@ -206,8 +206,8 @@ flowchart TD
     F --> G{"EbookAccess ada & isRevoked == false?"}
     G -- "Tidak (403)" --> H["Tolak 403 Forbidden (Belum membeli / akses dicabut)"]
     H --> Z
-    G -- "Ya" --> I["Backend ambil storagePath dari tabel Ebook (isActive tidak wajib memblokir pembeli lama)"]
-    I --> J["Backend panggil Supabase Storage API (Service Role) buat Signed URL (TTL singkat)"]
+    G -- "Ya" --> I["Backend ambil storagePath dari tabel Ebook (target BR-ACC-06: tetap izinkan pembeli lama)"]
+    I --> J["Backend panggil Supabase Storage API (Service Role) buat Signed URL (TTL 300 dtk)"]
     J --> K{"Signed URL berhasil dibuat?"}
     K -- "Tidak (500)" --> L["Catat error storage & kembalikan 500"]
     L --> Z
@@ -216,16 +216,18 @@ flowchart TD
     N --> Z
 ```
 
+- **Catatan Celah Aktual (`BR-ACC-06` `[RENCANA]`):** Pada kode aktual `backend/src/modules/ebook-access/ebook-access.service.ts:30`, server saat ini masih menolak e-book yang dinonaktifkan (`!ebook.isActive`) dengan `404` meskipun pengguna memiliki `EbookAccess` sah. Penyelarasan dengan aturan `BR-ACC-06` tetap berstatus `[RENCANA]`.
+
 ---
 
-## 9. Admin Mengelola Kategori dan E-Book `[RENCANA]`
+## 9. Admin Mengelola Kategori, Penulis, dan E-Book `[ADA]`
 
-**Deskripsi:** Alur pengelolaan master data katalog dan unggah file PDF ke bucket privat oleh Admin melalui `web/admin-web`.
+**Deskripsi:** Alur pengelolaan master data katalog (`/api/v1/admin/categories`, `/authors`, `/ebooks`), unggah sampul (`upload-cover` ke bucket publik `ebook-covers`), dan unggah file PDF ke bucket privat `ebooks-private` (via *signed upload* `POST /api/v1/admin/ebooks/upload-pdf-url` untuk menghindari batas payload 4,5 MB Vercel, atau `/upload-pdf`) oleh Admin melalui `web/admin-web`.
 
 ```mermaid
 flowchart TD
-    A(["Mulai"]) --> B["Admin buka menu Kategori / Katalog di Admin Web"]
-    B --> C["Admin isi form & unggah file PDF/sampul -> kirim ke Backend + Bearer Token"]
+    A(["Mulai"]) --> B["Admin buka menu Kategori / Penulis / Katalog di Admin Web"]
+    B --> C["Admin isi form & unggah sampul/PDF -> kirim ke Backend + Bearer Token"]
     C --> D{"JWT valid & role == ADMIN?"}
     D -- "Tidak (401/403)" --> E["Backend tolak akses (401/403)"]
     E --> Z(["Selesai"])
@@ -233,8 +235,8 @@ flowchart TD
     F -- "Tidak (400)" --> G["Backend kembalikan 400 Validation Error"]
     G --> Z
     F -- "Ya" --> H{"Operasi melibatkan file PDF baru?"}
-    H -- "Ya" --> I["Backend unggah PDF ke Supabase Storage bucket privat -> dapat storagePath"]
-    I --> J["Simpan/Update metadata Category atau Ebook di PostgreSQL"]
+    H -- "Ya" --> I["Backend terbitkan signed upload (upload-pdf-url) atau unggah ke ebooks-private -> dapat storagePath"]
+    I --> J["Simpan/Update metadata Category, Author, atau Ebook di PostgreSQL"]
     H -- "Tidak" --> J
     J --> K{"Operasi hapus pada data yang masih berelasi?"}
     K -- "Ya" --> L["Tolak hard delete (409) atau lakukan soft-archive (isActive = false)"]
@@ -245,21 +247,21 @@ flowchart TD
 
 ---
 
-## 10. Admin Mengubah Konfigurasi Bobot SAW `[RENCANA]`
+## 10. Admin Mengubah Konfigurasi Bobot SAW `[ADA]` *(penguncian #5/#9 `[RENCANA]`)*
 
-**Deskripsi:** Alur pembaruan bobot kriteria SAW oleh Admin dengan validasi ketat sebelum digunakan pada perhitungan rekomendasi.
+**Deskripsi:** Alur pembaruan bobot kriteria SAW oleh Admin (`PUT /api/v1/admin/saw/weights`) dengan validasi ketat sebelum digunakan pada perhitungan rekomendasi.
 
 ```mermaid
 flowchart TD
     A(["Mulai"]) --> B["Admin buka menu Konfigurasi SAW di Admin Web"]
-    B --> C["Admin ubah bobot kriteria & simpan -> kirim ke Backend + Bearer Token"]
+    B --> C["Admin ubah bobot kriteria & simpan -> kirim PUT /api/v1/admin/saw/weights + Bearer Token"]
     C --> D{"JWT valid & role == ADMIN?"}
     D -- "Tidak (401/403)" --> E["Backend tolak (401/403)"]
     E --> Z(["Selesai"])
     D -- "Ya" --> F{"Validasi Zod: semua bobot > 0 dan Sum(bobot) == 1.0?"}
     F -- "Tidak (400)" --> G["Backend tolak 400 Bad Request (Total bobot harus 1.0)"]
     G --> Z
-    F -- "Ya" --> H["Transaksi DB: simpan konfigurasi bobot baru + catat log/riwayat perubahan"]
+    F -- "Ya" --> H["Transaksi DB: simpan bobot baru di saw_criteria, bersihkan sawCache, + catat audit_logs"]
     H --> I["Kembalikan 200 OK & pratinjau peringkat SAW terbaru ke Admin Web"]
     I --> Z
 ```

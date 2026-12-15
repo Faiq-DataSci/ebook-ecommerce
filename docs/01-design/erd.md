@@ -1,6 +1,6 @@
 # Entity Relationship Diagram (`ERD`)
 
-**Status:** `[ADA]` (definisi 12 model & 4 enum pada [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma), 4 migrasi tersedia; model `Author`, `EbookReview`, `AuditLog`, dan `SawCriterion` sudah ada) | `[RENCANA]` (snapshot SAW dan verifikasi ulang migrasi terbaru di Supabase). Diagram di bawah menampilkan inti transaksi + `Author` & `EbookReview`; `AuditLog` dan `SawCriterion` berdiri sendiri.
+**Status:** `[ADA]` (definisi multi-schema `["public", "dw"]` pada [`backend/prisma/schema.prisma`](../../backend/prisma/schema.prisma) mencakup **12 model & 4 enum OLTP** di schema `public` ditambah **8 model & 3 enum Data Warehouse Star Schema** di schema `dw`, dengan **5 migrasi SQL** seluruhnya terdeploy ke PostgreSQL Supabase per 15 Desember 2026) | `[RENCANA]` (snapshot historis SAW #11). Diagram di bawah menampilkan inti transaksional `public`; diagram Star Schema Data Warehouse tersedia pada [`docs/04-database/data-warehouse.md`](../04-database/data-warehouse.md) dan [`docs/diagram/06-business-intelligence/bi-data-warehouse.drawio`](../diagram/06-business-intelligence/bi-data-warehouse.drawio).
 
 ---
 
@@ -20,7 +20,7 @@ Dokumen ini memodelkan struktur basis data relasional pada PostgreSQL Supabase u
 
 ---
 
-## 3. Diagram ERD (`[ADA]` di `schema.prisma` / Migrasi `[RENCANA]`)
+## 3. Diagram ERD (`[ADA]` — 12 Model, 4 Enum, & 4 Migrasi SQL)
 
 ```mermaid
 erDiagram
@@ -43,6 +43,7 @@ erDiagram
     AUTHOR |o--o{ EBOOK : "menulis (0..1..0..N)"
     USER ||--o{ EBOOK_REVIEW : "menulis (1..0..N)"
     EBOOK ||--o{ EBOOK_REVIEW : "diulas (1..0..N)"
+    USER |o--o{ AUDIT_LOG : "mencatat (0..1..0..N)"
 
     AUTHOR {
         uuid id PK
@@ -127,10 +128,13 @@ erDiagram
     PAYMENT {
         uuid id PK
         uuid order_id FK
+        varchar provider
         varchar payment_method
         decimal amount
         PaymentStatus status
-        varchar external_ref
+        varchar external_ref UK
+        jsonb qr_payload
+        timestamptz expires_at
         timestamptz paid_at
         timestamptz created_at
         timestamptz updated_at
@@ -154,22 +158,46 @@ erDiagram
         timestamptz granted_at
         boolean is_revoked
     }
+
+    AUDIT_LOG {
+        uuid id PK
+        uuid actor_id FK
+        varchar action
+        varchar entity_type
+        varchar entity_id
+        jsonb metadata
+        timestamptz created_at
+    }
+
+    SAW_CRITERION {
+        uuid id PK
+        varchar code UK
+        varchar name
+        varchar field
+        SawCriterionType type
+        decimal weight
+        boolean is_active
+        varchar description
+        int sort_order
+        timestamptz created_at
+        timestamptz updated_at
+    }
 ```
 
 ---
 
-## 4. Penjelasan Entitas Inti (`schema.prisma` `[ADA]`, Migrasi `[RENCANA]`)
+## 4. Penjelasan Entitas Inti (`[ADA]` — `schema.prisma`, 4 Migrasi SQL, & Endpoint Aktual)
 
 | Entitas (Tabel) | PK & FK / Constraint Utama | Atribut Inti | Status Implementasi |
 |---|---|---|---|
-| **`User` (`users`)** | `id` (PK), `supabaseUserId` (UK), `email` (UK) | `fullName`, `phone`, `role` (`UserRole`: `CUSTOMER \| ADMIN`), `isActive` | Model `[ADA]` di `schema.prisma`; migrasi & sinkronisasi runtime `[RENCANA]`. |
-| **`Category` (`categories`)** | `id` (PK), `name` (UK), `slug` (UK) | `description`, `isActive` | Model `[ADA]` di `schema.prisma`; migrasi & endpoint `[RENCANA]`. |
-| **`Ebook` (`ebooks`)** | `id` (PK), `categoryId` (FK -> `categories.id`, `Restrict`) | `title`, `author`, `description`, `price` (`Decimal(12,2)`), `coverUrl`, `storagePath`, `pageCount`, `publishedYear`, `ratingAvg` (`Decimal(3,2)`), `salesCount`, `isActive` | Model `[ADA]` di `schema.prisma`; migrasi & endpoint `[RENCANA]`. |
-| **`Order` (`orders`)** | `id` (PK), `userId` (FK -> `users.id`, `Restrict`), `orderNumber` (UK) | `totalAmount` (`Decimal(12,2)`), `status` (`OrderStatus`: `PENDING \| PAID \| FAILED \| EXPIRED \| CANCELLED`), `expiresAt` | Model `[ADA]` di `schema.prisma`; migrasi & endpoint `[RENCANA]`. |
-| **`OrderItem` (`order_items`)** | `id` (PK), `orderId` (FK, `Cascade`), `ebookId` (FK, `Restrict`), `@@unique([orderId, ebookId])` | `unitPrice` (`Decimal(12,2)`) — *snapshot* harga saat checkout | Model `[ADA]` di `schema.prisma`; migrasi & endpoint `[RENCANA]`. |
-| **`Payment` (`payments`)** | `id` (PK), `orderId` (FK -> `orders.id`, `Cascade`) | `paymentMethod`, `amount` (`Decimal(12,2)`), `status` (`PaymentStatus`: `PENDING \| VERIFIED \| FAILED \| EXPIRED`), `externalRef`, `paidAt` | Model `[ADA]` di `schema.prisma`; migrasi & webhook `[RENCANA]`. |
-| **`Transaction` (`transactions`)** | `id` (PK), `orderId` (FK, UK), `paymentId` (FK, UK), `userId` (FK), `transactionCode` (UK) | `amount` (`Decimal(12,2)`), `recordedAt` | Model `[ADA]` di `schema.prisma`; migrasi & pencatatan atomik `[RENCANA]`. |
-| **`EbookAccess` (`ebook_accesses`)** | `id` (PK), `userId` (FK), `ebookId` (FK), `orderId` (FK), `@@unique([userId, ebookId])` | `grantedAt`, `isRevoked` | Model `[ADA]` di `schema.prisma`; migrasi & validasi akses `[RENCANA]`. |
+| **`User` (`users`)** | `id` (PK), `supabaseUserId` (UK), `email` (UK) | `fullName`, `phone`, `role` (`UserRole`: `CUSTOMER \| ADMIN`), `isActive` | `[ADA]` (migrasi `init`, `/auth/sync`, `/users/me`, `/admin/customers*`). |
+| **`Category` (`categories`)** | `id` (PK), `name` (UK), `slug` (UK) | `description`, `isActive` | `[ADA]` (migrasi `init`, `/categories`, `/admin/categories*`). |
+| **`Ebook` (`ebooks`)** | `id` (PK), `categoryId` (FK -> `categories.id`, `Restrict`), `authorId` (FK opsional -> `authors.id`, `Restrict`) | `title`, `author`, `description`, `price` (`Decimal(12,2)`), `coverUrl`, `storagePath`, `pageCount`, `publishedYear`, `ratingAvg` (`Decimal(3,2)`), `salesCount`, `isActive` | `[ADA]` (migrasi `init` & `add_authors`, `/ebooks*`, `/admin/ebooks*` termasuk `upload-cover`, `upload-pdf`, `upload-pdf-url`). |
+| **`Order` (`orders`)** | `id` (PK), `userId` (FK -> `users.id`, `Restrict`), `orderNumber` (UK) | `totalAmount` (`Decimal(12,2)`), `status` (`OrderStatus`: `PENDING \| PAID \| FAILED \| EXPIRED \| CANCELLED`), `expiresAt` | `[ADA]` (migrasi `init`, `/orders*` termasuk jalur gratis Rp 0 & `/cancel`, `/admin/orders*`). |
+| **`OrderItem` (`order_items`)** | `id` (PK), `orderId` (FK, `Cascade`), `ebookId` (FK, `Restrict`), `@@unique([orderId, ebookId])` | `unitPrice` (`Decimal(12,2)`) — *snapshot* harga saat checkout | `[ADA]` (migrasi `init`, `order.repository.ts`). |
+| **`Payment` (`payments`)** | `id` (PK), `orderId` (FK -> `orders.id`, `Cascade`), `externalRef` (UK), `CHECK (amount > 0)` | `provider` *(drift: SQL `init` `'midtrans'` vs schema `'xendit'`)*, `paymentMethod`, `amount` (`Decimal(12,2)`), `status` (`PaymentStatus`: `PENDING \| VERIFIED \| FAILED \| EXPIRED`), `externalRef`, `qrPayload`, `expiresAt`, `paidAt` | `[ADA]` (migrasi `init`, Xendit Dynamic QRIS, `/payments/webhook`, `/payments/demo-qris/*`, `/admin/payments`). |
+| **`Transaction` (`transactions`)** | `id` (PK), `orderId` (FK, UK), `paymentId` (FK, UK), `userId` (FK), `transactionCode` (UK), `CHECK (amount > 0)` | `amount` (`Decimal(12,2)`), `recordedAt` | `[ADA]` (migrasi `init`, `prisma.$transaction`, `/transactions/my`, `/admin/transactions`, `/admin/reports/sales`). |
+| **`EbookAccess` (`ebook_accesses`)** | `id` (PK), `userId` (FK), `ebookId` (FK), `orderId` (FK), `@@unique([userId, ebookId])` | `grantedAt`, `isRevoked` | `[ADA]` (migrasi `init`, `/ebooks/:id/access-url` TTL 300s, `/admin/accesses/:id`, `/admin/orders/:id/access`; *gap baca arsip `BR-ACC-06` `[RENCANA]`*). |
 
 ### Penegasan Relasi Bisnis Penting
 1. Satu **Pelanggan** (`User`) dapat membuat banyak **Pesanan** (`Order`).
@@ -198,4 +226,4 @@ erDiagram
 | **`EbookReview` (`ebook_reviews`)** | `[ADA]` | Migrasi `20261203000000_add_ebook_reviews`; `@@unique([userId, ebookId])` (satu ulasan per pengguna per e-book), `rating` 1–5, `isVerifiedPurchase` diisi dari `EbookAccess` aktif, `ratingAvg` dihitung ulang saat upsert/hapus. Pembatasan hanya-pembeli-sah & moderasi `[RENCANA]` (Keputusan #6). |
 | **`SawCriterion` (`saw_criteria`)** | `[ADA]` | Migrasi `20261126000000_add_saw_criteria`; bobot dikelola Admin via `/api/v1/admin/saw/weights`. |
 | **`AuditLog` (`audit_logs`)** | `[ADA]` | Ada di `schema.prisma` & migrasi `init`. |
-| **Snapshot Perhitungan / Hasil Rekomendasi SAW** | `[RENCANA]` | Keputusan #11; belum ada di `schema.prisma`. | |
+| **Snapshot Perhitungan / Hasil Rekomendasi SAW** | `[RENCANA]` | Keputusan #11; belum ada di `schema.prisma`. |
