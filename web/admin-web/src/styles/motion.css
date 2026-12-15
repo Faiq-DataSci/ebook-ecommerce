@@ -46,10 +46,10 @@ number-flow-react {
 }
 
 .nb-popover-content[data-state='closed'] {
-  animation: nb-popover-out 100ms ease-in;
+  animation: nb-popover-out 100ms ease-in forwards;
 }
 
-/* Dialog & scrim */
+/* Dialog & scrim (AdminDialog default, tf-modal-*, dan Command Palette) */
 @keyframes nb-scrim-in {
   from {
     opacity: 0;
@@ -90,36 +90,38 @@ number-flow-react {
   }
 }
 
-.nb-dialog-scrim[data-state='open'] {
+.nb-dialog-scrim[data-state='open'],
+.tf-modal-overlay[data-state='open'],
+.nb-cmdk-overlay[data-state='open'] {
   animation: nb-scrim-in var(--nb-motion-pop) ease-out;
 }
 
-.nb-dialog-scrim[data-state='closed'] {
-  animation: nb-scrim-out 100ms ease-in;
+.nb-dialog-scrim[data-state='closed'],
+.tf-modal-overlay[data-state='closed'],
+.nb-cmdk-overlay[data-state='closed'] {
+  animation: nb-scrim-out 100ms ease-in forwards;
 }
 
-.nb-dialog-panel[data-state='open'] {
+.nb-dialog-panel[data-state='open'],
+.tf-modal-content[data-state='open'],
+.nb-cmdk-content[data-state='open'] {
   animation: nb-dialog-in var(--nb-motion-dialog) var(--nb-ease-snap);
 }
 
-.nb-dialog-panel[data-state='closed'] {
-  animation: nb-dialog-out 100ms ease-in;
+.nb-dialog-panel[data-state='closed'],
+.tf-modal-content[data-state='closed'],
+.nb-cmdk-content[data-state='closed'] {
+  animation: nb-dialog-out 100ms ease-in forwards;
 }
 
-/* Toast Sonner */
-@keyframes nb-sonner-enter {
-  from {
-    opacity: 0;
-    translate: 14px 0;
-  }
-  to {
-    opacity: 1;
-    translate: 0 0;
-  }
-}
-
-.nb-sonner-toast[data-mounted='true'] {
-  animation: nb-sonner-enter var(--nb-motion-toast) var(--nb-ease-snap);
+/* Toast Sonner — selaraskan durasi transisi bawaan Sonner agar singkat & tegas
+   tanpa bertabrakan dengan animasi keyframe terpisah */
+[data-sonner-toast].nb-sonner-toast:not([data-swiping='true']) {
+  transition:
+    transform var(--nb-motion-toast) var(--nb-ease-snap),
+    opacity var(--nb-motion-toast) ease-out,
+    height var(--nb-motion-toast) var(--nb-ease-snap),
+    box-shadow var(--nb-duration-fast) ease;
 }
 
 /* Sedikit penegasan saat kartu ringkasan baru muncul */
@@ -146,9 +148,24 @@ number-flow-react {
   .nb-dialog-scrim[data-state='closed'],
   .nb-dialog-panel[data-state='open'],
   .nb-dialog-panel[data-state='closed'],
-  .nb-sonner-toast[data-mounted='true'],
+  .tf-modal-overlay[data-state='open'],
+  .tf-modal-overlay[data-state='closed'],
+  .tf-modal-content[data-state='open'],
+  .tf-modal-content[data-state='closed'],
+  .nb-cmdk-overlay[data-state='open'],
+  .nb-cmdk-overlay[data-state='closed'],
+  .nb-cmdk-content[data-state='open'],
+  .nb-cmdk-content[data-state='closed'],
+  .nb-toast-item,
+  .sidebar-flyout,
+  .tf-batch-bar,
   .catalog-kpi-card,
   .bi-kpi-card {
     animation: none;
+  }
+
+  [data-sonner-toast].nb-sonner-toast {
+    animation: none !important;
+    transition: none !important;
   }
 }

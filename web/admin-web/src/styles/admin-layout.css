@@ -523,7 +523,6 @@
   border: var(--nb-border-3);
   box-shadow: var(--nb-shadow-md);
   border-radius: 0;
-  animation: nbSlideDown 0.14s var(--nb-ease-snap);
 }
 
 @keyframes nbSlideDown {

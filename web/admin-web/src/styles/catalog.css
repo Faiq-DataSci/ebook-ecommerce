@@ -1082,18 +1082,6 @@
   max-width: 520px;
   display: flex;
   flex-direction: column;
-  animation: nb-modal-enter 150ms var(--nb-ease-snap);
-}
-
-@keyframes nb-modal-enter {
-  from {
-    transform: translateY(8px);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
 }
 
 .nb-dialog-header {
@@ -1815,7 +1803,16 @@
   flex-direction: column;
   gap: 10px;
   z-index: 2000;
-  max-width: 380px;
+  max-width: min(380px, calc(100vw - 32px));
+}
+
+@media (max-width: 640px) {
+  .nb-toast-container {
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    max-width: none;
+  }
 }
 
 .nb-toast-item {

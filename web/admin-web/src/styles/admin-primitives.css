@@ -4,7 +4,6 @@
    1. Sonner Toaster (Zona C Neo-Brutalism)
    ============================================================================ */
 .nb-sonner-toast {
-  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 10px;
