@@ -24,7 +24,7 @@ export function resolveSkeletonVariant(pathname: string): PageSkeletonVariant {
   ) {
     return 'tabs-table'
   }
-  if (pathname === '/admin/analitik') {
+  if (pathname === '/admin/analitik' || pathname.startsWith('/admin/bi')) {
     return 'analytics'
   }
   if (pathname.startsWith('/admin/spk/')) {

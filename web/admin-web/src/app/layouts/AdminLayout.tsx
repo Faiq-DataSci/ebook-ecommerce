@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { GlobalSearchResultItem } from '../services/adminGlobalSearch.service'
 import { AdminHeader } from './components/AdminHeader'
 import { AdminSidebar } from './components/AdminSidebar'
 
@@ -10,6 +11,7 @@ interface AdminLayoutProps {
   breadcrumbText: string
   searchQuery: string
   onSearchChange: (value: string) => void
+  onSelectSearchResult?: (result: GlobalSearchResultItem) => void
   onToggleCollapse: () => void
   onToggleMobileMenu: () => void
   onCloseMobileMenu: () => void
@@ -28,6 +30,7 @@ export function AdminLayout({
   breadcrumbText,
   searchQuery,
   onSearchChange,
+  onSelectSearchResult,
   onToggleCollapse,
   onToggleMobileMenu,
   onCloseMobileMenu,
@@ -68,6 +71,7 @@ export function AdminLayout({
           breadcrumbText={breadcrumbText}
           searchQuery={searchQuery}
           onSearchChange={onSearchChange}
+          onSelectSearchResult={onSelectSearchResult}
           onToggleMobileMenu={onToggleMobileMenu}
           onNavigate={onNavigate}
         />

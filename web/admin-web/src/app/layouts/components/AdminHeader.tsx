@@ -1,57 +1,193 @@
-import { useEffect, useRef, useState } from 'react'
-import { SYSTEM_NOTIFICATIONS } from '../../../features/dashboard/data/dashboardData'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { useAdminNotifications } from '../../hooks/useAdminNotifications'
+import {
+  getQuickSearchMenus,
+  searchAdminGlobally,
+  searchMenusOnly,
+  type GlobalSearchResultItem,
+} from '../../services/adminGlobalSearch.service'
 
 interface AdminHeaderProps {
   isSidebarCollapsed: boolean
   breadcrumbText: string
   searchQuery: string
   onSearchChange: (value: string) => void
+  onSelectSearchResult?: (result: GlobalSearchResultItem) => void
   onToggleMobileMenu: () => void
   onNavigate?: (path: string) => void
 }
+
+type NotificationTabFilter = 'all' | 'attention' | 'operasional' | 'sistem'
 
 export function AdminHeader({
   isSidebarCollapsed,
   breadcrumbText,
   searchQuery,
   onSearchChange,
+  onSelectSearchResult,
   onToggleMobileMenu,
   onNavigate,
 }: AdminHeaderProps) {
+  // Notification panel state (100% live from backend + session activities)
   const [isNotifOpen, setIsNotifOpen] = useState<boolean>(false)
-  const [notifFilter, setNotifFilter] = useState<'all' | 'admin' | 'system' | 'saw'>('all')
+  const [notifFilter, setNotifFilter] = useState<NotificationTabFilter>('all')
   const notifContainerRef = useRef<HTMLDivElement | null>(null)
+  const {
+    items: notifications,
+    attentionCount,
+    isLoading: isLoadingNotif,
+    errorMessage: notifError,
+    refresh: refreshNotifications,
+  } = useAdminNotifications()
+
+  // Global search state (derived instant menus + async live server search)
+  const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false)
+  const [remoteSearch, setRemoteSearch] = useState<{
+    query: string
+    results: GlobalSearchResultItem[]
+    backendUnavailable: boolean
+    isSearching: boolean
+  }>({
+    query: '',
+    results: [],
+    backendUnavailable: false,
+    isSearching: false,
+  })
+  const [highlightedIndex, setHighlightedIndex] = useState<number>(0)
+  const searchContainerRef = useRef<HTMLDivElement | null>(null)
   const searchInputRef = useRef<HTMLInputElement | null>(null)
 
-  const sawCount = SYSTEM_NOTIFICATIONS.filter(
-    (n) => n.id.includes('saw') || n.title.includes('SAW'),
-  ).length
-  const adminCount = SYSTEM_NOTIFICATIONS.filter((item) => item.category === 'admin').length
-  const systemCount = SYSTEM_NOTIFICATIONS.filter((item) => item.category === 'system').length
-  const unreadCount = SYSTEM_NOTIFICATIONS.filter((item) => item.unread).length
+  const trimmedQuery = searchQuery.trim()
+  const instantMenuResults = useMemo(
+    () => (trimmedQuery ? searchMenusOnly(trimmedQuery) : getQuickSearchMenus()),
+    [trimmedQuery],
+  )
+  const searchResults = useMemo(() => {
+    if (trimmedQuery.length < 2) return instantMenuResults
+    return remoteSearch.query === trimmedQuery
+      ? remoteSearch.results
+      : instantMenuResults
+  }, [trimmedQuery, instantMenuResults, remoteSearch])
 
-  const filteredNotifications = SYSTEM_NOTIFICATIONS.filter((item) => {
-    if (notifFilter === 'saw') return item.id.includes('saw') || item.title.includes('SAW')
-    if (notifFilter === 'admin') return item.category === 'admin'
-    if (notifFilter === 'system') return item.category === 'system'
-    return true
-  })
+  const isSearching =
+    isSearchOpen &&
+    trimmedQuery.length >= 2 &&
+    (remoteSearch.query !== trimmedQuery || remoteSearch.isSearching)
 
-  // Support Ctrl+K / Cmd+K shortcut to focus search bar
+  const searchBackendOffline =
+    trimmedQuery.length >= 2 &&
+    remoteSearch.query === trimmedQuery &&
+    remoteSearch.backendUnavailable
+
+  const safeHighlightedIndex =
+    searchResults.length > 0
+      ? Math.min(highlightedIndex, searchResults.length - 1)
+      : 0
+
+  const operationalCount = useMemo(
+    () =>
+      notifications.filter(
+        (n) =>
+          n.section === 'pesanan' ||
+          n.section === 'keuangan' ||
+          n.section === 'katalog',
+      ).length,
+    [notifications],
+  )
+
+  const systemSectionCount = useMemo(
+    () =>
+      notifications.filter(
+        (n) =>
+          n.section === 'rekomendasi' ||
+          n.section === 'laporan' ||
+          n.section === 'sistem',
+      ).length,
+    [notifications],
+  )
+
+  const filteredNotifications = useMemo(() => {
+    return notifications.filter((item) => {
+      if (notifFilter === 'attention') return item.needsAttention
+      if (notifFilter === 'operasional') {
+        return (
+          item.section === 'pesanan' ||
+          item.section === 'keuangan' ||
+          item.section === 'katalog'
+        )
+      }
+      if (notifFilter === 'sistem') {
+        return (
+          item.section === 'rekomendasi' ||
+          item.section === 'laporan' ||
+          item.section === 'sistem'
+        )
+      }
+      return true
+    })
+  }, [notifications, notifFilter])
+
+  // Debounced live global search across menu, e-book, pesanan, kategori, penulis, pelanggan
+  useEffect(() => {
+    if (!isSearchOpen || trimmedQuery.length < 2) return
+
+    let cancelled = false
+    const timer = window.setTimeout(() => {
+      setRemoteSearch((prev) => ({
+        ...prev,
+        query: trimmedQuery,
+        isSearching: true,
+      }))
+
+      void searchAdminGlobally(trimmedQuery)
+        .then((res) => {
+          if (cancelled) return
+          setRemoteSearch({
+            query: trimmedQuery,
+            results: res.results,
+            backendUnavailable: res.backendUnavailable,
+            isSearching: false,
+          })
+        })
+        .catch(() => {
+          if (cancelled) return
+          setRemoteSearch({
+            query: trimmedQuery,
+            results: searchMenusOnly(trimmedQuery),
+            backendUnavailable: true,
+            isSearching: false,
+          })
+        })
+    }, 240)
+
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [trimmedQuery, isSearchOpen])
+
+  // Support Ctrl+K / Cmd+K shortcut to focus search bar & Escape to close overlays
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        searchInputRef.current?.focus()
-      } else if (e.key === 'Escape' && isNotifOpen) {
         setIsNotifOpen(false)
+        setIsSearchOpen(true)
+        searchInputRef.current?.focus()
+        searchInputRef.current?.select()
+      } else if (e.key === 'Escape') {
+        if (isNotifOpen) setIsNotifOpen(false)
+        if (isSearchOpen) {
+          setIsSearchOpen(false)
+          searchInputRef.current?.blur()
+        }
       }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isNotifOpen])
+  }, [isNotifOpen, isSearchOpen])
 
-  // Close notification panel on outside click
+  // Close dropdown panels on outside click
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (
@@ -60,10 +196,63 @@ export function AdminHeader({
       ) {
         setIsNotifOpen(false)
       }
+      if (
+        searchContainerRef.current &&
+        !searchContainerRef.current.contains(e.target as Node)
+      ) {
+        setIsSearchOpen(false)
+      }
     }
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
+
+  const handlePickSearchResult = (item: GlobalSearchResultItem) => {
+    setIsSearchOpen(false)
+    if (onSelectSearchResult) {
+      onSelectSearchResult(item)
+    } else if (onNavigate) {
+      onNavigate(item.targetPath)
+    }
+  }
+
+  const handleSearchKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (!isSearchOpen && (e.key === 'ArrowDown' || e.key === 'Enter')) {
+      setIsSearchOpen(true)
+      return
+    }
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      setHighlightedIndex((prev) =>
+        searchResults.length > 0 ? (prev + 1) % searchResults.length : 0,
+      )
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      setHighlightedIndex((prev) =>
+        searchResults.length > 0
+          ? (prev - 1 + searchResults.length) % searchResults.length
+          : 0,
+      )
+    } else if (e.key === 'Enter' && searchResults.length > 0) {
+      e.preventDefault()
+      const chosen = searchResults[safeHighlightedIndex] ?? searchResults[0]
+      if (chosen) handlePickSearchResult(chosen)
+    }
+  }
+
+  const handleToggleNotif = () => {
+    const next = !isNotifOpen
+    setIsNotifOpen(next)
+    if (next) {
+      setIsSearchOpen(false)
+      void refreshNotifications()
+    }
+  }
+
+  const handleOpenNotificationTarget = (targetPath: string) => {
+    setIsNotifOpen(false)
+    onNavigate?.(targetPath)
+  }
 
   return (
     <header
@@ -106,19 +295,110 @@ export function AdminHeader({
         </div>
       </div>
 
-      <div className="header-search-wrap">
+      {/* Pencarian Global Admin (Menu, E-Book, Pesanan, Kategori, Penulis, Pelanggan) */}
+      <div ref={searchContainerRef} className="header-search-wrap">
         <input
           ref={searchInputRef}
           type="text"
           value={searchQuery}
-          onChange={(e) => onSearchChange(e.target.value)}
+          onFocus={() => {
+            setIsNotifOpen(false)
+            setIsSearchOpen(true)
+          }}
+          onChange={(e) => {
+            onSearchChange(e.target.value)
+            setHighlightedIndex(0)
+            if (!isSearchOpen) setIsSearchOpen(true)
+          }}
+          onKeyDown={handleSearchKeyDown}
           className="header-search-input"
-          placeholder="Cari e-book, invoice, pelanggan..."
-          aria-label="Cari e-book, invoice, pelanggan"
+          placeholder="Cari menu, e-book, pesanan, penulis, pelanggan..."
+          aria-label="Cari menu, e-book, pesanan, penulis, atau pelanggan"
+          aria-expanded={isSearchOpen}
+          aria-controls="global-search-results"
+          aria-autocomplete="list"
+          role="combobox"
         />
-        <span className="header-search-kbd" aria-hidden="true">
-          ⌘K
-        </span>
+
+        {searchQuery ? (
+          <button
+            type="button"
+            className="header-search-clear-btn"
+            aria-label="Hapus kata pencarian"
+            onClick={() => {
+              onSearchChange('')
+              searchInputRef.current?.focus()
+            }}
+          >
+            ×
+          </button>
+        ) : (
+          <span className="header-search-kbd" aria-hidden="true">
+            Ctrl+K
+          </span>
+        )}
+
+        {isSearchOpen && (
+          <div
+            id="global-search-results"
+            className="global-search-dropdown"
+            role="listbox"
+            aria-label="Hasil pencarian admin"
+          >
+            <div className="global-search-header">
+              <span>
+                {searchQuery.trim()
+                  ? isSearching
+                    ? `Mencari "${searchQuery.trim()}"...`
+                    : `${searchResults.length} hasil untuk "${searchQuery.trim()}"`
+                  : 'Akses Cepat Menu Admin'}
+              </span>
+              <span className="global-search-hint">Enter pilih · Esc tutup</span>
+            </div>
+
+            {searchBackendOffline && searchQuery.trim().length >= 2 && (
+              <div className="global-search-notice">
+                Pencarian data server belum tersedia saat ini. Hasil menu tetap bisa digunakan.
+              </div>
+            )}
+
+            <div className="global-search-list">
+              {searchResults.length === 0 ? (
+                <div className="global-search-empty">
+                  {isSearching
+                    ? 'Sedang mencari di katalog, pesanan, dan pelanggan...'
+                    : `Tidak ditemukan hasil untuk "${searchQuery.trim()}". Coba kata kunci lain.`}
+                </div>
+              ) : (
+                searchResults.map((item, index) => {
+                  const isHighlighted = index === safeHighlightedIndex
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="option"
+                      aria-selected={isHighlighted}
+                      className={`global-search-item ${isHighlighted ? 'is-highlighted' : ''}`}
+                      onMouseEnter={() => setHighlightedIndex(index)}
+                      onClick={() => handlePickSearchResult(item)}
+                    >
+                      <div className="global-search-item-top">
+                        <span className={`global-search-group-tag is-${item.group}`}>
+                          {item.groupLabel}
+                        </span>
+                        {item.badge && (
+                          <span className="global-search-status-tag">{item.badge}</span>
+                        )}
+                      </div>
+                      <span className="global-search-item-title">{item.title}</span>
+                      <span className="global-search-item-sub">{item.subtitle}</span>
+                    </button>
+                  )
+                })
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="header-right">
@@ -129,17 +409,27 @@ export function AdminHeader({
         >
           <button
             type="button"
-            aria-label="Notifikasi dan Aktivitas"
+            aria-label="Notifikasi dan Ringkasan Aktivitas"
             aria-expanded={isNotifOpen}
             aria-haspopup="true"
             className="notification-btn nb-btn"
-            style={{ width: 'auto', padding: '0 12px', gap: 6, fontSize: 12, fontWeight: 700, fontFamily: 'var(--font-heading)' }}
-            title="Notifikasi & Aktivitas Sistem"
-            onClick={() => setIsNotifOpen((prev) => !prev)}
+            style={{
+              width: 'auto',
+              padding: '0 12px',
+              gap: 6,
+              fontSize: 12,
+              fontWeight: 700,
+              fontFamily: 'var(--font-heading)',
+            }}
+            title="Ringkasan status seluruh menu dan aktivitas admin"
+            onClick={handleToggleNotif}
           >
             <span>Notifikasi</span>
-            <span className="notification-badge" style={{ position: 'static' }}>
-              {unreadCount}
+            <span
+              className={`notification-badge ${attentionCount === 0 ? 'is-clear' : ''}`}
+              style={{ position: 'static' }}
+            >
+              {attentionCount}
             </span>
           </button>
 
@@ -147,17 +437,25 @@ export function AdminHeader({
             <div
               className="notification-dropdown"
               role="region"
-              aria-label="Notifikasi dan Aktivitas Sistem"
+              aria-label="Notifikasi dan Ringkasan Status Menu"
             >
               <div className="notification-dropdown-header">
                 <div className="notification-dropdown-title">
-                  <span>Notifikasi Aktivitas</span>
+                  <span>Notifikasi</span>
                 </div>
                 <div className="notification-header-badges">
-                  <span className="badge-simulation-tag">DATA SIMULASI</span>
                   <span className="notification-new-tag">
-                    {unreadCount} BARU
+                    {attentionCount > 0 ? `${attentionCount} PERHATIAN` : 'SEMUA AMAN'}
                   </span>
+                  <button
+                    type="button"
+                    className="notification-refresh-btn"
+                    onClick={() => void refreshNotifications()}
+                    disabled={isLoadingNotif}
+                    title="Muat ulang data notifikasi terbaru"
+                  >
+                    {isLoadingNotif ? '...' : 'Muat Ulang'}
+                  </button>
                 </div>
               </div>
 
@@ -169,86 +467,100 @@ export function AdminHeader({
                   className={`notification-tab-btn ${notifFilter === 'all' ? 'is-active' : ''}`}
                   onClick={() => setNotifFilter('all')}
                 >
-                  Semua ({SYSTEM_NOTIFICATIONS.length})
+                  Semua ({notifications.length})
                 </button>
                 <button
                   type="button"
                   role="tab"
-                  aria-selected={notifFilter === 'admin'}
-                  className={`notification-tab-btn ${notifFilter === 'admin' ? 'is-active' : ''}`}
-                  onClick={() => setNotifFilter('admin')}
+                  aria-selected={notifFilter === 'attention'}
+                  className={`notification-tab-btn ${notifFilter === 'attention' ? 'is-active' : ''}`}
+                  onClick={() => setNotifFilter('attention')}
                 >
-                  Admin ({adminCount})
+                  Perhatian ({attentionCount})
                 </button>
                 <button
                   type="button"
                   role="tab"
-                  aria-selected={notifFilter === 'system'}
-                  className={`notification-tab-btn ${notifFilter === 'system' ? 'is-active' : ''}`}
-                  onClick={() => setNotifFilter('system')}
+                  aria-selected={notifFilter === 'operasional'}
+                  className={`notification-tab-btn ${notifFilter === 'operasional' ? 'is-active' : ''}`}
+                  onClick={() => setNotifFilter('operasional')}
                 >
-                  Sistem ({systemCount})
+                  Toko ({operationalCount})
                 </button>
                 <button
                   type="button"
                   role="tab"
-                  aria-selected={notifFilter === 'saw'}
-                  className={`notification-tab-btn ${notifFilter === 'saw' ? 'is-active' : ''}`}
-                  onClick={() => setNotifFilter('saw')}
+                  aria-selected={notifFilter === 'sistem'}
+                  className={`notification-tab-btn ${notifFilter === 'sistem' ? 'is-active' : ''}`}
+                  onClick={() => setNotifFilter('sistem')}
                 >
-                  SAW ({sawCount})
+                  Sistem ({systemSectionCount})
                 </button>
               </div>
 
+              {notifError && (
+                <div className="notification-error-box" role="alert">
+                  <span>{notifError}</span>
+                </div>
+              )}
+
               <div className="notification-list">
-                {filteredNotifications.length === 0 ? (
+                {isLoadingNotif && notifications.length === 0 ? (
                   <div className="notification-empty">
-                    Tidak ada notifikasi pada kategori ini.
+                    Memuat status terbaru dari seluruh menu...
+                  </div>
+                ) : filteredNotifications.length === 0 ? (
+                  <div className="notification-empty">
+                    {notifFilter === 'attention'
+                      ? 'Tidak ada hal yang perlu perhatian saat ini.'
+                      : 'Belum ada notifikasi pada kategori ini.'}
                   </div>
                 ) : (
                   filteredNotifications.map((item) => {
-                    const isSaw =
-                      item.id.includes('saw') || item.title.includes('SAW')
                     let badgeClass = 'notification-badge-system'
-                    let badgeLabel = 'SISTEM'
-                    if (isSaw) {
-                      badgeClass = 'notification-badge-saw'
-                      badgeLabel = 'SPK SAW'
-                    } else if (item.category === 'admin') {
+                    if (item.tone === 'alert') {
+                      badgeClass = 'notification-badge-alert'
+                    } else if (item.tone === 'activity') {
                       badgeClass = 'notification-badge-admin'
-                      badgeLabel = 'AKSI ADMIN'
+                    } else if (item.section === 'rekomendasi') {
+                      badgeClass = 'notification-badge-saw'
                     }
 
                     return (
-                      <div
+                      <button
                         key={item.id}
-                        className={`notification-item ${item.unread ? 'is-unread' : ''}`}
+                        type="button"
+                        className={`notification-item ${item.needsAttention ? 'is-unread' : ''}`}
+                        onClick={() => handleOpenNotificationTarget(item.targetPath)}
                       >
                         <div className="notification-item-top">
                           <div className="notification-item-badges">
                             <span className={badgeClass}>
-                              <span>{badgeLabel}</span>
+                              <span>{item.badgeLabel}</span>
                             </span>
-                            {item.unread && (
+                            {item.needsAttention && (
                               <span className="notification-unread-chip">
+                                PERHATIAN
+                              </span>
+                            )}
+                            {item.isActivity && (
+                              <span className="notification-activity-chip">
                                 BARU
                               </span>
                             )}
                           </div>
                           <span className="notification-item-time">
-                            {item.timeAgo}
+                            {item.timestampLabel}
                           </span>
                         </div>
                         <span className="notification-item-title">
                           {item.title}
                         </span>
-                        {item.description && (
-                          <p className="notification-item-desc">
-                            {item.description}
-                          </p>
-                        )}
+                        <p className="notification-item-desc">
+                          {item.description}
+                        </p>
                         <span className="notification-item-meta">{item.meta}</span>
-                      </div>
+                      </button>
                     )
                   })
                 )}

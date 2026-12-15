@@ -22,27 +22,27 @@ export const ADMIN_NAVIGATION_GROUPS: SidebarNavGroup[] = [
   },
   {
     id: 'group-operasional',
-    heading: 'Operasional & Toko',
+    heading: 'Operasional Toko',
     entries: [
       {
         type: 'dropdown',
         id: 'submenu-katalog',
-        label: 'Katalog & Produk',
+        label: 'Katalog',
         icon: 'menu_book',
         hoverVariant: 'hover-amber',
         children: [
           {
             id: 'koleksi-ebook',
-            label: 'Koleksi E-Book',
+            label: 'Daftar E-Book',
             path: '/admin/katalog/ebook',
-            breadcrumb: 'KOLEKSI E-BOOK',
+            breadcrumb: 'DAFTAR E-BOOK',
             implemented: true,
           },
           {
             id: 'kategori-tag',
-            label: 'Kategori & Tag',
+            label: 'Kategori',
             path: '/admin/katalog/kategori',
-            breadcrumb: 'KATEGORI & TAG',
+            breadcrumb: 'KATEGORI',
             implemented: true,
           },
           {
@@ -57,22 +57,22 @@ export const ADMIN_NAVIGATION_GROUPS: SidebarNavGroup[] = [
       {
         type: 'dropdown',
         id: 'submenu-transaksi',
-        label: 'Transaksi & Pesanan',
+        label: 'Pesanan',
         icon: 'receipt_long',
         hoverVariant: 'hover-sky',
         children: [
           {
             id: 'semua-pesanan',
-            label: 'Semua Pesanan',
+            label: 'Daftar Pesanan',
             path: '/admin/transaksi/pesanan',
-            breadcrumb: 'SEMUA PESANAN',
+            breadcrumb: 'DAFTAR PESANAN',
             implemented: true,
           },
           {
             id: 'verifikasi-bayar',
-            label: 'Verifikasi & Webhook',
+            label: 'Cek Pembayaran',
             path: '/admin/transaksi/verifikasi',
-            breadcrumb: 'VERIFIKASI BAYAR',
+            breadcrumb: 'CEK PEMBAYARAN',
             implemented: true,
           },
         ],
@@ -80,22 +80,22 @@ export const ADMIN_NAVIGATION_GROUPS: SidebarNavGroup[] = [
       {
         type: 'dropdown',
         id: 'submenu-keuangan',
-        label: 'Keuangan & Pembukuan',
+        label: 'Keuangan',
         icon: 'payments',
         hoverVariant: 'hover-amber',
         children: [
           {
             id: 'laporan-omzet',
-            label: 'Laporan Omzet & Pendapatan',
+            label: 'Laporan Omzet',
             path: '/admin/keuangan/laporan',
             breadcrumb: 'LAPORAN OMZET',
             implemented: true,
           },
           {
             id: 'settlement-kas',
-            label: 'Settlement & Buku Kas',
+            label: 'Pencairan Kas',
             path: '/admin/keuangan/settlement',
-            breadcrumb: 'SETTLEMENT & KAS',
+            breadcrumb: 'PENCAIRAN KAS',
             implemented: true,
           },
         ],
@@ -104,36 +104,57 @@ export const ADMIN_NAVIGATION_GROUPS: SidebarNavGroup[] = [
   },
   {
     id: 'group-intelijen',
-    heading: 'Intelijen & Sistem',
+    heading: 'Analitik dan Sistem',
     entries: [
       {
-        type: 'single',
-        id: 'analitik-bisnis',
-        label: 'Analitik Bisnis',
-        path: '/admin/analitik',
+        type: 'dropdown',
+        id: 'submenu-bi',
+        label: 'Business Intelligence',
         icon: 'analytics',
-        breadcrumb: 'ANALITIK BISNIS',
-        implemented: true,
+        hoverVariant: 'hover-sky',
+        children: [
+          {
+            id: 'bi-overview-olap',
+            label: 'Penjualan',
+            path: '/admin/bi/overview',
+            breadcrumb: 'PENJUALAN',
+            implemented: true,
+          },
+          {
+            id: 'bi-rfm-forecast',
+            label: 'Proyeksi',
+            path: '/admin/bi/insights',
+            breadcrumb: 'PROYEKSI',
+            implemented: true,
+          },
+          {
+            id: 'bi-warehouse-etl',
+            label: 'Pusat Data Laporan',
+            path: '/admin/bi/warehouse',
+            breadcrumb: 'PUSAT DATA LAPORAN',
+            implemented: true,
+          },
+        ],
       },
       {
         type: 'dropdown',
         id: 'submenu-spk',
-        label: 'SPK & Rekomendasi',
+        label: 'Rekomendasi',
         icon: 'stars',
         hoverVariant: 'hover-purple',
         children: [
           {
             id: 'kriteria-bobot',
-            label: 'Kriteria & Bobot',
+            label: 'Atur Penilaian',
             path: '/admin/spk/kriteria',
-            breadcrumb: 'KRITERIA & BOBOT',
+            breadcrumb: 'ATUR PENILAIAN',
             implemented: true,
           },
           {
             id: 'matriks-saw',
-            label: 'Matriks SAW',
+            label: 'Hasil Peringkat',
             path: '/admin/spk/matriks',
-            breadcrumb: 'MATRIKS SAW',
+            breadcrumb: 'HASIL PERINGKAT',
             implemented: true,
           },
         ],
@@ -141,15 +162,15 @@ export const ADMIN_NAVIGATION_GROUPS: SidebarNavGroup[] = [
       {
         type: 'dropdown',
         id: 'submenu-sistem',
-        label: 'Manajemen Sistem',
+        label: 'Sistem',
         icon: 'tune',
         hoverVariant: 'hover-emerald',
         children: [
           {
             id: 'pelanggan-user',
-            label: 'Pelanggan & User',
+            label: 'Pelanggan',
             path: '/admin/sistem/pelanggan',
-            breadcrumb: 'PELANGGAN & USER',
+            breadcrumb: 'PELANGGAN',
             implemented: true,
           },
           {
@@ -173,6 +194,8 @@ export function resolveRouteMeta(pathname: string): ResolvedRouteMeta {
       ? '/admin/dashboard'
       : pathname === '/admin/transaksi/laporan'
       ? '/admin/keuangan/laporan'
+      : pathname === '/admin/analitik' || pathname === '/admin/bi'
+      ? '/admin/bi/overview'
       : pathname
 
   for (const group of ADMIN_NAVIGATION_GROUPS) {
