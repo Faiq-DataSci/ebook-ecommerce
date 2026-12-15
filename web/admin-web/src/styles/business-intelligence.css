@@ -159,18 +159,20 @@
   box-shadow: var(--nb-shadow-xs);
 }
 
-/* Period Bar sederhana */
-.bi-filter-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 16px;
-  background-color: var(--nb-white);
-  border: var(--nb-border-2);
+/* Dropdown periode di toolbar BI (memakai komponen AdminPeriodFilter) */
+.bi-toolbar-row > .aw-period-filter-wrap {
+  margin-left: auto;
 }
 
+.bi-toolbar-row .aw-period-custom {
+  width: 100%;
+  padding-top: 8px;
+  padding-left: 0;
+  border-top: 1.5px solid #e2ded2;
+  border-left: none;
+}
+
+/* Period Pills (dipakai filter lain di dalam modul BI) */
 .bi-pill-group {
   display: flex;
   flex-wrap: wrap;
@@ -198,15 +200,6 @@
   background-color: var(--nb-yellow);
   border: var(--nb-border-2);
   box-shadow: var(--nb-shadow-xs);
-}
-
-.bi-custom-dates {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 600;
 }
 
 .bi-input,
@@ -255,6 +248,100 @@
   min-height: 36px;
   padding: 6px 12px;
   font-size: 12px;
+}
+
+/* Menu Ekspor Laporan: CSV utama, JSON sekunder */
+.bi-export-menu {
+  position: relative;
+  display: inline-flex;
+}
+
+.bi-export-trigger {
+  gap: 6px;
+}
+
+.bi-export-trigger .material-symbols-outlined {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.bi-export-menu-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  width: 252px;
+  max-width: calc(100vw - 40px);
+  background-color: var(--nb-white);
+  border: var(--nb-border-2);
+  box-shadow: var(--nb-shadow-sm);
+}
+
+.bi-export-option {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 10px 12px;
+  background-color: var(--nb-white);
+  border: none;
+  border-bottom: 1.5px solid #E2DED2;
+  text-align: left;
+  color: var(--nb-black);
+  cursor: pointer;
+  transition: background-color var(--nb-duration-fast) ease;
+}
+
+.bi-export-option:last-child {
+  border-bottom: none;
+}
+
+.bi-export-option:hover,
+.bi-export-option:focus-visible {
+  background-color: var(--nb-paper);
+  outline: none;
+}
+
+.bi-export-option:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--nb-focus);
+}
+
+.bi-export-option-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.bi-export-option-main strong {
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.bi-export-option-tag {
+  padding: 1px 6px;
+  background-color: var(--nb-paper);
+  border: 1.5px solid var(--nb-black);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.bi-export-option-tag.is-primary {
+  background-color: var(--nb-yellow);
+}
+
+.bi-export-option-desc {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--nb-text-muted);
 }
 
 /* Zona 2: Kartu KPI Utama (1 Angka = 1 Pesan Jelas) */
@@ -425,161 +512,320 @@
   font-size: 13.5px;
 }
 
-/* Grafik Batang Horizontal (Sangat mudah dibaca untuk nama panjang) */
-.bi-hbar-list {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+/* Grafik Pareto & Drill-Down Ramah Keyboard */
+.bi-recharts-pareto-canvas {
+  width: 100%;
+  min-width: 0;
 }
 
-.bi-hbar-item {
+.bi-recharts-pareto-canvas .recharts-wrapper:focus-visible,
+.bi-recharts-pareto-canvas svg:focus-visible,
+.bi-donut-ring-wrap .recharts-wrapper:focus-visible,
+.bi-donut-ring-wrap svg:focus-visible {
+  outline: 3px solid var(--nb-focus);
+  outline-offset: 2px;
+}
+
+.bi-drill-chip-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1.5px solid var(--nb-black);
+}
+
+.bi-drill-chip-heading {
+  font-family: var(--font-heading);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--nb-black);
+}
+
+.bi-drill-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bi-drill-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 12px;
+  background-color: var(--nb-white);
+  border: 1.5px solid var(--nb-black);
+  box-shadow: var(--nb-shadow-xs);
+  font-family: var(--font-heading);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--nb-black);
+  cursor: pointer;
+  transition:
+    transform var(--nb-duration-fast) var(--nb-ease-snap),
+    box-shadow var(--nb-duration-fast) var(--nb-ease-snap),
+    background-color var(--nb-duration-fast) ease;
+}
+
+.bi-drill-chip-btn:hover {
+  background-color: var(--nb-yellow);
+  transform: translate(-1px, -1px);
+  box-shadow: var(--nb-shadow-sm);
+}
+
+.bi-drill-chip-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.bi-drill-chip-pct {
+  padding: 1px 6px;
+  background-color: var(--nb-paper);
+  border: 1px solid var(--nb-black);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+/* Diagram Donat Komposisi (Metode Bayar, Segmen RFM, Rekomendasi SAW) */
+.bi-donut-outer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.bi-donut-shell {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  align-items: center;
+  gap: 20px;
+  padding: 16px;
+  background-color: var(--nb-white);
+  border: var(--nb-border-15);
+}
+
+.bi-donut-shell.is-compact {
+  grid-template-columns: 208px minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px;
+}
+
+.bi-donut-ring-wrap {
+  position: relative;
+  width: 100%;
+  height: 240px;
+  min-width: 0;
+}
+
+.bi-donut-shell.is-compact .bi-donut-ring-wrap {
+  height: 208px;
+}
+
+.bi-donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 16px;
+  pointer-events: none;
+  text-align: center;
+}
+
+.bi-donut-center-label {
+  font-family: var(--font-heading);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--nb-text-muted);
+}
+
+.bi-donut-center-value {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--nb-black);
+  line-height: 1.2;
+}
+
+.bi-donut-shell.is-compact .bi-donut-center-value {
+  font-size: 15px;
+}
+
+.bi-donut-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.bi-donut-legend-item {
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 12px 14px;
   background-color: var(--nb-paper);
-  border: var(--nb-border-15);
+  border: 1.5px solid var(--nb-black);
 }
 
-.bi-hbar-item.is-clickable {
-  cursor: pointer;
-}
-
-.bi-hbar-item.is-clickable:hover {
-  background-color: var(--nb-hover-row);
-  border-color: var(--nb-black);
-}
-
-.bi-hbar-head {
+.bi-donut-legend-top {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
 
-.bi-hbar-name {
+.bi-donut-legend-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-family: var(--font-heading);
   font-size: 14px;
-  font-weight: 700;
   color: var(--nb-black);
+  min-width: 0;
 }
 
-.bi-hbar-val {
-  font-family: var(--font-mono);
-  font-size: 14px;
+.bi-donut-legend-pct {
+  padding: 2px 8px;
+  background-color: var(--nb-paper);
+  border: 1.5px solid var(--nb-black);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--nb-black);
+  white-space: nowrap;
+}
+
+.bi-donut-legend-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bi-donut-legend-val {
+  font-size: 15px;
   font-weight: 800;
   color: var(--nb-black);
 }
 
-.bi-hbar-track {
-  width: 100%;
-  height: 16px;
-  background-color: var(--nb-white);
-  border: 1.5px solid var(--nb-black);
-}
-
-.bi-hbar-fill {
-  height: 100%;
-  min-width: 6px;
-  border-right: 1.5px solid var(--nb-black);
-}
-
-.bi-hbar-sub {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px;
+.bi-donut-legend-sub {
   font-size: 12px;
   color: var(--nb-text-muted);
+  line-height: 1.35;
 }
 
-/* Grafik Batang Vertikal (Khusus Tren Waktu) */
+/* Wadah Grafik Tren Penjualan */
 .bi-chart-shell {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
   padding: 16px;
   background-color: var(--nb-paper);
   border: var(--nb-border-15);
 }
 
-.bi-bar-chart-scroll {
-  overflow-x: auto;
-  padding-bottom: 4px;
-}
-
-.bi-bar-chart-grid {
-  display: flex;
-  align-items: flex-end;
-  gap: 14px;
-  min-height: 220px;
-  padding: 16px 8px 8px;
-  border-bottom: var(--nb-border-2);
-}
-
-.bi-bar-col {
-  flex: 1 0 72px;
-  max-width: 128px;
+/* Corong Konversi Pesanan & Tren Konversi Harian */
+.bi-funnel-chart-shell,
+.bi-conversion-trend-shell {
   display: flex;
   flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  background-color: var(--nb-paper);
+  border: var(--nb-border-15);
+}
+
+.bi-plot-surface {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 12px 10px;
+  background-color: var(--nb-white);
+  border: 1.5px solid var(--nb-black);
+}
+
+.bi-forecast-zone-bar {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  cursor: pointer;
-}
-
-.bi-bar-val {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--nb-black);
-  text-align: center;
-  white-space: nowrap;
-}
-
-.bi-bar-track {
-  width: 100%;
-  height: 145px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-}
-
-.bi-bar-fill {
-  width: 72%;
-  min-height: 10px;
-  border: var(--nb-border-2);
-  box-shadow: 2px 2px 0 0 var(--nb-black);
-}
-
-.bi-bar-label {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--nb-black);
-  text-align: center;
-  white-space: nowrap;
-}
-
-/* Corong Konversi & Dampak SAW */
-.bi-funnel-list {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.bi-funnel-row {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.bi-funnel-head {
-  display: flex;
   justify-content: space-between;
-  align-items: baseline;
   gap: 8px;
-  font-size: 13.5px;
-  font-weight: 700;
+}
+
+.bi-zone-pill {
+  padding: 3px 10px;
+  border: 1.5px solid var(--nb-black);
+  font-family: var(--font-heading);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--nb-black);
+}
+
+.bi-zone-pill.is-actual {
+  background-color: var(--nb-hover-amber);
+}
+
+.bi-zone-pill.is-forecast {
+  background-color: var(--nb-hover-sky);
+}
+
+.bi-funnel-canvas {
+  width: 100%;
+  min-width: 0;
+}
+
+.bi-funnel-flow-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bi-funnel-flow-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background-color: var(--nb-white);
+  border: 1.5px solid var(--nb-black);
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--nb-black);
+}
+
+.bi-conversion-canvas {
+  width: 100%;
+  min-width: 0;
+  height: 252px;
+}
+
+.bi-rfm-bar-canvas {
+  width: 100%;
+  min-width: 0;
+  height: 256px;
+}
+
+.bi-funnel-canvas .recharts-wrapper:focus-visible,
+.bi-funnel-canvas svg:focus-visible,
+.bi-conversion-canvas .recharts-wrapper:focus-visible,
+.bi-conversion-canvas svg:focus-visible,
+.bi-rfm-bar-canvas .recharts-wrapper:focus-visible,
+.bi-rfm-bar-canvas svg:focus-visible {
+  outline: 3px solid var(--nb-focus);
+  outline-offset: 2px;
+}
+
+.bi-conversion-trend-title {
+  display: block;
+  font-family: var(--font-heading);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--nb-black);
 }
 
 .bi-progress-outer {
@@ -629,29 +875,6 @@
   font-size: 13.5px;
   line-height: 1.5;
   color: var(--nb-black);
-}
-
-.bi-saw-compare-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.bi-saw-tier-box {
-  padding: 16px;
-  border: var(--nb-border-15);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.bi-saw-tier-box.is-top {
-  background-color: var(--nb-hover-amber);
-  border: var(--nb-border-2);
-}
-
-.bi-saw-tier-box.is-reg {
-  background-color: var(--nb-paper);
 }
 
 /* Segmentasi Pelanggan RFM */
@@ -753,21 +976,94 @@
   white-space: nowrap;
 }
 
-/* Grafik SVG Proyeksi */
+/* Grafik Proyeksi & Wadah Recharts Responsif */
 .bi-svg-wrap {
   width: 100%;
-  overflow-x: auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   border: var(--nb-border-15);
   background-color: var(--nb-white);
   padding: 16px;
 }
 
+.bi-chart-header-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.bi-chart-takeaway {
+  padding: 10px 14px;
+  background-color: var(--nb-hover-row);
+  border: 1.5px solid var(--nb-black);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--nb-black);
+}
+
+.bi-axis-caption-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 4px;
+  margin-bottom: -6px;
+}
+
+.bi-axis-caption {
+  font-family: var(--font-heading);
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.bi-axis-caption.is-left {
+  color: var(--nb-black);
+}
+
+.bi-axis-caption.is-right {
+  color: var(--nb-focus);
+}
+
+.bi-chart-highlight-chip {
+  padding: 4px 10px;
+  background-color: var(--nb-white);
+  border: 1.5px solid var(--nb-black);
+  font-size: 12px;
+  color: var(--nb-black);
+  line-height: 1.35;
+}
+
+.bi-recharts-canvas {
+  width: 100%;
+  min-width: 0;
+  height: 304px;
+}
+
+.bi-recharts-canvas.is-forecast {
+  height: 332px;
+}
+
+.bi-recharts-canvas.has-brush {
+  height: 348px;
+}
+
+.bi-recharts-canvas .recharts-wrapper:focus-visible,
+.bi-recharts-canvas svg:focus-visible {
+  outline: 3px solid var(--nb-focus);
+  outline-offset: 2px;
+}
+
 .bi-svg-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 18px;
+  gap: 10px 18px;
   font-size: 12.5px;
   font-weight: 700;
+  color: var(--nb-black);
 }
 
 .bi-legend-item {
@@ -781,6 +1077,140 @@
   height: 10px;
   border: 1.5px solid var(--nb-black);
   display: inline-block;
+  flex-shrink: 0;
+}
+
+.bi-legend-line {
+  width: 20px;
+  height: 0;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.bi-legend-line.is-solid {
+  border-top: 2.5px solid var(--nb-black);
+}
+
+.bi-legend-line.is-focus {
+  border-top: 2.5px solid var(--nb-focus);
+}
+
+.bi-legend-line.is-dashed {
+  border-top: 2.5px dashed var(--nb-focus);
+}
+
+/* Tooltip Neo-Brutalism Zona C untuk Recharts */
+.bi-recharts-tooltip {
+  min-width: 210px;
+  max-width: 288px;
+  background-color: var(--nb-white);
+  border: var(--nb-border-2);
+  box-shadow: var(--nb-shadow-sm);
+  padding: 10px 12px;
+  color: var(--nb-black);
+}
+
+.bi-recharts-tooltip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+  border-bottom: 1.5px solid var(--nb-black);
+}
+
+.bi-recharts-tooltip-title {
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--nb-black);
+}
+
+.bi-recharts-tooltip-badge {
+  padding: 2px 6px;
+  border: 1.5px solid var(--nb-black);
+  font-family: var(--font-heading);
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.bi-recharts-tooltip-badge.is-actual {
+  background-color: var(--nb-yellow);
+  color: var(--nb-black);
+}
+
+.bi-recharts-tooltip-badge.is-forecast {
+  background-color: var(--nb-blue);
+  color: var(--nb-black);
+}
+
+.bi-recharts-tooltip-badge.is-neutral {
+  background-color: var(--nb-paper);
+  color: var(--nb-black);
+}
+
+.bi-recharts-tooltip-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.bi-recharts-tooltip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+}
+
+.bi-recharts-tooltip-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--nb-text-muted);
+  font-weight: 600;
+}
+
+.bi-recharts-tooltip-swatch {
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--nb-black);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.bi-recharts-tooltip-swatch.is-dashed {
+  width: 14px;
+  height: 0;
+  border: none;
+  border-top: 2.5px dashed var(--nb-focus);
+  background-color: transparent !important;
+}
+
+.bi-recharts-tooltip-val {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--nb-black);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.bi-recharts-tooltip-val.is-strong {
+  font-weight: 800;
+}
+
+.bi-recharts-tooltip-foot {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid #DCD8CC;
+  font-size: 11.5px;
+  color: var(--nb-text-muted);
+  line-height: 1.4;
 }
 
 /* Kotak Informasi / Kosong / Error */
@@ -869,6 +1299,23 @@
 }
 
 
+@media (max-width: 1280px) {
+  .bi-donut-shell.is-compact {
+    grid-template-columns: 1fr;
+  }
+
+  .bi-donut-shell.is-compact .bi-donut-ring-wrap {
+    max-width: 220px;
+    height: 212px;
+    margin: 0 auto;
+  }
+
+  .bi-donut-shell.is-compact .bi-donut-legend {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 1120px) {
   .bi-kpi-grid,
   .bi-kpi-grid.is-three {
@@ -882,12 +1329,50 @@
   .bi-rfm-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .bi-recharts-canvas {
+    height: 280px;
+  }
+
+  .bi-recharts-canvas.is-forecast {
+    height: 300px;
+  }
+
+  .bi-recharts-canvas.has-brush {
+    height: 326px;
+  }
+
+  .bi-donut-shell {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .bi-toolbar-row > .aw-period-filter-wrap {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .bi-donut-shell,
+  .bi-donut-shell.is-compact {
+    grid-template-columns: 1fr;
+  }
+
+  .bi-donut-ring-wrap,
+  .bi-donut-shell.is-compact .bi-donut-ring-wrap {
+    max-width: 236px;
+    height: 216px;
+    margin: 0 auto;
+  }
+
+  .bi-donut-shell.is-compact .bi-donut-legend {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 640px) {
   .bi-kpi-grid,
   .bi-kpi-grid.is-three,
-  .bi-saw-compare-grid,
   .bi-rfm-grid {
     grid-template-columns: 1fr;
   }
@@ -895,6 +1380,39 @@
   .bi-hero,
   .bi-panel {
     padding: 16px;
+  }
+
+  .bi-chart-shell,
+  .bi-svg-wrap,
+  .bi-donut-shell,
+  .bi-donut-shell.is-compact,
+  .bi-funnel-chart-shell,
+  .bi-conversion-trend-shell {
+    padding: 12px;
+  }
+
+  .bi-drill-chip-btn {
+    min-height: 44px;
+  }
+
+  .bi-conversion-canvas {
+    height: 224px;
+  }
+
+  .bi-rfm-bar-canvas {
+    height: 232px;
+  }
+
+  .bi-recharts-canvas {
+    height: 256px;
+  }
+
+  .bi-recharts-canvas.is-forecast {
+    height: 268px;
+  }
+
+  .bi-recharts-canvas.has-brush {
+    height: 304px;
   }
 
   .bi-hero-title {

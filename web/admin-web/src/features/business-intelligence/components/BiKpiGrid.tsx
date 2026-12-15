@@ -1,4 +1,7 @@
+import { useAutoAnimate } from '@formkit/auto-animate/react'
 import { formatRupiah } from '../../../shared/utils/formatters'
+import { RUPIAH_NUMBER_FORMAT } from '../../../shared/utils/animatedNumber'
+import { AnimatedNumber } from '../../../shared/components/ui'
 import type { BiKpiDelta, BiOverviewResponse } from '../types/bi.types'
 
 interface BiKpiGridProps {
@@ -29,12 +32,23 @@ function formatDeltaBadge(
 export function BiKpiGrid({ overview }: BiKpiGridProps) {
   const { kpis, activitySummary, period } = overview
   const hasComparison = Boolean(period.previousStartDate && period.previousEndDate)
+  const [kpiGridRef] = useAutoAnimate<HTMLDivElement>({
+    duration: 160,
+    easing: 'ease-out',
+  })
+  const [detailGridRef] = useAutoAnimate<HTMLDivElement>({
+    duration: 160,
+    easing: 'ease-out',
+  })
 
   const cards = [
     {
       id: 'gross-revenue',
       label: 'Total Omzet Kotor',
       value: formatRupiah(kpis.grossRevenue.current),
+      numericValue: kpis.grossRevenue.current,
+      numericFormat: 'currency' as const,
+      numericSuffix: undefined as string | undefined,
       badge: formatDeltaBadge(kpis.grossRevenue, hasComparison),
       foot: `Pendapatan bersih ${formatRupiah(kpis.netRevenue.current)} setelah potongan biaya layanan ${formatRupiah(kpis.mdrFeeTotal.current)}`,
       highlight: true,
@@ -43,6 +57,9 @@ export function BiKpiGrid({ overview }: BiKpiGridProps) {
       id: 'transactions',
       label: 'Transaksi Berhasil',
       value: `${kpis.transactionsCount.current} transaksi`,
+      numericValue: kpis.transactionsCount.current,
+      numericFormat: 'number' as const,
+      numericSuffix: ' transaksi',
       badge: formatDeltaBadge(kpis.transactionsCount, hasComparison),
       foot: `${kpis.unitsSold.current} buku terjual | rata-rata ${formatRupiah(kpis.averageOrderValue.current)} per transaksi`,
       highlight: false,
@@ -51,6 +68,9 @@ export function BiKpiGrid({ overview }: BiKpiGridProps) {
       id: 'conversion',
       label: 'Tingkat Konversi Pesanan',
       value: `${kpis.conversionRatePct.current}%`,
+      numericValue: kpis.conversionRatePct.current,
+      numericFormat: 'number' as const,
+      numericSuffix: '%',
       badge: formatDeltaBadge(kpis.conversionRatePct, hasComparison, true),
       foot: `${activitySummary.paidOrders} dari ${activitySummary.ordersCreated} pesanan berhasil lunas`,
       highlight: false,
@@ -59,6 +79,9 @@ export function BiKpiGrid({ overview }: BiKpiGridProps) {
       id: 'top-saw',
       label: 'Porsi Omzet Top 5 SAW',
       value: `${kpis.topSawRevenueSharePct.current}%`,
+      numericValue: kpis.topSawRevenueSharePct.current,
+      numericFormat: 'number' as const,
+      numericSuffix: '%',
       badge: formatDeltaBadge(kpis.topSawRevenueSharePct, hasComparison, true),
       foot: 'Kontribusi omzet buku rekomendasi SAW terhadap total omzet periode ini',
       highlight: false,
@@ -116,7 +139,11 @@ export function BiKpiGrid({ overview }: BiKpiGridProps) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <section className="bi-kpi-grid" aria-label="Ringkasan Angka Utama Bisnis">
+      <section
+        ref={kpiGridRef}
+        className="bi-kpi-grid"
+        aria-label="Ringkasan Angka Utama Bisnis"
+      >
         {cards.map((card) => (
           <article
             key={card.id}
@@ -128,13 +155,28 @@ export function BiKpiGrid({ overview }: BiKpiGridProps) {
                 <span className={`bi-kpi-tag ${card.badge.tone}`}>{card.badge.text}</span>
               )}
             </div>
-            <div className="bi-kpi-value">{card.value}</div>
+            <div className="bi-kpi-value">
+              <AnimatedNumber
+                value={card.numericValue}
+                format={
+                  card.numericFormat === 'currency'
+                    ? RUPIAH_NUMBER_FORMAT
+                    : undefined
+                }
+                suffix={card.numericSuffix}
+                ariaLabel={`${card.label}: ${card.value}`}
+              />
+            </div>
             <div className="bi-kpi-foot">{card.foot}</div>
           </article>
         ))}
       </section>
 
-      <div className="bi-status-grid" aria-label="Rincian Profitabilitas Periode Ini">
+      <div
+        ref={detailGridRef}
+        className="bi-status-grid"
+        aria-label="Rincian Profitabilitas Periode Ini"
+      >
         {detailStats.map((stat) => (
           <div key={stat.label} className="bi-mini-stat">
             <span className="bi-mini-stat-label">{stat.label}</span>

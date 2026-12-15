@@ -8,13 +8,20 @@ import type { CategoryListItem } from '../../categories/types/category'
 import { MOCK_CATEGORIES } from '../../categories/data/categoryData'
 import type { EbookFormData, EbookListItem } from '../types/catalog'
 import { formatRupiah, getCategoryMeta } from '../utils/catalog.utils'
+import type { PdfInspectionResult } from '../utils/pdfInspector'
 import { EbookLivePreview } from './EbookLivePreview'
+import { PdfPreviewPanel } from './PdfPreviewPanel'
 import { PrivateAssetUploader } from './PrivateAssetUploader'
 
 interface EbookFormProps {
   editingEbook: EbookListItem | null
   formData: EbookFormData
   coverPreviewUrl?: string | null
+  pdfInspection?: PdfInspectionResult | null
+  isInspectingPdf?: boolean
+  pdfInspectionError?: string | null
+  isPageCountAutoDetected?: boolean
+  onClearAutoDetectedPageCount?: () => void
   formErrors: Record<string, string>
   categories: CategoryListItem[]
   authors: AuthorListItem[]
@@ -37,6 +44,11 @@ export function EbookForm({
   editingEbook,
   formData,
   coverPreviewUrl,
+  pdfInspection = null,
+  isInspectingPdf = false,
+  pdfInspectionError = null,
+  isPageCountAutoDetected = false,
+  onClearAutoDetectedPageCount,
   formErrors,
   categories,
   authors,
@@ -412,9 +424,16 @@ export function EbookForm({
             {/* Spesifikasi Buku: Halaman & Tahun */}
             <div className="catalog-form-row-2col">
               <div className="catalog-form-row-1col">
-                <label htmlFor="form-pages-input" className="nb-form-label">
-                  Jumlah Halaman
-                </label>
+                <div className="catalog-field-label-row">
+                  <label htmlFor="form-pages-input" className="nb-form-label">
+                    Jumlah Halaman
+                  </label>
+                  {isPageCountAutoDetected && (
+                    <span className="nb-page-auto-badge">
+                      Otomatis dari PDF
+                    </span>
+                  )}
+                </div>
                 <input
                   id="form-pages-input"
                   type="number"
@@ -422,11 +441,17 @@ export function EbookForm({
                   className="nb-form-input font-mono-nb"
                   value={formData.pageCount}
                   onChange={(e) => {
+                    onClearAutoDetectedPageCount?.()
                     setIsFormDirty(true)
                     setFormData((prev) => ({ ...prev, pageCount: e.target.value }))
                   }}
                   placeholder="Contoh: 240"
                 />
+                {formErrors.pageCount && (
+                  <div className="nb-form-error-box" role="alert">
+                    <span>{formErrors.pageCount}</span>
+                  </div>
+                )}
               </div>
 
               <div className="catalog-form-row-1col">
@@ -490,12 +515,23 @@ export function EbookForm({
                 accept=".pdf"
                 maxSizeMB={25}
                 isPrivate={true}
-                hint="Khusus file .PDF (maks. 25 MB)."
+                hint="Khusus file .PDF (maks. 25 MB). Jumlah halaman & pratinjau terdeteksi otomatis."
                 fileName={formData.pdfFileName}
                 onFileSelect={onPdfSelect}
                 onFileRemove={onPdfRemove}
               />
             </div>
+
+            <PdfPreviewPanel
+              inspection={pdfInspection}
+              isInspecting={isInspectingPdf}
+              errorMessage={pdfInspectionError}
+              canApplyDetectedTitle={!formData.title.trim()}
+              onApplyDetectedTitle={(detectedTitle) => {
+                setIsFormDirty(true)
+                setFormData((prev) => ({ ...prev, title: detectedTitle }))
+              }}
+            />
           </div>
         </div>
 

@@ -1,4 +1,8 @@
-import { ToggleSwitch } from '../../../shared/components/ui'
+import {
+  AdminDialog,
+  AdminDialogTitle,
+  ToggleSwitch,
+} from '../../../shared/components/ui'
 import type { PublisherFormData, PublisherListItem } from '../types/authorPublisher'
 
 interface PublisherFormModalProps {
@@ -20,35 +24,29 @@ export function PublisherFormModal({
   onClose,
   onSubmit,
 }: PublisherFormModalProps) {
-  if (!isOpen) return null
-
   return (
-    <div
-      className="nb-dialog-scrim"
-      role="presentation"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose()
+    <AdminDialog
+      open={isOpen}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose()
       }}
+      overlayClassName="nb-dialog-scrim"
+      contentClassName="nb-dialog-panel"
+      accessibleDescription="Formulir untuk menambah atau mengubah data mitra penerbit."
     >
-      <div
-        className="nb-dialog-panel"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="publisher-dialog-title"
-      >
-        <div className="nb-dialog-header">
-          <h2 id="publisher-dialog-title" className="nb-dialog-title">
-            {editingPublisher ? 'Ubah Mitra Penerbit' : 'Tambah Penerbit Baru'}
-          </h2>
-          <button
-            type="button"
-            className="nb-icon-btn nb-btn"
-            onClick={onClose}
-            aria-label="Tutup form penerbit"
-          >
-            Tutup
-          </button>
-        </div>
+      <div className="nb-dialog-header">
+        <AdminDialogTitle className="nb-dialog-title">
+          {editingPublisher ? 'Ubah Mitra Penerbit' : 'Tambah Penerbit Baru'}
+        </AdminDialogTitle>
+        <button
+          type="button"
+          className="nb-icon-btn nb-btn"
+          onClick={onClose}
+          aria-label="Tutup form penerbit"
+        >
+          Tutup
+        </button>
+      </div>
 
         <form onSubmit={onSubmit}>
           <div className="nb-dialog-body">
@@ -182,7 +180,6 @@ export function PublisherFormModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </AdminDialog>
   )
 }

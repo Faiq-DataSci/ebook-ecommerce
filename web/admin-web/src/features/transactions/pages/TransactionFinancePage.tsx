@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
 import { recordAdminActivity } from '../../../app/services/adminActivityBus'
 import {
+  AdminExportMenu,
   ConfirmDialog,
   TableSkeleton,
   Toast,
   type ToastMessage,
 } from '../../../shared/components/ui'
 import { downloadCsv } from '../../../shared/utils/csv'
+import {
+  downloadExcelReport,
+  downloadPdfReport,
+} from '../../../shared/utils/reportExport'
 import { OrderDetailModal } from '../components/OrderDetailModal'
 import { OrdersTablePanel } from '../components/OrdersTablePanel'
 import { PaymentsTablePanel } from '../components/PaymentsTablePanel'
@@ -36,6 +41,14 @@ import {
   buildSelectedOrdersCsvFilename,
   filterOrdersByPaymentMethod,
 } from '../utils/transactionCsv'
+import {
+  buildOrdersExcelSheets,
+  buildOrdersPdfReport,
+  buildOrdersReportFilename,
+  buildPaymentsExcelSheets,
+  buildPaymentsPdfReport,
+  buildPaymentsReportFilename,
+} from '../utils/transactionReportExport'
 
 interface TransactionFinancePageProps {
   currentPath?: string
@@ -66,6 +79,7 @@ export function TransactionFinancePage({
   const [dataSource, setDataSource] = useState<'LIVE' | 'SIMULATION' | 'UNAVAILABLE'>('LIVE')
   const [isLoading, setIsLoading] = useState<boolean>(true)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [exportingFormat, setExportingFormat] = useState<'csv' | 'xlsx' | 'pdf' | null>(null)
 
   // State: Orders Tab
   const [orders, setOrders] = useState<OrderRecord[]>([])
@@ -470,8 +484,9 @@ export function TransactionFinancePage({
     orderPaymentMethodFilter,
   )
 
-  // Action: Export CSV
-  const handleExportCSV = () => {
+  // Action: Export laporan tab aktif (CSV, Excel multi-sheet, atau PDF)
+  const handleExportReport = async (formatId: string) => {
+    const format = formatId as 'csv' | 'xlsx' | 'pdf'
     const generatedAt = new Date()
 
     if (activeTab === 'pesanan') {
@@ -480,20 +495,56 @@ export function TransactionFinancePage({
         return
       }
 
-      downloadCsv(
-        buildOrdersCsvFilename(dataSource, generatedAt),
-        buildOrdersCsvRows(exportableOrders, {
-          dataSource,
-          generatedAt,
-          search: orderSearch,
-          statusFilter: orderStatusFilter,
-          paymentMethodFilter: orderPaymentMethodFilter,
-        }),
-      )
-      showToast(
-        'success',
-        `Laporan daftar pesanan (${exportableOrders.length} baris) berhasil diunduh.`,
-      )
+      const orderInput = {
+        orders: exportableOrders,
+        dataSource,
+        generatedAt,
+        search: orderSearch,
+        statusFilter: orderStatusFilter,
+        paymentMethodFilter: orderPaymentMethodFilter,
+      }
+
+      if (format === 'csv') {
+        downloadCsv(
+          buildOrdersCsvFilename(dataSource, generatedAt),
+          buildOrdersCsvRows(exportableOrders, orderInput),
+        )
+        showToast(
+          'success',
+          `Laporan daftar pesanan (${exportableOrders.length} baris) berhasil diunduh.`,
+        )
+        return
+      }
+
+      setExportingFormat(format)
+      try {
+        const filename = buildOrdersReportFilename(format, dataSource, generatedAt)
+        if (format === 'xlsx') {
+          await downloadExcelReport(filename, buildOrdersExcelSheets(orderInput))
+        } else {
+          await downloadPdfReport(filename, buildOrdersPdfReport(orderInput))
+        }
+        const label = format === 'xlsx' ? 'Excel' : 'PDF'
+        showToast(
+          'success',
+          `Laporan daftar pesanan (${label}, ${exportableOrders.length} baris) berhasil diunduh.`,
+        )
+        recordAdminActivity({
+          section: 'pesanan',
+          moduleLabel: 'Daftar Pesanan',
+          title: `Mengunduh laporan pesanan (${label})`,
+          description: `${exportableOrders.length} pesanan diekspor ke berkas ${filename}.`,
+          targetPath: '/admin/transaksi/pesanan',
+        })
+      } catch (err: unknown) {
+        const msg =
+          err instanceof Error
+            ? err.message
+            : 'Gagal membuat laporan pesanan.'
+        showToast('error', msg)
+      } finally {
+        setExportingFormat(null)
+      }
       return
     }
 
@@ -502,19 +553,55 @@ export function TransactionFinancePage({
       return
     }
 
-    downloadCsv(
-      buildPaymentsCsvFilename(dataSource, generatedAt),
-      buildPaymentsCsvRows(filteredPayments, {
-        dataSource,
-        generatedAt,
-        search: paymentSearch,
-        statusFilter: paymentStatusFilter,
-      }),
-    )
-    showToast(
-      'success',
-      `Laporan cek pembayaran (${filteredPayments.length} baris) berhasil diunduh.`,
-    )
+    const paymentInput = {
+      payments: filteredPayments,
+      dataSource,
+      generatedAt,
+      search: paymentSearch,
+      statusFilter: paymentStatusFilter,
+    }
+
+    if (format === 'csv') {
+      downloadCsv(
+        buildPaymentsCsvFilename(dataSource, generatedAt),
+        buildPaymentsCsvRows(filteredPayments, paymentInput),
+      )
+      showToast(
+        'success',
+        `Laporan cek pembayaran (${filteredPayments.length} baris) berhasil diunduh.`,
+      )
+      return
+    }
+
+    setExportingFormat(format)
+    try {
+      const filename = buildPaymentsReportFilename(format, dataSource, generatedAt)
+      if (format === 'xlsx') {
+        await downloadExcelReport(filename, buildPaymentsExcelSheets(paymentInput))
+      } else {
+        await downloadPdfReport(filename, buildPaymentsPdfReport(paymentInput))
+      }
+      const label = format === 'xlsx' ? 'Excel' : 'PDF'
+      showToast(
+        'success',
+        `Laporan cek pembayaran (${label}, ${filteredPayments.length} baris) berhasil diunduh.`,
+      )
+      recordAdminActivity({
+        section: 'pesanan',
+        moduleLabel: 'Cek Pembayaran',
+        title: `Mengunduh laporan cek pembayaran (${label})`,
+        description: `${filteredPayments.length} catatan pembayaran diekspor ke berkas ${filename}.`,
+        targetPath: '/admin/transaksi/verifikasi',
+      })
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Gagal membuat laporan cek pembayaran.'
+      showToast('error', msg)
+    } finally {
+      setExportingFormat(null)
+    }
   }
 
   const handleExportSelectedOrders = (selectedOrders: OrderRecord[]) => {
@@ -563,24 +650,56 @@ export function TransactionFinancePage({
             <span>{isLoading ? 'Memuat...' : 'Muat Ulang'}</span>
           </button>
 
-          <button
-            type="button"
-            className="tf-action-btn"
-            style={{ minHeight: '40px', padding: '0 16px', backgroundColor: 'var(--nb-yellow)' }}
-            onClick={handleExportCSV}
+          <AdminExportMenu
+            label="Unduh Laporan"
+            busyLabel="Menyiapkan Berkas..."
+            menuAriaLabel="Pilih format unduhan laporan transaksi"
+            isExporting={exportingFormat !== null}
             disabled={
               activeTab === 'pesanan'
                 ? exportableOrders.length === 0
                 : filteredPayments.length === 0
             }
-            title={
+            disabledReason={
               activeTab === 'pesanan'
-                ? 'Unduh daftar pesanan sesuai filter aktif dalam format CSV'
-                : 'Unduh catatan cek pembayaran sesuai filter aktif dalam format CSV'
+                ? 'Tidak ada pesanan yang sesuai filter untuk diekspor'
+                : 'Tidak ada catatan pembayaran yang sesuai filter untuk diekspor'
             }
-          >
-            <span>Unduh Laporan (CSV)</span>
-          </button>
+            triggerClassName="tf-action-btn"
+            triggerStyle={{
+              minHeight: '40px',
+              padding: '0 16px',
+              backgroundColor: 'var(--nb-yellow)',
+            }}
+            items={[
+              {
+                id: 'csv',
+                label: 'CSV',
+                tag: 'Utama',
+                tagAccent: true,
+                description:
+                  activeTab === 'pesanan'
+                    ? 'Daftar pesanan siap dibuka di Excel atau Google Sheets.'
+                    : 'Catatan cek pembayaran siap dibuka di Excel atau Google Sheets.',
+              },
+              {
+                id: 'xlsx',
+                label: 'Excel (.xlsx)',
+                tag: 'Multi-Sheet',
+                description:
+                  activeTab === 'pesanan'
+                    ? 'Ringkasan status, daftar pesanan, dan rincian item.'
+                    : 'Ringkasan status/penyedia dan catatan pembayaran.',
+              },
+              {
+                id: 'pdf',
+                label: 'PDF (.pdf)',
+                tag: 'Siap Cetak',
+                description: 'Laporan ringkas siap cetak atau arsip rapat.',
+              },
+            ]}
+            onSelect={(id) => void handleExportReport(id)}
+          />
         </div>
       </div>
 

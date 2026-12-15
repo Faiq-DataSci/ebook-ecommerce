@@ -1,0 +1,154 @@
+/* ==========================================================================
+   Lightweight Motion Layer
+   Animasi tipis untuk interaksi utama admin: popover, dialog, toast, dan
+   transisi daftar/kartu. Semua durasi pendek dan menghormati reduced motion.
+   ========================================================================== */
+
+:root {
+  --nb-motion-pop: 140ms;
+  --nb-motion-dialog: 160ms;
+  --nb-motion-toast: 160ms;
+}
+
+number-flow-react {
+  display: inline-block;
+  font: inherit;
+  line-height: inherit;
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Popover (Radix mempertahankan elemen saat animasi keluar berjalan) */
+@keyframes nb-popover-in {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes nb-popover-out {
+  from {
+    opacity: 1;
+    translate: 0 0;
+  }
+  to {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+.nb-popover-content[data-state='open'] {
+  animation: nb-popover-in var(--nb-motion-pop) var(--nb-ease-snap);
+}
+
+.nb-popover-content[data-state='closed'] {
+  animation: nb-popover-out 100ms ease-in;
+}
+
+/* Dialog & scrim */
+@keyframes nb-scrim-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes nb-scrim-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes nb-dialog-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes nb-dialog-out {
+  from {
+    opacity: 1;
+    translate: 0 0;
+  }
+  to {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+.nb-dialog-scrim[data-state='open'] {
+  animation: nb-scrim-in var(--nb-motion-pop) ease-out;
+}
+
+.nb-dialog-scrim[data-state='closed'] {
+  animation: nb-scrim-out 100ms ease-in;
+}
+
+.nb-dialog-panel[data-state='open'] {
+  animation: nb-dialog-in var(--nb-motion-dialog) var(--nb-ease-snap);
+}
+
+.nb-dialog-panel[data-state='closed'] {
+  animation: nb-dialog-out 100ms ease-in;
+}
+
+/* Toast Sonner */
+@keyframes nb-sonner-enter {
+  from {
+    opacity: 0;
+    translate: 14px 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.nb-sonner-toast[data-mounted='true'] {
+  animation: nb-sonner-enter var(--nb-motion-toast) var(--nb-ease-snap);
+}
+
+/* Sedikit penegasan saat kartu ringkasan baru muncul */
+@keyframes nb-card-enter {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.catalog-kpi-card,
+.bi-kpi-card {
+  animation: nb-card-enter 180ms var(--nb-ease-snap) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-popover-content[data-state='open'],
+  .nb-popover-content[data-state='closed'],
+  .nb-dialog-scrim[data-state='open'],
+  .nb-dialog-scrim[data-state='closed'],
+  .nb-dialog-panel[data-state='open'],
+  .nb-dialog-panel[data-state='closed'],
+  .nb-sonner-toast[data-mounted='true'],
+  .catalog-kpi-card,
+  .bi-kpi-card {
+    animation: none;
+  }
+}

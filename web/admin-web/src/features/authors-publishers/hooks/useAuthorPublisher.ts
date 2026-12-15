@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { recordAdminActivity } from '../../../app/services/adminActivityBus'
+import {
+  authorFormSchema,
+  zodIssuesToFieldErrors,
+} from '../../../shared/schemas/adminForms.schema'
 import type { ToastMessage } from '../../../shared/components/ui'
 import {
   createAdminAuthor,
@@ -190,20 +194,9 @@ export function useAuthorPublisher(options?: UseAuthorPublisherOptions) {
     e.preventDefault()
     if (isSavingAuthor) return
 
-    const errors: Record<string, string> = {}
-    if (!authorFormData.name.trim()) errors.name = 'Nama penulis wajib diisi.'
-    if (
-      authorFormData.email.trim() &&
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(authorFormData.email.trim())
-    ) {
-      errors.email = 'Format alamat email tidak valid.'
-    }
-    if (!authorFormData.affiliation.trim()) {
-      errors.affiliation = 'Instansi atau bidang keahlian wajib diisi.'
-    }
-
-    if (Object.keys(errors).length > 0) {
-      setAuthorErrors(errors)
+    const parsedAuthor = authorFormSchema.safeParse(authorFormData)
+    if (!parsedAuthor.success) {
+      setAuthorErrors(zodIssuesToFieldErrors(parsedAuthor.error.issues))
       return
     }
 

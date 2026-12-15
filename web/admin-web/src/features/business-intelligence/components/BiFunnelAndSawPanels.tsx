@@ -1,4 +1,11 @@
+import { useMemo } from 'react'
 import { formatRupiah } from '../../../shared/utils/formatters'
+import { buildSawImpactDonutModel } from '../utils/biChartData'
+import { BiCompositionDonutChart } from './charts/BiCompositionDonutChart'
+import {
+  BiDailyConversionTrendChart,
+  BiOrderFunnelStageChart,
+} from './charts/BiOrderFunnelCharts'
 import { BiTwoPanelSkeleton } from './BiSkeletons'
 import type { BiFunnelResponse, BiSawImpactResponse } from '../types/bi.types'
 
@@ -11,8 +18,6 @@ interface BiFunnelAndSawPanelsProps {
   onNavigate?: (path: string) => void
 }
 
-const STAGE_COLORS = ['#74B9FF', '#88D498', '#FFD23F']
-
 export function BiFunnelAndSawPanels({
   funnel,
   sawImpact,
@@ -21,13 +26,16 @@ export function BiFunnelAndSawPanels({
   isLoading,
   onNavigate,
 }: BiFunnelAndSawPanelsProps) {
+  const sawDonutModel = useMemo(
+    () => (sawImpact ? buildSawImpactDonutModel(sawImpact) : null),
+    [sawImpact],
+  )
+
   if (isLoading) {
     return (
       <BiTwoPanelSkeleton ariaLabel="Memuat alur pesanan dan perbandingan rekomendasi SAW" />
     )
   }
-
-  const recentDailySeries = funnel ? funnel.dailySeries.slice(-7) : []
 
   return (
     <div className="bi-two-col">
@@ -57,48 +65,7 @@ export function BiFunnelAndSawPanels({
           </div>
         ) : (
           <>
-            <div className="bi-funnel-list">
-              {funnel.stages.map((stage, idx) => {
-                const previousStage = idx > 0 ? funnel.stages[idx - 1] : null
-                const computedDropOffPct =
-                  stage.dropOffPct !== null
-                    ? stage.dropOffPct
-                    : previousStage && previousStage.count > 0
-                      ? Math.round(
-                          ((previousStage.count - stage.count) / previousStage.count) * 1000,
-                        ) / 10
-                      : null
-                return (
-                  <div key={stage.id} className="bi-funnel-row">
-                    <div className="bi-funnel-head">
-                      <span>
-                        {idx + 1}. {stage.label}
-                      </span>
-                      <span className="font-mono-nb">
-                        {stage.count.toLocaleString('id-ID')} ({stage.percentageOfBase}%)
-                      </span>
-                    </div>
-                    <div className="bi-progress-outer">
-                      <div
-                        className="bi-progress-inner"
-                        style={{
-                          width: `${Math.min(100, Math.max(4, stage.percentageOfBase))}%`,
-                          backgroundColor: STAGE_COLORS[idx % STAGE_COLORS.length],
-                        }}
-                      />
-                    </div>
-                    {computedDropOffPct !== null && (
-                      <div className="bi-meta-text" style={{ fontSize: 12 }}>
-                        {computedDropOffPct >= 0
-                          ? `Turun ${computedDropOffPct}%`
-                          : `Naik ${Math.abs(computedDropOffPct)}%`}{' '}
-                        dari tahap sebelumnya
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
+            <BiOrderFunnelStageChart funnel={funnel} />
 
             <div className="bi-status-grid">
               {funnel.statusBreakdown.map((item) => (
@@ -123,43 +90,7 @@ export function BiFunnelAndSawPanels({
               {funnel.summary.realizedValuePct}%) sudah berhasil lunas.
             </div>
 
-            {recentDailySeries.length > 0 && (
-              <div>
-                <div className="bi-meta-text" style={{ marginBottom: 8 }}>
-                  <strong>
-                    Tren Konversi Harian ({recentDailySeries.length} hari data terakhir)
-                  </strong>
-                </div>
-                <div className="bi-table-wrap">
-                  <table className="bi-table">
-                    <thead>
-                      <tr>
-                        <th scope="col">Tanggal</th>
-                        <th scope="col" className="is-num">
-                          Pesanan
-                        </th>
-                        <th scope="col" className="is-num">
-                          Lunas
-                        </th>
-                        <th scope="col" className="is-num">
-                          Konversi
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {recentDailySeries.map((row) => (
-                        <tr key={row.date}>
-                          <td className="font-mono-nb">{row.date}</td>
-                          <td className="is-num">{row.totalOrdersCreated.toLocaleString('id-ID')}</td>
-                          <td className="is-num">{row.paidOrdersCount.toLocaleString('id-ID')}</td>
-                          <td className="is-num">{row.conversionRatePct}%</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
+            <BiDailyConversionTrendChart funnel={funnel} />
           </>
         )}
       </section>
@@ -215,31 +146,15 @@ export function BiFunnelAndSawPanels({
               )}
             </div>
 
-            <div className="bi-saw-compare-grid">
-              <div className="bi-saw-tier-box is-top">
-                <span className="bi-kpi-label">
-                  Top 5 Rekomendasi SAW ({sawImpact.comparison.topSaw.catalogBooksCount} buku)
-                </span>
-                <strong className="font-mono-nb" style={{ fontSize: 20 }}>
-                  {formatRupiah(sawImpact.comparison.topSaw.grossRevenue)}
-                </strong>
-                <span className="bi-meta-text">
-                  {sawImpact.comparison.topSaw.unitsSold} terjual ({sawImpact.comparison.topSaw.revenueSharePct}% omzet)
-                </span>
-              </div>
-
-              <div className="bi-saw-tier-box is-reg">
-                <span className="bi-kpi-label">
-                  Buku Lainnya ({sawImpact.comparison.regular.catalogBooksCount} buku)
-                </span>
-                <strong className="font-mono-nb" style={{ fontSize: 20 }}>
-                  {formatRupiah(sawImpact.comparison.regular.grossRevenue)}
-                </strong>
-                <span className="bi-meta-text">
-                  {sawImpact.comparison.regular.unitsSold} terjual ({sawImpact.comparison.regular.revenueSharePct}% omzet)
-                </span>
-              </div>
-            </div>
+            {sawDonutModel && (
+              <BiCompositionDonutChart
+                model={sawDonutModel}
+                ariaLabel="Porsi omzet Top 5 Rekomendasi SAW dibanding buku lainnya"
+                valueFormatter={formatRupiah}
+                compact
+                emptyMessage="Belum ada omzet tercatat pada periode ini untuk diagram porsi rekomendasi SAW."
+              />
+            )}
 
             {sawImpact.topSawBooks.length > 0 && (
               <div className="bi-table-wrap">

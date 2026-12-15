@@ -1,0 +1,681 @@
+/* Shared Neo-Brutalism Primitives: Sonner Toaster & Command Palette (Ctrl+K) */
+
+/* ============================================================================
+   1. Sonner Toaster (Zona C Neo-Brutalism)
+   ============================================================================ */
+.nb-sonner-toast {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 360px;
+  max-width: calc(100vw - 32px);
+  padding: 12px 38px 12px 14px;
+  background-color: var(--nb-white);
+  color: var(--nb-black);
+  border: var(--nb-border-2);
+  box-shadow: var(--nb-shadow);
+  font-family: var(--font-body);
+}
+
+.nb-sonner-toast.is-success {
+  background-color: var(--nb-green);
+}
+
+.nb-sonner-toast.is-error {
+  background-color: var(--nb-pink);
+}
+
+.nb-sonner-toast.is-warning {
+  background-color: var(--nb-orange);
+}
+
+.nb-sonner-toast.is-info {
+  background-color: var(--nb-blue);
+}
+
+.nb-sonner-toast.is-default {
+  background-color: var(--nb-paper);
+}
+
+.nb-sonner-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  flex-shrink: 0;
+  color: var(--nb-black);
+}
+
+.nb-sonner-content {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+
+.nb-sonner-title {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--nb-black);
+}
+
+.nb-sonner-desc {
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--nb-black);
+}
+
+.nb-sonner-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--nb-white);
+  color: var(--nb-black);
+  border: var(--nb-border-15);
+  box-shadow: var(--nb-shadow-1);
+  cursor: pointer;
+  padding: 0;
+}
+
+.nb-sonner-close:hover {
+  background-color: var(--nb-yellow);
+}
+
+.nb-sonner-action,
+.nb-sonner-cancel {
+  padding: 5px 10px;
+  font-family: var(--font-heading);
+  font-size: 11px;
+  font-weight: 700;
+  border: var(--nb-border-15);
+  cursor: pointer;
+}
+
+.nb-sonner-action {
+  background-color: var(--nb-black);
+  color: var(--nb-white);
+}
+
+.nb-sonner-cancel {
+  background-color: var(--nb-white);
+  color: var(--nb-black);
+}
+
+/* ============================================================================
+   2. Header Command Palette Trigger
+   ============================================================================ */
+.header-cmdk-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px 7px 12px;
+  background-color: var(--nb-white);
+  border: var(--nb-border-2);
+  box-shadow: var(--nb-shadow-xs);
+  color: var(--nb-black);
+  font-family: var(--font-heading);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    box-shadow var(--nb-duration-fast) var(--nb-ease-snap),
+    transform var(--nb-duration-fast) var(--nb-ease-snap),
+    background-color var(--nb-duration-fast) ease;
+}
+
+.header-cmdk-trigger:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: var(--nb-shadow-sm);
+  background-color: var(--nb-paper);
+}
+
+.header-cmdk-trigger:active {
+  transform: translate(1px, 1px);
+  box-shadow: none;
+}
+
+.header-cmdk-placeholder {
+  color: var(--nb-text-subtle);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.header-cmdk-kbd {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  background-color: var(--nb-yellow);
+  border: var(--nb-border-15);
+  color: var(--nb-black);
+}
+
+/* ============================================================================
+   3. Command Palette Dialog (cmdk + @radix-ui/react-dialog)
+   ============================================================================ */
+.nb-cmdk-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  background-color: rgba(0, 0, 0, 0.56);
+}
+
+.nb-cmdk-content {
+  position: fixed;
+  top: 12vh;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1410;
+  width: min(640px, calc(100vw - 24px));
+  background-color: var(--nb-white);
+  border: var(--nb-border);
+  box-shadow: var(--nb-shadow-lg);
+  overflow: hidden;
+}
+
+.nb-cmdk-root {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background-color: var(--nb-white);
+  color: var(--nb-black);
+}
+
+.nb-cmdk-input-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background-color: var(--nb-paper);
+  border-bottom: var(--nb-border-2);
+}
+
+.nb-cmdk-input-icon {
+  font-size: 20px;
+  color: var(--nb-black);
+  flex-shrink: 0;
+}
+
+.nb-cmdk-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--nb-black);
+  outline: none !important;
+}
+
+.nb-cmdk-input::placeholder {
+  color: var(--nb-text-subtle);
+  font-weight: 500;
+}
+
+.nb-cmdk-clear-btn,
+.nb-cmdk-close-btn {
+  flex-shrink: 0;
+  padding: 4px 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  background-color: var(--nb-white);
+  color: var(--nb-black);
+  border: var(--nb-border-15);
+  box-shadow: var(--nb-shadow-1);
+  cursor: pointer;
+}
+
+.nb-cmdk-clear-btn:hover {
+  background-color: var(--nb-yellow);
+}
+
+.nb-cmdk-close-btn:hover {
+  background-color: var(--nb-pink);
+}
+
+.nb-cmdk-notice {
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  background-color: var(--nb-hover-amber);
+  border-bottom: var(--nb-border-15);
+  color: var(--nb-black);
+}
+
+.nb-cmdk-list {
+  max-height: min(60vh, 420px);
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.nb-cmdk-loading,
+.nb-cmdk-empty {
+  padding: 24px 16px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--nb-text-muted);
+}
+
+.nb-cmdk-group {
+  margin-bottom: 10px;
+}
+
+.nb-cmdk-group:last-child {
+  margin-bottom: 0;
+}
+
+.nb-cmdk-group [cmdk-group-heading] {
+  padding: 6px 8px 4px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--nb-text-muted);
+}
+
+.nb-cmdk-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 10px;
+  margin-top: 4px;
+  background-color: var(--nb-white);
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color var(--nb-duration-fast) ease;
+}
+
+.nb-cmdk-item[data-selected='true'],
+.nb-cmdk-item:hover {
+  background-color: var(--nb-hover-amber);
+  border-color: var(--nb-black);
+  box-shadow: var(--nb-shadow-xs);
+}
+
+.nb-cmdk-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.nb-cmdk-item-title {
+  font-family: var(--font-heading);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--nb-black);
+  line-height: 1.3;
+}
+
+.nb-cmdk-item-sub {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--nb-text-muted);
+  line-height: 1.35;
+}
+
+.nb-cmdk-item-badge {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  background-color: var(--nb-yellow);
+  border: var(--nb-border-1);
+  color: var(--nb-black);
+}
+
+.nb-cmdk-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 14px;
+  background-color: var(--nb-paper);
+  border-top: var(--nb-border-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--nb-text-muted);
+}
+
+.nb-cmdk-footer-keys {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.nb-cmdk-footer kbd {
+  padding: 1px 5px;
+  background-color: var(--nb-white);
+  border: var(--nb-border-1);
+  color: var(--nb-black);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .nb-cmdk-content {
+    top: 8vh;
+  }
+
+  .nb-cmdk-footer {
+    justify-content: flex-start;
+  }
+}
+
+/* ============================================================================
+   4. Accessible Radix Popover Primitive
+   ============================================================================ */
+.nb-popover-content {
+  z-index: 1300;
+  outline: none !important;
+}
+
+.nb-popover-content.notification-dropdown,
+.nb-popover-content.bi-export-menu-list,
+.nb-popover-content.aw-export-menu-list {
+  position: relative;
+  top: auto;
+  right: auto;
+  left: auto;
+  z-index: 1300;
+}
+
+/* ============================================================================
+   5. Headless AdminDataTable Sort Header Controls
+   ============================================================================ */
+.nb-dt-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.nb-dt-sort-btn:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.nb-dt-sort-indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.42;
+  transition: opacity var(--nb-duration-fast) ease;
+}
+
+.nb-dt-sort-indicator.is-active {
+  opacity: 1;
+}
+
+/* ============================================================================
+   6. Neo-Brutalism Date Range Picker (react-day-picker v10 + Radix Popover)
+   ============================================================================ */
+.nb-drp-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 10px;
+  background-color: var(--nb-white);
+  color: var(--nb-black);
+  border: 1.5px solid var(--nb-black);
+  box-shadow: var(--nb-shadow-1);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--nb-duration-fast) ease,
+    transform var(--nb-duration-fast) var(--nb-ease-snap),
+    box-shadow var(--nb-duration-fast) var(--nb-ease-snap);
+}
+
+.nb-drp-trigger:hover:not(:disabled) {
+  background-color: var(--nb-hover-amber);
+  transform: translate(-1px, -1px);
+  box-shadow: var(--nb-shadow-xs);
+}
+
+.nb-drp-trigger:disabled {
+  background-color: var(--nb-muted);
+  color: var(--nb-disabled-text);
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.nb-drp-icon,
+.nb-drp-chevron {
+  color: var(--nb-black);
+}
+
+.nb-drp-popover {
+  background-color: var(--nb-white);
+  border: var(--nb-border);
+  box-shadow: var(--nb-shadow-md);
+  width: min(336px, calc(100vw - 24px));
+}
+
+.nb-drp-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.nb-drp-quick-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 12px;
+  background-color: var(--nb-paper);
+  border-bottom: var(--nb-border-2);
+}
+
+.nb-drp-quick-btn {
+  padding: 4px 8px;
+  background-color: var(--nb-white);
+  color: var(--nb-black);
+  border: var(--nb-border-15);
+  font-family: var(--font-heading);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nb-drp-quick-btn:hover {
+  background-color: var(--nb-yellow);
+}
+
+.nb-drp-calendar-wrap {
+  padding: 10px 12px 8px;
+  display: flex;
+  justify-content: center;
+}
+
+.nb-drp-calendar.rdp-root {
+  --rdp-accent-color: #000000;
+  --rdp-accent-background-color: #fef3c7;
+  --rdp-day-height: 36px;
+  --rdp-day-width: 38px;
+  --rdp-day_button-height: 34px;
+  --rdp-day_button-width: 36px;
+  --rdp-day_button-border-radius: 0px;
+  --rdp-day_button-border: 1.5px solid transparent;
+  --rdp-selected-border: 2px solid #000000;
+  --rdp-today-color: #1d4ed8;
+  --rdp-range_start-color: #000000;
+  --rdp-range_end-color: #000000;
+  --rdp-range_start-date-background-color: #ffd23f;
+  --rdp-range_end-date-background-color: #ffd23f;
+  --rdp-range_middle-background-color: #fef3c7;
+  --rdp-range_middle-color: #000000;
+  --rdp-nav_button-height: 30px;
+  --rdp-nav_button-width: 30px;
+  --rdp-nav-height: 34px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--nb-black);
+}
+
+.nb-drp-calendar .rdp-caption_label {
+  font-family: var(--font-heading);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--nb-black);
+}
+
+.nb-drp-calendar .rdp-button_previous,
+.nb-drp-calendar .rdp-button_next {
+  background-color: var(--nb-paper);
+  border: var(--nb-border-15);
+  color: var(--nb-black);
+}
+
+.nb-drp-calendar .rdp-button_previous:hover:not(:disabled),
+.nb-drp-calendar .rdp-button_next:hover:not(:disabled) {
+  background-color: var(--nb-yellow);
+}
+
+.nb-drp-calendar .rdp-weekday {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--nb-text-muted);
+  text-transform: uppercase;
+  opacity: 1;
+}
+
+.nb-drp-calendar .rdp-day_button {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.nb-drp-calendar .rdp-day_button:hover:not(:disabled) {
+  border-color: var(--nb-black);
+  background-color: var(--nb-hover-amber);
+}
+
+.nb-drp-calendar .rdp-range_start .rdp-day_button,
+.nb-drp-calendar .rdp-range_end .rdp-day_button {
+  background-color: var(--nb-yellow);
+  color: var(--nb-black);
+  border: 2px solid var(--nb-black);
+  font-weight: 800;
+}
+
+.nb-drp-calendar .rdp-today:not(.rdp-selected) .rdp-day_button {
+  border: 1.5px solid var(--nb-focus);
+  color: var(--nb-focus);
+  font-weight: 800;
+}
+
+.nb-drp-calendar .rdp-outside {
+  opacity: 0.45;
+}
+
+.nb-drp-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background-color: var(--nb-paper);
+  border-top: var(--nb-border-2);
+}
+
+.nb-drp-selection-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.nb-drp-selection-dates {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--nb-black);
+}
+
+.nb-drp-days-badge {
+  padding: 2px 6px;
+  background-color: var(--nb-blue);
+  color: var(--nb-black);
+  border: var(--nb-border-1);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.nb-drp-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.nb-drp-btn {
+  min-height: 32px;
+  padding: 0 12px;
+  background-color: var(--nb-white);
+  color: var(--nb-black);
+  border: var(--nb-border-15);
+  box-shadow: var(--nb-shadow-1);
+  font-family: var(--font-heading);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nb-drp-btn.is-primary {
+  background-color: var(--nb-yellow);
+}
+
+.nb-drp-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: var(--nb-shadow-xs);
+}
+
+.nb-drp-btn:disabled {
+  background-color: var(--nb-muted);
+  color: var(--nb-disabled-text);
+  box-shadow: none;
+  cursor: not-allowed;
+}

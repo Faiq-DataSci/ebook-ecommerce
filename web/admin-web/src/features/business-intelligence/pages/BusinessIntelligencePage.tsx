@@ -1,6 +1,23 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
+import { adminQueryKeys } from '../../../app/query/queryClient'
 import { recordAdminActivity } from '../../../app/services/adminActivityBus'
-import { Toast, type ToastMessage } from '../../../shared/components/ui'
+import { AdminPeriodFilter } from '../../../shared/components/ui'
+import { notify } from '../../../shared/utils/notify'
+import {
+  downloadExcelReport,
+  downloadPdfReport,
+} from '../../../shared/utils/reportExport'
+import {
+  buildBiExcelSheets,
+  buildBiPdfReport,
+  buildBiReportFilename,
+} from '../utils/biReportExport'
 import { BiFunnelAndSawPanels } from '../components/BiFunnelAndSawPanels'
 import { BiKpiGrid } from '../components/BiKpiGrid'
 import { BiOlapExplorer } from '../components/BiOlapExplorer'
@@ -20,15 +37,11 @@ import {
   runDataWarehouseEtl,
 } from '../services/bi.service'
 import type {
-  BiCustomerRfmResponse,
-  BiForecastResponse,
   BiFunnelResponse,
-  BiOlapCubeResponse,
   BiOverviewResponse,
   BiPeriod,
   BiSawImpactResponse,
   BiViewTab,
-  BiWarehouseStatusResponse,
   OlapGranularity,
   OlapGroupBy,
   OlapMetricKey,
@@ -45,15 +58,6 @@ function resolveTabFromPath(pathname: string): BiViewTab {
   if (pathname.includes('/bi/warehouse')) return 'warehouse'
   return 'overview'
 }
-
-const PERIOD_PILLS: Array<{ key: BiPeriod; label: string }> = [
-  { key: 'ALL', label: 'Semua Waktu' },
-  { key: '7D', label: '7 Hari' },
-  { key: '30D', label: '30 Hari' },
-  { key: '90D', label: '90 Hari' },
-  { key: 'YTD', label: 'Tahun Ini' },
-  { key: 'CUSTOM', label: 'Pilih Tanggal' },
-]
 
 const RFM_PAGE_STEP = 50
 
@@ -93,10 +97,116 @@ function computeClientPeriodRange(
 }
 
 
+interface BiOverviewBundleResult {
+  overview: BiOverviewResponse
+  funnel: BiFunnelResponse | null
+  sawImpact: BiSawImpactResponse | null
+  funnelError: string | null
+  sawImpactError: string | null
+}
+
+async function fetchBiOverviewBundle(
+  period: BiPeriod,
+  customStart: string,
+  customEnd: string,
+): Promise<BiOverviewBundleResult> {
+  const overviewParams = { period, startDate: customStart, endDate: customEnd }
+  const candidateRange = computeClientPeriodRange(period, customStart, customEnd)
+
+  const resolveFunnel = (
+    result: PromiseSettledResult<BiFunnelResponse>,
+  ): { funnel: BiFunnelResponse | null; funnelError: string | null } => {
+    if (result.status === 'fulfilled') {
+      return { funnel: result.value, funnelError: null }
+    }
+    return {
+      funnel: null,
+      funnelError:
+        result.reason instanceof Error
+          ? result.reason.message
+          : 'Gagal memuat alur penyelesaian pesanan',
+    }
+  }
+
+  const resolveSawImpact = (
+    result: PromiseSettledResult<BiSawImpactResponse>,
+  ): { sawImpact: BiSawImpactResponse | null; sawImpactError: string | null } => {
+    if (result.status === 'fulfilled') {
+      return { sawImpact: result.value, sawImpactError: null }
+    }
+    return {
+      sawImpact: null,
+      sawImpactError:
+        result.reason instanceof Error
+          ? result.reason.message
+          : 'Gagal memuat perbandingan rekomendasi SAW',
+    }
+  }
+
+  const fetchPanelsForOverview = async (overviewData: BiOverviewResponse) => {
+    const [funnelResult, sawResult] = await Promise.allSettled([
+      fetchBiFunnel({
+        startDate: overviewData.period.startDate,
+        endDate: overviewData.period.endDate,
+      }),
+      fetchBiSawImpact({
+        startDate: overviewData.period.startDate,
+        endDate: overviewData.period.endDate,
+      }),
+    ])
+    return {
+      ...resolveFunnel(funnelResult),
+      ...resolveSawImpact(sawResult),
+    }
+  }
+
+  if (candidateRange) {
+    // Rentang periode sudah diketahui di klien: ketiga permintaan berjalan paralel.
+    const [overviewResult, funnelResult, sawResult] = await Promise.allSettled([
+      fetchBiOverview(overviewParams),
+      fetchBiFunnel(candidateRange),
+      fetchBiSawImpact(candidateRange),
+    ])
+
+    if (overviewResult.status === 'rejected') {
+      throw overviewResult.reason instanceof Error
+        ? overviewResult.reason
+        : new Error('Gagal memuat ringkasan Business Intelligence')
+    }
+
+    const overviewData = overviewResult.value
+    const matchesBackendRange =
+      overviewData.period.startDate === candidateRange.startDate &&
+      overviewData.period.endDate === candidateRange.endDate
+
+    if (!matchesBackendRange) {
+      const panels = await fetchPanelsForOverview(overviewData)
+      return { overview: overviewData, ...panels }
+    }
+
+    return {
+      overview: overviewData,
+      ...resolveFunnel(funnelResult),
+      ...resolveSawImpact(sawResult),
+    }
+  }
+
+  // Periode "Semua Waktu": rentangnya ditentukan backend, funnel & SAW
+  // menyusul secara paralel setelah ringkasan tersedia.
+  const overviewData = await fetchBiOverview(overviewParams)
+  const panels = await fetchPanelsForOverview(overviewData)
+  return { overview: overviewData, ...panels }
+}
+
+function toErrorMessage(err: unknown, fallback: string): string {
+  return err instanceof Error ? err.message : fallback
+}
+
 export function BusinessIntelligencePage({
   currentPath = '/admin/bi/overview',
   onNavigate,
 }: BusinessIntelligencePageProps) {
+  const queryClient = useQueryClient()
   const activeTab = resolveTabFromPath(currentPath)
 
   const [period, setPeriod] = useState<BiPeriod>('ALL')
@@ -121,58 +231,134 @@ export function BusinessIntelligencePage({
   const [horizonDays, setHorizonDays] = useState<number>(14)
   const [selectedRfmSegment, setSelectedRfmSegment] = useState<RfmSegmentCode | null>(null)
   const [rfmLimit, setRfmLimit] = useState<number>(RFM_PAGE_STEP)
-
-  const [overview, setOverview] = useState<BiOverviewResponse | null>(null)
-  const [cube, setCube] = useState<BiOlapCubeResponse | null>(null)
-  const [funnel, setFunnel] = useState<BiFunnelResponse | null>(null)
-  const [sawImpact, setSawImpact] = useState<BiSawImpactResponse | null>(null)
-  const [rfmData, setRfmData] = useState<BiCustomerRfmResponse | null>(null)
-  const [forecastData, setForecastData] = useState<BiForecastResponse | null>(null)
-  const [warehouseStatus, setWarehouseStatus] = useState<BiWarehouseStatusResponse | null>(null)
-
-  const [loadedWarehouseTick, setLoadedWarehouseTick] = useState<number>(-1)
-  const [loadedOverviewKey, setLoadedOverviewKey] = useState<string>('')
-  const [loadedCubeKey, setLoadedCubeKey] = useState<string>('')
-  const [loadedInsightsKey, setLoadedInsightsKey] = useState<string>('')
-  const [funnelError, setFunnelError] = useState<string | null>(null)
-  const [sawImpactError, setSawImpactError] = useState<string | null>(null)
-  const [isRunningEtl, setIsRunningEtl] = useState<boolean>(false)
   const [isExporting, setIsExporting] = useState<boolean>(false)
-  const [fetchErrorMsg, setFetchErrorMsg] = useState<string | null>(null)
-  const [refreshTick, setRefreshTick] = useState<number>(0)
 
   const customRangeError =
     period === 'CUSTOM' && customStart && customEnd && customStart > customEnd
       ? 'Tanggal mulai tidak boleh lebih besar dari tanggal akhir.'
       : null
 
-  const overviewRequestKey = `${period}|${customStart}|${customEnd}|${refreshTick}`
-  const cubeRequestKey = `${overview?.period.startDate ?? ''}|${overview?.period.endDate ?? ''}|${groupBy}|${granularity}|${metric}|${categoryId}|${paymentMethod}|${rfmFilter}|${sawFilter}|${refreshTick}`
-  const insightsRequestKey = `${horizonDays}|${selectedRfmSegment ?? ''}|${rfmLimit}|${refreshTick}`
+  const warehouseQuery = useQuery({
+    queryKey: adminQueryKeys.bi.warehouseStatus(),
+    queryFn: fetchWarehouseStatus,
+  })
 
-  const isLoadingWarehouse = loadedWarehouseTick !== refreshTick
-  const isLoadingOverview =
-    activeTab === 'overview' && !customRangeError && loadedOverviewKey !== overviewRequestKey
-  const isLoadingCube =
-    activeTab === 'overview' && Boolean(overview) && loadedCubeKey !== cubeRequestKey
-  const isLoadingInsights = activeTab === 'insights' && loadedInsightsKey !== insightsRequestKey
+  const overviewBundleQuery = useQuery({
+    queryKey: adminQueryKeys.bi.overviewBundle(period, customStart, customEnd),
+    enabled: activeTab === 'overview' && !customRangeError,
+    queryFn: () => fetchBiOverviewBundle(period, customStart, customEnd),
+  })
+
+  const overview = overviewBundleQuery.data?.overview ?? null
+  const funnel = overviewBundleQuery.data?.funnel ?? null
+  const sawImpact = overviewBundleQuery.data?.sawImpact ?? null
+  const funnelError = overviewBundleQuery.data?.funnelError ?? null
+  const sawImpactError = overviewBundleQuery.data?.sawImpactError ?? null
+
+  const cubeQuery = useQuery({
+    queryKey: adminQueryKeys.bi.olapCube({
+      startDate: overview?.period.startDate ?? null,
+      endDate: overview?.period.endDate ?? null,
+      groupBy,
+      granularity,
+      metric,
+      categoryId,
+      paymentMethod,
+      rfmFilter,
+      sawFilter,
+    }),
+    enabled: activeTab === 'overview' && Boolean(overview),
+    placeholderData: keepPreviousData,
+    queryFn: () =>
+      fetchBiOlapCube({
+        groupBy,
+        granularity,
+        startDate: overview?.period.startDate,
+        endDate: overview?.period.endDate,
+        categoryId: categoryId || undefined,
+        paymentMethod: paymentMethod || undefined,
+        rfmSegment: rfmFilter || undefined,
+        isTopSaw:
+          sawFilter === 'TOP_SAW'
+            ? true
+            : sawFilter === 'REGULAR'
+              ? false
+              : undefined,
+        sortBy: groupBy === 'date' ? 'label' : metric,
+        sortOrder: 'desc',
+        limit: 100,
+      }),
+  })
+
+  const insightsQuery = useQuery({
+    queryKey: adminQueryKeys.bi.insights(
+      horizonDays,
+      selectedRfmSegment,
+      rfmLimit,
+    ),
+    enabled: activeTab === 'insights',
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const [forecast, rfm] = await Promise.all([
+        fetchBiForecast({ horizonDays, lookbackDays: 60 }),
+        fetchBiCustomerRfm({ segment: selectedRfmSegment, limit: rfmLimit }),
+      ])
+      return { forecast, rfm }
+    },
+  })
+
+  const etlMutation = useMutation({
+    mutationFn: (runType: 'FULL' | 'INCREMENTAL') => runDataWarehouseEtl(runType),
+    onSuccess: async (result) => {
+      notify.success(
+        `Pembaruan data laporan selesai dalam ${(result.durationMs / 1000).toFixed(1)} detik. Sebanyak ${result.rowsLoaded} catatan diperbarui.`,
+      )
+      recordAdminActivity({
+        section: 'laporan',
+        moduleLabel: 'Kualitas Data',
+        title: 'Memperbarui data laporan penjualan',
+        description: `${result.rowsLoaded} catatan berhasil diperbarui dalam ${(result.durationMs / 1000).toFixed(1)} detik.`,
+        targetPath: '/admin/bi/warehouse',
+      })
+      await queryClient.invalidateQueries({ queryKey: adminQueryKeys.bi.all })
+    },
+    onError: (err: unknown) => {
+      notify.error(toErrorMessage(err, 'Gagal menyinkronkan Data Warehouse'))
+    },
+  })
+
+  const warehouseStatus = warehouseQuery.data ?? null
+  const cube = cubeQuery.data ?? null
+  const forecastData = insightsQuery.data?.forecast ?? null
+  const rfmData = insightsQuery.data?.rfm ?? null
+
+  const isRunningEtl = etlMutation.isPending
+  const isLoadingWarehouse = warehouseQuery.isFetching
+  const isLoadingOverview = activeTab === 'overview' && overviewBundleQuery.isFetching
+  const isLoadingCube = activeTab === 'overview' && cubeQuery.isFetching
+  const isLoadingInsights = activeTab === 'insights' && insightsQuery.isFetching
   const isRefreshing =
     isLoadingOverview || isLoadingCube || isLoadingInsights || isLoadingWarehouse || isRunningEtl
-  const errorMsg = customRangeError ?? fetchErrorMsg
 
-  const [toasts, setToasts] = useState<ToastMessage[]>([])
-  const pushToast = useCallback(
-    (type: ToastMessage['type'], text: string) => {
-      setToasts((prev) => [
-        ...prev,
-        { id: `bi-toast-${Date.now()}-${Math.random()}`, type, text },
-      ])
-    },
-    [],
-  )
-  const dismissToast = useCallback((id: string) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id))
-  }, [])
+  const activeQueryError =
+    activeTab === 'overview'
+      ? overviewBundleQuery.error ?? cubeQuery.error ?? warehouseQuery.error
+      : activeTab === 'insights'
+        ? insightsQuery.error ?? warehouseQuery.error
+        : warehouseQuery.error
+
+  const errorMsg =
+    customRangeError ??
+    (etlMutation.error
+      ? toErrorMessage(etlMutation.error, 'Gagal menyinkronkan Data Warehouse')
+      : activeQueryError
+        ? toErrorMessage(activeQueryError, 'Gagal memuat data Business Intelligence')
+        : null)
+
+  const handleRefreshAll = () => {
+    etlMutation.reset()
+    void queryClient.invalidateQueries({ queryKey: adminQueryKeys.bi.all })
+  }
 
   const handleNavigateTab = (tab: BiViewTab) => {
     if (!onNavigate) return
@@ -181,253 +367,37 @@ export function BusinessIntelligencePage({
     else onNavigate('/admin/bi/overview')
   }
 
-  useEffect(() => {
-    let cancelled = false
-    fetchWarehouseStatus()
-      .then((res) => {
-        if (!cancelled) {
-          setWarehouseStatus(res)
-          setFetchErrorMsg(null)
-        }
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          const message =
-            err instanceof Error ? err.message : 'Gagal memuat status Data Warehouse'
-          setFetchErrorMsg(message)
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoadedWarehouseTick(refreshTick)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [refreshTick])
-
-  useEffect(() => {
-    if (activeTab !== 'overview' || customRangeError) return
-    let cancelled = false
-
-    const overviewParams = { period, startDate: customStart, endDate: customEnd }
-    const candidateRange = computeClientPeriodRange(period, customStart, customEnd)
-
-    const settleFunnel = (result: PromiseSettledResult<BiFunnelResponse>) => {
-      if (result.status === 'fulfilled') {
-        setFunnel(result.value)
-        setFunnelError(null)
-      } else {
-        setFunnelError(
-          result.reason instanceof Error
-            ? result.reason.message
-            : 'Gagal memuat alur penyelesaian pesanan',
-        )
-      }
-    }
-
-    const settleSawImpact = (result: PromiseSettledResult<BiSawImpactResponse>) => {
-      if (result.status === 'fulfilled') {
-        setSawImpact(result.value)
-        setSawImpactError(null)
-      } else {
-        setSawImpactError(
-          result.reason instanceof Error
-            ? result.reason.message
-            : 'Gagal memuat perbandingan rekomendasi SAW',
-        )
-      }
-    }
-
-    const fetchPanelsForOverview = async (overview: BiOverviewResponse) => {
-      const [funnelResult, sawResult] = await Promise.allSettled([
-        fetchBiFunnel({
-          startDate: overview.period.startDate,
-          endDate: overview.period.endDate,
-        }),
-        fetchBiSawImpact({
-          startDate: overview.period.startDate,
-          endDate: overview.period.endDate,
-        }),
-      ])
-      if (cancelled) return
-      settleFunnel(funnelResult)
-      settleSawImpact(sawResult)
-    }
-
-    const runFetch = async () => {
-      if (candidateRange) {
-        // Rentang periode sudah diketahui di klien: ketiga permintaan berjalan paralel.
-        const [overviewResult, funnelResult, sawResult] = await Promise.allSettled([
-          fetchBiOverview(overviewParams),
-          fetchBiFunnel(candidateRange),
-          fetchBiSawImpact(candidateRange),
-        ])
-        if (cancelled) return
-
-        if (overviewResult.status === 'fulfilled') {
-          const overviewData = overviewResult.value
-          setOverview(overviewData)
-          setFetchErrorMsg(null)
-          settleFunnel(funnelResult)
-          settleSawImpact(sawResult)
-
-          // Bila rentang backend sedikit berbeda dari perkiraan klien,
-          // muat ulang kedua panel dengan tanggal kanonik agar angkanya konsisten.
-          const matchesBackendRange =
-            overviewData.period.startDate === candidateRange.startDate &&
-            overviewData.period.endDate === candidateRange.endDate
-          if (!matchesBackendRange) await fetchPanelsForOverview(overviewData)
-        } else {
-          setFetchErrorMsg(
-            overviewResult.reason instanceof Error
-              ? overviewResult.reason.message
-              : 'Gagal memuat ringkasan Business Intelligence',
-          )
-          settleFunnel(funnelResult)
-          settleSawImpact(sawResult)
-        }
-      } else {
-        // Periode "Semua Waktu": rentangnya ditentukan backend, funnel & SAW
-        // menyusul secara paralel setelah ringkasan tersedia.
-        try {
-          const overviewData = await fetchBiOverview(overviewParams)
-          if (cancelled) return
-          setOverview(overviewData)
-          setFetchErrorMsg(null)
-          await fetchPanelsForOverview(overviewData)
-        } catch (err: unknown) {
-          if (cancelled) return
-          setFetchErrorMsg(
-            err instanceof Error
-              ? err.message
-              : 'Gagal memuat ringkasan Business Intelligence',
-          )
-        }
-      }
-    }
-
-    void runFetch().finally(() => {
-      if (!cancelled) setLoadedOverviewKey(overviewRequestKey)
-    })
-
-    return () => {
-      cancelled = true
-    }
-  }, [activeTab, period, customStart, customEnd, customRangeError, overviewRequestKey])
-
-
-  useEffect(() => {
-    if (activeTab !== 'overview' || !overview) return
-    let cancelled = false
-
-    fetchBiOlapCube({
-      groupBy,
-      granularity,
-      startDate: overview.period.startDate,
-      endDate: overview.period.endDate,
-      categoryId: categoryId || undefined,
-      paymentMethod: paymentMethod || undefined,
-      rfmSegment: rfmFilter || undefined,
-      isTopSaw: sawFilter === 'TOP_SAW' ? true : sawFilter === 'REGULAR' ? false : undefined,
-      sortBy: groupBy === 'date' ? 'label' : metric,
-      sortOrder: 'desc',
-      limit: 100,
-    })
-      .then((res) => {
-        if (!cancelled) {
-          setCube(res)
-          setFetchErrorMsg(null)
-        }
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          const message = err instanceof Error ? err.message : 'Gagal memuat data perbandingan'
-          setFetchErrorMsg(message)
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoadedCubeKey(cubeRequestKey)
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [
-    activeTab,
-    overview,
-    groupBy,
-    granularity,
-    metric,
-    categoryId,
-    paymentMethod,
-    rfmFilter,
-    sawFilter,
-    cubeRequestKey,
-  ])
-
-  useEffect(() => {
-    if (activeTab !== 'insights') return
-    let cancelled = false
-
-    Promise.all([
-      fetchBiForecast({ horizonDays, lookbackDays: 60 }),
-      fetchBiCustomerRfm({ segment: selectedRfmSegment, limit: rfmLimit }),
-    ])
-      .then(([fc, rfm]) => {
-        if (!cancelled) {
-          setForecastData(fc)
-          setRfmData(rfm)
-          setFetchErrorMsg(null)
-        }
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          const message =
-            err instanceof Error
-              ? err.message
-              : 'Gagal memuat perkiraan penjualan dan kelompok pelanggan'
-          setFetchErrorMsg(message)
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoadedInsightsKey(insightsRequestKey)
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [activeTab, horizonDays, selectedRfmSegment, rfmLimit, insightsRequestKey])
-
-  const handleRunEtl = async (runType: 'FULL' | 'INCREMENTAL' = 'FULL') => {
-    setIsRunningEtl(true)
-    setFetchErrorMsg(null)
-    try {
-      const result = await runDataWarehouseEtl(runType)
-      pushToast(
-        'success',
-        `Pembaruan data laporan selesai dalam ${(result.durationMs / 1000).toFixed(1)} detik. Sebanyak ${result.rowsLoaded} catatan diperbarui.`,
-      )
-      recordAdminActivity({
-        section: 'laporan',
-        moduleLabel: 'Pusat Data Laporan',
-        title: 'Memperbarui data laporan penjualan',
-        description: `${result.rowsLoaded} catatan berhasil diperbarui dalam ${(result.durationMs / 1000).toFixed(1)} detik.`,
-        targetPath: '/admin/bi/warehouse',
-      })
-      setRefreshTick((prev) => prev + 1)
-    } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : 'Gagal menyinkronkan Data Warehouse'
-      setFetchErrorMsg(message)
-      pushToast('error', message)
-    } finally {
-      setIsRunningEtl(false)
-    }
+  const handleRunEtl = (runType: 'FULL' | 'INCREMENTAL' = 'FULL') => {
+    etlMutation.mutate(runType)
   }
 
-  const handleExport = async (format: 'csv' | 'json') => {
+  const handleExport = async (format: 'csv' | 'json' | 'xlsx' | 'pdf') => {
     setIsExporting(true)
     try {
+      if (format === 'xlsx' || format === 'pdf') {
+        const generatedAt = new Date()
+        const filename = buildBiReportFilename(format, groupBy, generatedAt)
+        const reportInput = {
+          overview,
+          cube,
+          funnel,
+          sawImpact,
+          groupBy,
+          metric,
+          generatedAt,
+        }
+        if (format === 'xlsx') {
+          await downloadExcelReport(
+            filename,
+            buildBiExcelSheets(reportInput),
+          )
+        } else {
+          await downloadPdfReport(filename, buildBiPdfReport(reportInput))
+        }
+        notify.success(`Laporan ${filename} berhasil diunduh.`)
+        return
+      }
+
       const filename = await downloadBiExport({
         groupBy,
         granularity,
@@ -442,10 +412,10 @@ export function BusinessIntelligencePage({
         limit: 100,
         format,
       })
-      pushToast('success', `Laporan ${filename} berhasil diunduh.`)
+      notify.success(`Laporan ${filename} berhasil diunduh.`)
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Gagal mengunduh laporan'
-      pushToast('error', message)
+      notify.error(message)
     } finally {
       setIsExporting(false)
     }
@@ -506,8 +476,6 @@ export function BusinessIntelligencePage({
 
   return (
     <div className="bi-page">
-      <Toast toasts={toasts} onDismiss={dismissToast} />
-
       {/* Header Ringkas + Status Data Warehouse Terpadu */}
       <header className="bi-hero">
         <div className="bi-hero-top">
@@ -528,7 +496,7 @@ export function BusinessIntelligencePage({
             <button
               type="button"
               className="nb-btn bi-btn is-ghost is-compact"
-              onClick={() => setRefreshTick((prev) => prev + 1)}
+              onClick={handleRefreshAll}
               disabled={isLoadingOverview || isLoadingInsights || isLoadingWarehouse}
             >
               Muat Ulang
@@ -543,7 +511,9 @@ export function BusinessIntelligencePage({
           pendingSyncItems={dwMeta.pendingSyncItems}
           factSalesCount={dwMeta.factSalesCount}
           isRunningEtl={isRunningEtl}
-          onRunEtl={() => void handleRunEtl('FULL')}
+          onRunEtl={
+            activeTab !== 'warehouse' ? () => handleRunEtl('FULL') : undefined
+          }
           onOpenWarehouse={
             activeTab !== 'warehouse' ? () => handleNavigateTab('warehouse') : undefined
           }
@@ -559,7 +529,7 @@ export function BusinessIntelligencePage({
             aria-current={activeTab === 'overview' ? 'page' : undefined}
             onClick={() => handleNavigateTab('overview')}
           >
-            Penjualan
+            Ringkasan Penjualan
           </button>
           <button
             type="button"
@@ -567,7 +537,7 @@ export function BusinessIntelligencePage({
             aria-current={activeTab === 'insights' ? 'page' : undefined}
             onClick={() => handleNavigateTab('insights')}
           >
-            Proyeksi
+            Pelanggan &amp; Proyeksi
           </button>
           <button
             type="button"
@@ -575,51 +545,24 @@ export function BusinessIntelligencePage({
             aria-current={activeTab === 'warehouse' ? 'page' : undefined}
             onClick={() => handleNavigateTab('warehouse')}
           >
-            Pusat Data Laporan
+            Kualitas Data
           </button>
         </nav>
 
         {activeTab === 'overview' && (
-          <div className="bi-pill-group" role="tablist" aria-label="Pilih periode waktu">
-            {PERIOD_PILLS.map((pill) => (
-              <button
-                key={pill.key}
-                type="button"
-                role="tab"
-                aria-selected={period === pill.key}
-                className={`bi-pill-btn ${period === pill.key ? 'is-active' : ''}`}
-                onClick={() => setPeriod(pill.key)}
-              >
-                {pill.label}
-              </button>
-            ))}
-          </div>
+          <AdminPeriodFilter
+            period={period}
+            customStart={customStart}
+            customEnd={customEnd}
+            onPeriodChange={setPeriod}
+            onCustomStartChange={setCustomStart}
+            onCustomEndChange={setCustomEnd}
+            idPrefix="bi-period"
+            label="Periode"
+            ariaLabel="Filter periode Business Intelligence"
+          />
         )}
       </div>
-
-      {/* Pilihan Tanggal Kustom (Hanya muncul saat admin memilih "Pilih Tanggal") */}
-      {activeTab === 'overview' && period === 'CUSTOM' && (
-        <div className="bi-filter-bar">
-          <div className="bi-custom-dates">
-            <label htmlFor="bi-start-date">Dari tanggal</label>
-            <input
-              id="bi-start-date"
-              type="date"
-              className="bi-input font-mono-nb"
-              value={customStart}
-              onChange={(e) => setCustomStart(e.target.value)}
-            />
-            <label htmlFor="bi-end-date">sampai</label>
-            <input
-              id="bi-end-date"
-              type="date"
-              className="bi-input font-mono-nb"
-              value={customEnd}
-              onChange={(e) => setCustomEnd(e.target.value)}
-            />
-          </div>
-        </div>
-      )}
 
       {errorMsg && (
         <div className="bi-notice-box is-error" role="alert">
@@ -627,7 +570,7 @@ export function BusinessIntelligencePage({
           <button
             type="button"
             className="nb-btn bi-btn is-compact"
-            onClick={() => setRefreshTick((prev) => prev + 1)}
+            onClick={handleRefreshAll}
           >
             Coba Lagi
           </button>
@@ -755,8 +698,8 @@ export function BusinessIntelligencePage({
           status={warehouseStatus}
           isLoading={isLoadingWarehouse}
           isRunningEtl={isRunningEtl}
-          onRunEtl={(mode) => void handleRunEtl(mode)}
-          onRefresh={() => setRefreshTick((prev) => prev + 1)}
+          onRunEtl={(mode) => handleRunEtl(mode)}
+          onRefresh={handleRefreshAll}
         />
       )}
     </div>

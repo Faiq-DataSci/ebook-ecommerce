@@ -20,6 +20,7 @@ import { AuthProvider } from './app/providers/AuthProvider'
 import { ProtectedRoute } from './app/router/ProtectedRoute'
 import { useAuth } from './features/authentication/hooks/useAuth'
 import {
+  AdminToaster,
   ConfirmDialog,
   PageContentSkeleton,
   resolveSkeletonVariant,
@@ -33,6 +34,9 @@ import './styles/analytics.css'
 import './styles/business-intelligence.css'
 import './styles/system-management.css'
 import './styles/spk-matrix.css'
+import './styles/admin-workspace.css'
+import './styles/admin-primitives.css'
+import './styles/motion.css'
 
 function AdminAppContent() {
   const sidebar = useSidebar()
@@ -85,10 +89,14 @@ function AdminAppContent() {
   }
 
   const routeMeta = resolveRouteMeta(sidebar.activePath)
+  const isCustomBreadcrumb =
+    Boolean(customBreadcrumb) && customBreadcrumb?.path === sidebar.activePath
   const breadcrumbText =
-    customBreadcrumb && customBreadcrumb.path === sidebar.activePath
+    isCustomBreadcrumb && customBreadcrumb
       ? customBreadcrumb.text
       : routeMeta.breadcrumb
+  const parentBreadcrumbLabel = isCustomBreadcrumb ? undefined : routeMeta.parentLabel
+  const parentBreadcrumbPath = isCustomBreadcrumb ? undefined : routeMeta.parentPath
 
   let pageContent: React.ReactNode
 
@@ -252,6 +260,8 @@ function AdminAppContent() {
         expandedDropdowns={sidebar.expandedDropdowns}
         activePath={sidebar.activePath}
         breadcrumbText={breadcrumbText}
+        parentBreadcrumbLabel={parentBreadcrumbLabel}
+        parentBreadcrumbPath={parentBreadcrumbPath}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         onSelectSearchResult={handleSelectGlobalSearchResult}
@@ -329,6 +339,7 @@ export function App() {
   return (
     <AuthProvider>
       <AdminAppContent />
+      <AdminToaster />
       <AdminVercelTelemetry />
     </AuthProvider>
   )

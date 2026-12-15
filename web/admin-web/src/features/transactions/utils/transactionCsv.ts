@@ -50,26 +50,26 @@ function pad2(value: number): string {
   return String(value).padStart(2, '0')
 }
 
-function formatDataSourceLabel(dataSource: TransactionDataSource): string {
+export function formatDataSourceLabel(dataSource: TransactionDataSource): string {
   if (dataSource === 'SIMULATION') return 'DATA SIMULASI'
   if (dataSource === 'UNAVAILABLE') return 'Data Tidak Tersedia'
   return 'Data Live Backend'
 }
 
-function formatOrderStatusLabel(status: OrderRecord['status']): string {
+export function formatOrderStatusLabel(status: OrderRecord['status']): string {
   return ORDER_STATUS_LABELS[status]
 }
 
-function formatOrderStatusFilterLabel(status?: OrderStatus): string {
+export function formatOrderStatusFilterLabel(status?: OrderStatus): string {
   if (!status || status === 'ALL') return 'Semua Status'
   return ORDER_STATUS_LABELS[status]
 }
 
-function formatPaymentStatusLabel(status: PaymentAuditRecord['status']): string {
+export function formatPaymentStatusLabel(status: PaymentAuditRecord['status']): string {
   return PAYMENT_STATUS_LABELS[status]
 }
 
-function formatPaymentStatusFilterLabel(status?: PaymentStatus): string {
+export function formatPaymentStatusFilterLabel(status?: PaymentStatus): string {
   if (!status || status === 'ALL') return 'Semua Status'
   return PAYMENT_STATUS_LABELS[status]
 }
@@ -91,16 +91,16 @@ export function filterOrdersByPaymentMethod(
   )
 }
 
-function formatOrderAccessLabel(order: OrderRecord): string {
+export function formatOrderAccessLabel(order: OrderRecord): string {
   if (order.status !== 'PAID') return 'Belum Aktif'
   return order.ebookAccessRevoked ? 'Dinonaktifkan' : 'Bisa Dibaca'
 }
 
-function formatProvider(provider: PaymentAuditRecord['provider']): string {
+export function formatProvider(provider: PaymentAuditRecord['provider']): string {
   return provider === 'xendit' ? 'Xendit' : 'Simulasi'
 }
 
-function formatPaymentAuthenticity(payment: PaymentAuditRecord): string {
+export function formatPaymentAuthenticity(payment: PaymentAuditRecord): string {
   if (!payment.signatureVerified) return 'Belum Sah'
   return payment.provider === 'xendit'
     ? 'Data Sah (Xendit)'

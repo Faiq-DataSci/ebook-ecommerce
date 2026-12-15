@@ -1,3 +1,7 @@
+import { useAutoAnimate } from '@formkit/auto-animate/react'
+import { RUPIAH_NUMBER_FORMAT } from '../../utils/animatedNumber'
+import { AnimatedNumber } from './AnimatedNumber'
+
 export type CatalogKpiTone =
   | 'yellow'
   | 'green'
@@ -11,6 +15,8 @@ export interface CatalogKpiItem {
   id: string
   label: string
   value: string | number
+  numericValue?: number
+  numericFormat?: 'currency' | 'number'
   unit?: string
   subtext: string
   icon?: string
@@ -31,6 +37,11 @@ export function CatalogKpiGrid({
   ariaLabel,
   isLoading = false,
 }: CatalogKpiGridProps) {
+  const [gridRef] = useAutoAnimate<HTMLElement>({
+    duration: 160,
+    easing: 'ease-out',
+  })
+
   if (isLoading) {
     return (
       <section
@@ -50,7 +61,7 @@ export function CatalogKpiGrid({
   }
 
   return (
-    <section className="catalog-kpi-grid" aria-label={ariaLabel}>
+    <section ref={gridRef} className="catalog-kpi-grid" aria-label={ariaLabel}>
       {items.map((item) => {
         const content = (
           <>
@@ -59,9 +70,22 @@ export function CatalogKpiGrid({
             </div>
 
             <div className="catalog-kpi-value-row">
-              <span className="catalog-kpi-value font-mono-nb">
-                {item.value}
-              </span>
+              {item.numericValue !== undefined ? (
+                <AnimatedNumber
+                  className="catalog-kpi-value font-mono-nb"
+                  value={item.numericValue}
+                  format={
+                    item.numericFormat === 'currency'
+                      ? RUPIAH_NUMBER_FORMAT
+                      : undefined
+                  }
+                  ariaLabel={`${item.label}: ${item.value}${item.unit ? ` ${item.unit}` : ''}`}
+                />
+              ) : (
+                <span className="catalog-kpi-value font-mono-nb">
+                  {item.value}
+                </span>
+              )}
               {item.unit && (
                 <span className="catalog-kpi-unit">{item.unit}</span>
               )}

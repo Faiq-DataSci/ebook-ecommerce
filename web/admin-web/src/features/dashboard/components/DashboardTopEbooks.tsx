@@ -1,3 +1,4 @@
+import { useAutoAnimate } from '@formkit/auto-animate/react'
 import type { BestsellingBookItem } from '../types/dashboard'
 
 interface DashboardTopEbooksProps {
@@ -6,6 +7,11 @@ interface DashboardTopEbooksProps {
 }
 
 export function DashboardTopEbooks({ books = [] }: DashboardTopEbooksProps) {
+  const [listRef] = useAutoAnimate<HTMLDivElement>({
+    duration: 160,
+    easing: 'ease-out',
+  })
+
   return (
     <div className="bestseller-card" role="region" aria-label="Top Bestselling E-Book">
       <div className="widget-header">
@@ -14,7 +20,7 @@ export function DashboardTopEbooks({ books = [] }: DashboardTopEbooksProps) {
         </div>
       </div>
 
-      <div className="bestseller-list">
+      <div ref={listRef} className="bestseller-list">
         {books.length === 0 ? (
           <div style={{ padding: '16px 8px', fontSize: 13, color: '#525252' }}>
             Belum ada penjualan e-book terverifikasi di database.

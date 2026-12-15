@@ -1,45 +1,52 @@
+import { z } from 'zod'
 import type { LoginCredentials, LoginValidationErrors } from '../types/auth.types'
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-/**
- * Validates email field according to project business rules.
- */
+export const emailSchema = z
+  .string()
+  .refine((val) => val.trim().length > 0, {
+    message: 'Email wajib diisi.',
+  })
+  .refine((val) => EMAIL_REGEX.test(val.trim()), {
+    message: 'Format email tidak valid.',
+  })
+
+export const passwordSchema = z.string().min(1, 'Kata sandi wajib diisi.')
+
+export const loginSchema = z.object({
+  email: emailSchema,
+  password: passwordSchema,
+})
+
+export type LoginFormValues = z.infer<typeof loginSchema>
+
 export function validateEmail(email: string): string | null {
-  const trimmed = email.trim()
-  if (!trimmed) {
-    return 'Email wajib diisi.'
-  }
-  if (!EMAIL_REGEX.test(trimmed)) {
-    return 'Format email tidak valid.'
-  }
-  return null
+  const result = emailSchema.safeParse(email)
+  if (result.success) return null
+  return result.error.issues[0]?.message ?? 'Format email tidak valid.'
 }
 
-/**
- * Validates password field.
- */
 export function validatePassword(password: string): string | null {
-  if (!password) {
-    return 'Kata sandi wajib diisi.'
-  }
-  return null
+  const result = passwordSchema.safeParse(password)
+  if (result.success) return null
+  return result.error.issues[0]?.message ?? 'Kata sandi wajib diisi.'
 }
 
-/**
- * Performs full validation on login form.
- */
-export function validateLoginForm(credentials: LoginCredentials): LoginValidationErrors {
+export function validateLoginForm(
+  credentials: LoginCredentials,
+): LoginValidationErrors {
+  const result = loginSchema.safeParse(credentials)
+  if (result.success) return {}
+
   const errors: LoginValidationErrors = {}
-  const emailError = validateEmail(credentials.email)
-  const passwordError = validatePassword(credentials.password)
-
-  if (emailError) {
-    errors.email = emailError
+  for (const issue of result.error.issues) {
+    const field = issue.path[0]
+    if (field === 'email' && !errors.email) {
+      errors.email = issue.message
+    } else if (field === 'password' && !errors.password) {
+      errors.password = issue.message
+    }
   }
-  if (passwordError) {
-    errors.password = passwordError
-  }
-
   return errors
 }

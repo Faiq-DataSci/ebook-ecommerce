@@ -236,7 +236,7 @@ export async function fetchLiveAdminNotifications(
     })
   }
 
-  // 5. Business Intelligence / Pusat Data Laporan
+  // 5. Business Intelligence / Kualitas Data
   if (warehouseRes.status === 'fulfilled' && warehouseRes.value?.oltpParity) {
     liveSourceHits += 1
     const dw = warehouseRes.value
@@ -247,14 +247,14 @@ export async function fetchLiveAdminNotifications(
     items.push({
       id: 'live-bi-warehouse',
       section: 'laporan',
-      badgeLabel: 'Pusat Data Laporan',
+      badgeLabel: 'Kualitas Data',
       title: isInSync
         ? 'Data Laporan Sudah Terbaru'
         : `${pendingItems} Penjualan Baru Belum Masuk Laporan`,
       description: isInSync
         ? `${factSalesCount.toLocaleString('id-ID')} buku terjual sudah tercatat rapi di pusat data laporan.`
         : 'Perbarui data laporan agar grafik penjualan dan proyeksi menampilkan angka terbaru.',
-      meta: 'Klik untuk buka Pusat Data Laporan',
+      meta: 'Klik untuk buka Kualitas Data',
       targetPath: '/admin/bi/warehouse',
       tone: isInSync ? 'ok' : 'alert',
       needsAttention: !isInSync,

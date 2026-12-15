@@ -228,6 +228,7 @@ export interface AdminOfficialTransactionRecord {
   amountFormatted: string
   recordedAt: string
   paidAt: string
+  paidAtIso?: string
   items: Array<{
     ebookId: string
     title: string
@@ -300,12 +301,14 @@ export async function fetchAdminOfficialTransactions(params?: {
 
   return res.data.map((trx) => {
     const amount = Number(trx.amount ?? 0)
+    const rawPaidIso = trx.paidAt ?? trx.recordedAt
     return {
       ...trx,
       amount,
       amountFormatted: formatRupiah(amount),
       recordedAt: formatDateTimeId(trx.recordedAt),
-      paidAt: formatDateTimeId(trx.paidAt ?? trx.recordedAt),
+      paidAt: formatDateTimeId(rawPaidIso),
+      paidAtIso: rawPaidIso,
       items: (trx.items ?? []).map((item) => ({
         ...item,
         unitPrice: Number(item.unitPrice ?? 0),

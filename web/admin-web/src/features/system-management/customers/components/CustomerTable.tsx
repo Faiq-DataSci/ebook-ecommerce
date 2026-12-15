@@ -1,8 +1,17 @@
+import { useCallback, useMemo } from 'react'
 import {
+  createColumnHelper,
+  type SortingState,
+  type Updater,
+} from '@tanstack/react-table'
+import {
+  AdminDataTable,
   EmptyState,
   Pagination,
   StatusBadge,
   TableSkeleton,
+  type AdminColumnMeta,
+  type AdminTableFeatures,
 } from '../../../../shared/components/ui'
 import { formatRupiah } from '../../../../shared/utils/formatters'
 import type {
@@ -27,23 +36,10 @@ interface CustomerTableProps {
   onRequestToggleStatus: (customer: CustomerRecord) => void
 }
 
-function getAriaSort(
-  currentField: CustomerSortField,
-  columnField: CustomerSortField,
-  order: 'asc' | 'desc',
-): 'ascending' | 'descending' | 'none' {
-  if (currentField !== columnField) return 'none'
-  return order === 'asc' ? 'ascending' : 'descending'
-}
-
-function getSortSymbol(
-  currentField: CustomerSortField,
-  columnField: CustomerSortField,
-  order: 'asc' | 'desc',
-): string {
-  if (currentField !== columnField) return 'Urut'
-  return order === 'asc' ? 'Naik' : 'Turun'
-}
+const customerColumnHelper = createColumnHelper<
+  AdminTableFeatures,
+  CustomerRecord
+>()
 
 export function CustomerTable({
   customers,
@@ -59,6 +55,143 @@ export function CustomerTable({
   onViewDetail,
   onRequestToggleStatus,
 }: CustomerTableProps) {
+  const sorting = useMemo<SortingState>(
+    () => [{ id: filters.sortBy, desc: filters.sortOrder === 'desc' }],
+    [filters.sortBy, filters.sortOrder],
+  )
+
+  const handleSortingChange = useCallback(
+    (updater: Updater<SortingState>) => {
+      const next = typeof updater === 'function' ? updater(sorting) : updater
+      const targetId = next[0]?.id
+      if (
+        targetId === 'fullName' ||
+        targetId === 'createdAt' ||
+        targetId === 'isActive' ||
+        targetId === 'totalSpent'
+      ) {
+        onSort(targetId)
+      }
+    },
+    [onSort, sorting],
+  )
+
+  const columns = useMemo(
+    () =>
+      customerColumnHelper.columns([
+        customerColumnHelper.accessor('fullName', {
+          id: 'fullName',
+          header: 'Nama Pelanggan',
+          cell: ({ row }) => {
+            const customer = row.original
+            return (
+              <>
+                <div className="sys-customer-name">{customer.fullName}</div>
+                <div className="sys-customer-sub">
+                  {customer.phone ? customer.phone : 'Nomor telepon belum diisi'}
+                </div>
+              </>
+            )
+          },
+        }),
+        customerColumnHelper.display({
+          id: 'email',
+          header: 'Email',
+          enableSorting: false,
+          cell: ({ row }) => {
+            const customer = row.original
+            return (
+              <>
+                <div>{customer.email}</div>
+                <div className="sys-customer-sub">
+                  <span
+                    className={`sys-tag ${
+                      customer.role === 'ADMIN' ? 'is-info' : 'is-muted'
+                    }`}
+                  >
+                    {customer.role === 'ADMIN' ? 'Admin' : 'Pelanggan'}
+                  </span>
+                </div>
+              </>
+            )
+          },
+        }),
+        customerColumnHelper.accessor('createdAt', {
+          id: 'createdAt',
+          header: 'Tanggal Bergabung',
+          meta: {
+            cellClassName: 'sys-mono-cell',
+          } satisfies AdminColumnMeta,
+          cell: ({ row }) => formatIndonesianDate(row.original.createdAt),
+        }),
+        customerColumnHelper.accessor('isActive', {
+          id: 'isActive',
+          header: 'Status Akun',
+          cell: ({ row }) =>
+            row.original.isActive ? (
+              <StatusBadge status="Aktif" fill="var(--nb-green)" />
+            ) : (
+              <StatusBadge status="Nonaktif" fill="var(--nb-muted)" />
+            ),
+        }),
+        customerColumnHelper.accessor('totalSpent', {
+          id: 'totalSpent',
+          header: 'Total Belanja',
+          meta: {
+            headerClassName: 'is-numeric',
+            cellClassName: 'is-numeric',
+            align: 'right',
+          } satisfies AdminColumnMeta,
+          cell: ({ row }) => {
+            const customer = row.original
+            return (
+              <>
+                <div>{formatRupiah(customer.totalSpent)}</div>
+                <div className="sys-customer-sub">
+                  {customer.ordersCount} pesanan · {customer.activeAccessCount}{' '}
+                  buku dimiliki
+                </div>
+              </>
+            )
+          },
+        }),
+        customerColumnHelper.display({
+          id: 'actions',
+          header: 'Aksi',
+          enableSorting: false,
+          meta: {
+            headerClassName: 'is-numeric',
+            align: 'right',
+          } satisfies AdminColumnMeta,
+          cell: ({ row }) => {
+            const customer = row.original
+            return (
+              <div className="sys-row-actions">
+                <button
+                  type="button"
+                  className="sys-btn sys-btn-sm nb-btn"
+                  onClick={() => onViewDetail(customer)}
+                >
+                  Detail
+                </button>
+                <button
+                  type="button"
+                  className={`sys-btn sys-btn-sm nb-btn ${
+                    customer.isActive ? 'sys-btn-danger' : 'sys-btn-success'
+                  }`}
+                  disabled={isMutating}
+                  onClick={() => onRequestToggleStatus(customer)}
+                >
+                  {customer.isActive ? 'Nonaktifkan' : 'Aktifkan'}
+                </button>
+              </div>
+            )
+          },
+        }),
+      ]),
+    [isMutating, onRequestToggleStatus, onViewDetail],
+  )
+
   if (isLoading) {
     return <TableSkeleton rows={5} cols={6} />
   }
@@ -86,144 +219,24 @@ export function CustomerTable({
     <section className="sys-table-card" aria-label="Daftar Pelanggan">
       {/* Desktop & Tablet Table View */}
       <div className="sys-table-scroll">
-        <table className="sys-table">
-          <caption>Daftar akun pelanggan terdaftar</caption>
-          <thead>
-            <tr>
-              <th
-                scope="col"
-                aria-sort={getAriaSort(filters.sortBy, 'fullName', filters.sortOrder)}
-              >
-                <button
-                  type="button"
-                  className="sys-sort-btn"
-                  onClick={() => onSort('fullName')}
-                >
-                  <span>Nama Pelanggan</span>
-                  <span className="sys-sort-indicator">
-                    {getSortSymbol(filters.sortBy, 'fullName', filters.sortOrder)}
-                  </span>
-                </button>
-              </th>
-              <th scope="col">Email</th>
-              <th
-                scope="col"
-                aria-sort={getAriaSort(filters.sortBy, 'createdAt', filters.sortOrder)}
-              >
-                <button
-                  type="button"
-                  className="sys-sort-btn"
-                  onClick={() => onSort('createdAt')}
-                >
-                  <span>Tanggal Bergabung</span>
-                  <span className="sys-sort-indicator">
-                    {getSortSymbol(filters.sortBy, 'createdAt', filters.sortOrder)}
-                  </span>
-                </button>
-              </th>
-              <th
-                scope="col"
-                aria-sort={getAriaSort(filters.sortBy, 'isActive', filters.sortOrder)}
-              >
-                <button
-                  type="button"
-                  className="sys-sort-btn"
-                  onClick={() => onSort('isActive')}
-                >
-                  <span>Status Akun</span>
-                  <span className="sys-sort-indicator">
-                    {getSortSymbol(filters.sortBy, 'isActive', filters.sortOrder)}
-                  </span>
-                </button>
-              </th>
-              <th
-                scope="col"
-                className="is-numeric"
-                aria-sort={getAriaSort(filters.sortBy, 'totalSpent', filters.sortOrder)}
-              >
-                <button
-                  type="button"
-                  className="sys-sort-btn"
-                  onClick={() => onSort('totalSpent')}
-                >
-                  <span>Total Belanja</span>
-                  <span className="sys-sort-indicator">
-                    {getSortSymbol(filters.sortBy, 'totalSpent', filters.sortOrder)}
-                  </span>
-                </button>
-              </th>
-              <th scope="col" className="is-numeric">
-                Aksi
-              </th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {customers.map((customer) => (
-              <tr key={customer.id}>
-                <td>
-                  <div className="sys-customer-name">{customer.fullName}</div>
-                  <div className="sys-customer-sub">
-                    {customer.phone ? customer.phone : 'Nomor telepon belum diisi'}
-                  </div>
-                </td>
-                <td>
-                  <div>{customer.email}</div>
-                  <div className="sys-customer-sub">
-                    <span
-                      className={`sys-tag ${
-                        customer.role === 'ADMIN' ? 'is-info' : 'is-muted'
-                      }`}
-                    >
-                      {customer.role === 'ADMIN' ? 'Admin' : 'Pelanggan'}
-                    </span>
-                  </div>
-                </td>
-                <td className="sys-mono-cell">
-                  {formatIndonesianDate(customer.createdAt)}
-                </td>
-                <td>
-                  {customer.isActive ? (
-                    <StatusBadge status="Aktif" fill="var(--nb-green)" />
-                  ) : (
-                    <StatusBadge status="Nonaktif" fill="var(--nb-muted)" />
-                  )}
-                </td>
-                <td className="is-numeric">
-                  <div>{formatRupiah(customer.totalSpent)}</div>
-                  <div className="sys-customer-sub">
-                    {customer.ordersCount} pesanan · {customer.activeAccessCount} buku dimiliki
-                  </div>
-                </td>
-                <td>
-                  <div className="sys-row-actions">
-                    <button
-                      type="button"
-                      className="sys-btn sys-btn-sm nb-btn"
-                      onClick={() => onViewDetail(customer)}
-                    >
-                      Detail
-                    </button>
-                    <button
-                      type="button"
-                      className={`sys-btn sys-btn-sm nb-btn ${
-                        customer.isActive ? 'sys-btn-danger' : 'sys-btn-success'
-                      }`}
-                      disabled={isMutating}
-                      onClick={() => onRequestToggleStatus(customer)}
-                    >
-                      {customer.isActive ? 'Nonaktifkan' : 'Aktifkan'}
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <AdminDataTable
+          data={customers}
+          columns={columns}
+          getRowId={(row) => row.id}
+          tableClassName="sys-table"
+          caption="Daftar akun pelanggan terdaftar"
+          captionClassName=""
+          sorting={sorting}
+          onSortingChange={handleSortingChange}
+          manualSorting
+        />
       </div>
 
       {/* Mobile Stacked Card Layout (< 768px) */}
-      <div className="sys-mobile-cards" aria-label="Daftar Pelanggan (Tampilan Kartu)">
+      <div
+        className="sys-mobile-cards"
+        aria-label="Daftar Pelanggan (Tampilan Kartu)"
+      >
         {customers.map((customer) => (
           <article key={customer.id} className="sys-mobile-card">
             <div className="sys-mobile-card-head">
@@ -260,7 +273,8 @@ export function CustomerTable({
               <div className="sys-mobile-kv-item">
                 <span className="sys-mobile-kv-label">Pesanan dan Buku</span>
                 <span className="sys-mobile-kv-val">
-                  {customer.ordersCount} pesanan · {customer.activeAccessCount} buku
+                  {customer.ordersCount} pesanan · {customer.activeAccessCount}{' '}
+                  buku
                 </span>
               </div>
             </div>

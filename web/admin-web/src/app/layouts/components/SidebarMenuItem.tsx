@@ -1,4 +1,5 @@
 import type { MouseEvent } from 'react'
+import { AppIcon } from '../../../shared/components/ui'
 import type { SidebarNavEntrySingle } from '../../../shared/types/navigation'
 
 interface SidebarMenuItemProps {
@@ -23,15 +24,11 @@ export function SidebarMenuItem({
       onClick={handleClick}
       className={`sidebar-menu-item nb-btn ${isActive ? 'is-active' : ''}`}
       title={item.label}
+      aria-label={item.label}
       aria-current={isActive ? 'page' : undefined}
     >
       <span className="sidebar-item-left">
-        <span
-          className="material-symbols-outlined sidebar-item-icon"
-          aria-hidden="true"
-        >
-          {item.icon}
-        </span>
+        <AppIcon name={item.icon} size={20} className="sidebar-item-icon" />
         <span className="sidebar-label sidebar-item-label">{item.label}</span>
       </span>
     </a>

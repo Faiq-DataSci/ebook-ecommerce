@@ -2,6 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { recordAdminActivity } from '../../../app/services/adminActivityBus'
 import type { ToastMessage } from '../../../shared/components/ui'
 import {
+  authorFormSchema,
+  ebookFormSchema,
+  zodIssuesToFieldErrors,
+} from '../../../shared/schemas/adminForms.schema'
+import {
   createAdminAuthor,
   fetchAdminAuthors,
 } from '../../authors-publishers/services/author.service'
@@ -20,6 +25,10 @@ import {
   uploadAdminEbookCover,
   uploadAdminEbookPdf,
 } from '../services/catalog.service'
+import {
+  inspectLocalPdfFile,
+  type PdfInspectionResult,
+} from '../utils/pdfInspector'
 import type {
   EbookFormData,
   EbookListItem,
@@ -128,6 +137,14 @@ export function useEbookCatalog({
   const [editingEbook, setEditingEbook] = useState<EbookListItem | null>(null)
   const [formData, setFormData] = useState<EbookFormData>(DEFAULT_FORM_DATA)
   const [coverPreviewUrl, setCoverPreviewUrl] = useState<string | null>(null)
+  const [pdfInspection, setPdfInspection] =
+    useState<PdfInspectionResult | null>(null)
+  const [isInspectingPdf, setIsInspectingPdf] = useState<boolean>(false)
+  const [pdfInspectionError, setPdfInspectionError] = useState<string | null>(
+    null,
+  )
+  const [isPageCountAutoDetected, setIsPageCountAutoDetected] =
+    useState<boolean>(false)
   const [formErrors, setFormErrors] = useState<Record<string, string>>({})
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false)
   const [isFormDirty, setIsFormDirty] = useState<boolean>(false)
@@ -294,10 +311,18 @@ export function useEbookCatalog({
     }
   }, [coverPreviewUrl])
 
+  const clearPdfInspectionState = useCallback(() => {
+    setPdfInspection(null)
+    setPdfInspectionError(null)
+    setIsInspectingPdf(false)
+    setIsPageCountAutoDetected(false)
+  }, [])
+
   const handleOpenAdd = () => {
     const firstActiveCategory = categories.find((c) => c.isActive) ?? categories[0]
     const firstActiveAuthor = authors.find((a) => a.isActive) ?? authors[0]
     clearCoverPreviewUrl()
+    clearPdfInspectionState()
     setEditingEbook(null)
     setFormData({
       ...DEFAULT_FORM_DATA,
@@ -319,6 +344,7 @@ export function useEbookCatalog({
       authors.find((a) => a.name.toLowerCase() === ebook.author.trim().toLowerCase())
 
     clearCoverPreviewUrl()
+    clearPdfInspectionState()
     setEditingEbook(ebook)
     setFormData({
       categoryId: ebook.categoryId,
@@ -350,6 +376,7 @@ export function useEbookCatalog({
       setShowUnsavedConfirm(true)
     } else {
       clearCoverPreviewUrl()
+      clearPdfInspectionState()
       setViewMode('LIST')
       setEditingEbook(null)
       onNavigate?.('/admin/katalog/ebook')
@@ -359,6 +386,7 @@ export function useEbookCatalog({
 
   const handleDiscardForm = () => {
     clearCoverPreviewUrl()
+    clearPdfInspectionState()
     setShowUnsavedConfirm(false)
     setIsFormDirty(false)
     setViewMode('LIST')
@@ -376,22 +404,9 @@ export function useEbookCatalog({
     e.preventDefault()
     if (isSavingQuickAuthor) return
 
-    const errors: Record<string, string> = {}
-    if (!quickAuthorFormData.name.trim()) {
-      errors.name = 'Nama penulis wajib diisi.'
-    }
-    if (
-      quickAuthorFormData.email.trim() &&
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(quickAuthorFormData.email.trim())
-    ) {
-      errors.email = 'Format alamat email tidak valid.'
-    }
-    if (!quickAuthorFormData.affiliation.trim()) {
-      errors.affiliation = 'Afiliasi atau keahlian wajib diisi.'
-    }
-
-    if (Object.keys(errors).length > 0) {
-      setQuickAuthorErrors(errors)
+    const parsedAuthor = authorFormSchema.safeParse(quickAuthorFormData)
+    if (!parsedAuthor.success) {
+      setQuickAuthorErrors(zodIssuesToFieldErrors(parsedAuthor.error.issues))
       return
     }
 
@@ -424,19 +439,9 @@ export function useEbookCatalog({
   const handleSaveEbook = async (e: React.FormEvent) => {
     e.preventDefault()
 
-    const errors: Record<string, string> = {}
-    if (!formData.title.trim()) errors.title = 'Judul e-book wajib diisi.'
-    if (!formData.authorId && !formData.author.trim()) {
-      errors.author = 'Penulis wajib dipilih.'
-    }
-    if (!formData.categoryId) errors.categoryId = 'Kategori wajib dipilih.'
-    if (!formData.description.trim()) errors.description = 'Ringkasan buku wajib diisi.'
-    if (!formData.price.trim() || isNaN(Number(formData.price)) || Number(formData.price) < 0) {
-      errors.price = 'Harga wajib diisi dengan angka minimal 0.'
-    }
-
-    if (Object.keys(errors).length > 0) {
-      setFormErrors(errors)
+    const parsedEbook = ebookFormSchema.safeParse(formData)
+    if (!parsedEbook.success) {
+      setFormErrors(zodIssuesToFieldErrors(parsedEbook.error.issues))
       addToast('error', 'Periksa kembali kolom yang masih belum sesuai.')
       return
     }
@@ -466,6 +471,7 @@ export function useEbookCatalog({
       }
       await loadEbooks()
       clearCoverPreviewUrl()
+      clearPdfInspectionState()
       setIsFormDirty(false)
       setViewMode('LIST')
       setEditingEbook(null)
@@ -519,13 +525,51 @@ export function useEbookCatalog({
 
   const handlePdfSelect = async (file: File) => {
     setIsSubmitting(true)
+    setIsInspectingPdf(true)
+    setPdfInspectionError(null)
+    setPdfInspection(null)
+
+    let inspected: PdfInspectionResult
+    try {
+      inspected = await inspectLocalPdfFile(file, {
+        maxPreviewPages: 3,
+        maxThumbWidth: 440,
+      })
+      setPdfInspection(inspected)
+      setIsPageCountAutoDetected(true)
+      setIsFormDirty(true)
+      setFormData((prev) => ({
+        ...prev,
+        pageCount: String(inspected.pageCount),
+      }))
+      setFormErrors((prev) => {
+        if (!prev.pageCount) return prev
+        const next = { ...prev }
+        delete next.pageCount
+        return next
+      })
+    } catch (inspectErr) {
+      const msg =
+        inspectErr instanceof Error
+          ? inspectErr.message
+          : 'Berkas PDF tidak dapat dibaca.'
+      setPdfInspectionError(msg)
+      setIsPageCountAutoDetected(false)
+      addToast('error', msg)
+      setIsInspectingPdf(false)
+      setIsSubmitting(false)
+      return
+    } finally {
+      setIsInspectingPdf(false)
+    }
+
     try {
       const uploaded = await uploadAdminEbookPdf(file)
       setIsFormDirty(true)
       setFormData((prev) => ({ ...prev, pdfFileName: uploaded.storagePath }))
       addToast(
         'success',
-        `File PDF "${uploaded.fileName}" berhasil diunggah dengan aman.`,
+        `File PDF "${uploaded.fileName}" (${inspected.pageCount} halaman terdeteksi) berhasil diunggah dengan aman.`,
       )
     } catch (uploadErr) {
       const msg =
@@ -539,6 +583,7 @@ export function useEbookCatalog({
   }
 
   const handlePdfRemove = () => {
+    clearPdfInspectionState()
     setIsFormDirty(true)
     setFormData((prev) => ({ ...prev, pdfFileName: '' }))
   }
@@ -629,6 +674,11 @@ export function useEbookCatalog({
     formData,
     setFormData,
     coverPreviewUrl,
+    pdfInspection,
+    isInspectingPdf,
+    pdfInspectionError,
+    isPageCountAutoDetected,
+    setIsPageCountAutoDetected,
     formErrors,
     isSubmitting,
     isFormDirty,

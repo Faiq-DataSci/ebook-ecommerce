@@ -77,6 +77,12 @@ export const ADMIN_NAVIGATION_GROUPS: SidebarNavGroup[] = [
           },
         ],
       },
+    ],
+  },
+  {
+    id: 'group-keuangan-analitik',
+    heading: 'Keuangan & Analitik',
+    entries: [
       {
         type: 'dropdown',
         id: 'submenu-keuangan',
@@ -100,12 +106,6 @@ export const ADMIN_NAVIGATION_GROUPS: SidebarNavGroup[] = [
           },
         ],
       },
-    ],
-  },
-  {
-    id: 'group-intelijen',
-    heading: 'Analitik dan Sistem',
-    entries: [
       {
         type: 'dropdown',
         id: 'submenu-bi',
@@ -115,27 +115,33 @@ export const ADMIN_NAVIGATION_GROUPS: SidebarNavGroup[] = [
         children: [
           {
             id: 'bi-overview-olap',
-            label: 'Penjualan',
+            label: 'Ringkasan Penjualan',
             path: '/admin/bi/overview',
-            breadcrumb: 'PENJUALAN',
+            breadcrumb: 'RINGKASAN PENJUALAN',
             implemented: true,
           },
           {
             id: 'bi-rfm-forecast',
-            label: 'Proyeksi',
+            label: 'Pelanggan & Proyeksi',
             path: '/admin/bi/insights',
-            breadcrumb: 'PROYEKSI',
+            breadcrumb: 'PELANGGAN & PROYEKSI',
             implemented: true,
           },
           {
             id: 'bi-warehouse-etl',
-            label: 'Pusat Data Laporan',
+            label: 'Kualitas Data',
             path: '/admin/bi/warehouse',
-            breadcrumb: 'PUSAT DATA LAPORAN',
+            breadcrumb: 'KUALITAS DATA',
             implemented: true,
           },
         ],
       },
+    ],
+  },
+  {
+    id: 'group-rekomendasi-sistem',
+    heading: 'Rekomendasi & Sistem',
+    entries: [
       {
         type: 'dropdown',
         id: 'submenu-spk',
@@ -221,6 +227,7 @@ export function resolveRouteMeta(pathname: string): ResolvedRouteMeta {
             breadcrumb: match.breadcrumb,
             parentDropdownId: entry.id,
             parentLabel: entry.label,
+            parentPath: entry.children[0]?.path,
             implemented: match.implemented,
           }
         }

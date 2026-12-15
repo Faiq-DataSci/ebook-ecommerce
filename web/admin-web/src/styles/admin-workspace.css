@@ -1,0 +1,680 @@
+/* ==========================================================================
+   Admin Workspace Foundation
+   Komponen bersama untuk header halaman, tab modul, filter periode, dan
+   permukaan data yang lebih tenang (Keuangan, Business Intelligence, dst.).
+   ========================================================================== */
+
+:root {
+  --aw-content-max: 1280px;
+  --aw-space-2: 8px;
+  --aw-space-3: 12px;
+  --aw-space-4: 16px;
+  --aw-space-5: 20px;
+  --aw-space-6: 24px;
+}
+
+/* Page Header */
+.aw-page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--aw-space-4);
+  padding: 20px 24px;
+  background-color: var(--nb-white);
+  border: var(--nb-border-2);
+  box-shadow: var(--nb-shadow-sm);
+}
+
+.aw-page-header-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aw-space-2);
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.aw-page-header-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--aw-space-2);
+}
+
+.aw-page-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--nb-black);
+}
+
+.aw-page-description {
+  margin: 0;
+  max-width: 72ch;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--nb-text-muted);
+}
+
+.aw-page-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--nb-text-muted);
+}
+
+.aw-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.aw-meta-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  background-color: var(--nb-paper);
+  border: 1.5px solid var(--nb-black);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--nb-black);
+}
+
+.aw-page-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Shared Action Button */
+.aw-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  background-color: var(--nb-white);
+  border: var(--nb-border-2);
+  box-shadow: var(--nb-shadow-xs);
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--nb-black);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform var(--nb-duration-fast) var(--nb-ease-snap),
+    box-shadow var(--nb-duration-fast) var(--nb-ease-snap),
+    background-color var(--nb-duration-fast) ease;
+}
+
+.aw-action-btn .material-symbols-outlined {
+  font-size: 18px;
+}
+
+.aw-action-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: var(--nb-shadow-sm);
+}
+
+.aw-action-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.aw-action-btn.is-primary {
+  background-color: var(--nb-yellow);
+}
+
+.aw-action-btn:disabled {
+  background-color: var(--nb-muted);
+  color: var(--nb-disabled-text);
+  box-shadow: none;
+  transform: none;
+  cursor: not-allowed;
+}
+
+/* Menu Ekspor Laporan Bersama (AdminExportMenu) */
+.aw-export-menu {
+  position: relative;
+  display: inline-flex;
+}
+
+.aw-export-trigger {
+  gap: 6px;
+}
+
+.aw-export-trigger .material-symbols-outlined {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.aw-export-menu-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  width: 278px;
+  max-width: calc(100vw - 40px);
+  max-height: min(360px, 70vh);
+  overflow-y: auto;
+  background-color: var(--nb-white);
+  border: var(--nb-border-2);
+  box-shadow: var(--nb-shadow-sm);
+}
+
+.aw-export-option {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 10px 12px;
+  background-color: var(--nb-white);
+  border: none;
+  border-bottom: 1.5px solid #E2DED2;
+  text-align: left;
+  color: var(--nb-black);
+  cursor: pointer;
+  transition: background-color var(--nb-duration-fast) ease;
+}
+
+.aw-export-option:last-child {
+  border-bottom: none;
+}
+
+.aw-export-option:hover,
+.aw-export-option:focus-visible {
+  background-color: var(--nb-paper);
+  outline: none;
+}
+
+.aw-export-option:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--nb-focus);
+}
+
+.aw-export-option-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.aw-export-option-main strong {
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.aw-export-option-tag {
+  padding: 1px 6px;
+  background-color: var(--nb-paper);
+  border: 1.5px solid var(--nb-black);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.aw-export-option-tag.is-primary {
+  background-color: var(--nb-yellow);
+}
+
+.aw-export-option-desc {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--nb-text-muted);
+}
+
+/* Toolbar: Tab Modul + Filter Periode */
+.aw-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--aw-space-3);
+}
+
+.aw-toolbar > .aw-period-filter-wrap {
+  margin-left: auto;
+}
+
+/* Module Navigation Tabs (ringan, tidak bersaing dengan CTA) */
+.aw-module-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background-color: var(--nb-paper);
+  border: var(--nb-border-2);
+}
+
+.aw-module-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 14px;
+  background-color: transparent;
+  border: 2px solid transparent;
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--nb-black);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--nb-duration-fast) ease;
+}
+
+.aw-module-tab:hover {
+  background-color: var(--nb-white);
+  border-color: var(--nb-black);
+}
+
+.aw-module-tab.is-active {
+  background-color: var(--nb-white);
+  border: var(--nb-border-2);
+  box-shadow: 2px 2px 0 var(--nb-black);
+}
+
+.aw-module-tab-icon {
+  font-size: 18px;
+}
+
+/* Period Filter */
+.aw-period-filter-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.aw-period-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 8px 6px 10px;
+  background-color: var(--nb-white);
+  border: var(--nb-border-2);
+}
+
+.aw-period-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--nb-text-muted);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.aw-period-icon {
+  font-size: 16px;
+  color: var(--nb-black);
+}
+
+.aw-period-select {
+  min-width: 148px;
+  min-height: 34px;
+  padding: 0 30px 0 10px;
+  background-color: var(--nb-paper);
+  border: 1.5px solid var(--nb-black);
+  border-radius: 0;
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--nb-black);
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+
+.aw-period-select:hover:not(:disabled) {
+  background-color: var(--nb-yellow);
+}
+
+.aw-period-select:focus-visible {
+  outline: 3px solid var(--nb-focus);
+  outline-offset: 2px;
+}
+
+.aw-period-select:disabled {
+  background-color: var(--nb-muted);
+  color: var(--nb-disabled-text);
+  cursor: not-allowed;
+}
+
+.aw-period-custom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-left: 8px;
+  border-left: 1.5px solid var(--nb-black);
+}
+
+.aw-period-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.aw-period-field label {
+  font-family: var(--font-heading);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--nb-black);
+}
+
+.aw-period-input {
+  height: 34px;
+  padding: 0 8px;
+  background-color: var(--nb-white);
+  border: 1.5px solid var(--nb-black);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--nb-black);
+}
+
+.aw-period-input:disabled {
+  background-color: var(--nb-muted);
+}
+
+.aw-period-error {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #b42318;
+}
+
+/* Notices */
+.aw-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--aw-space-3);
+  padding: 14px 16px;
+  background-color: var(--nb-white);
+  border: var(--nb-border-2);
+  box-shadow: var(--nb-shadow-xs);
+}
+
+.aw-notice.is-error {
+  background-color: #fff1f0;
+  border-color: #b42318;
+}
+
+.aw-notice-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--nb-black);
+}
+
+.aw-notice-copy strong {
+  font-family: var(--font-heading);
+  font-size: 13.5px;
+}
+
+/* Calm Data Panels */
+.aw-panel {
+  min-width: 0;
+  background-color: var(--nb-white);
+  border: var(--nb-border-thin);
+  box-shadow: var(--nb-shadow-sm);
+}
+
+.aw-panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--aw-space-3);
+  padding: 16px 20px;
+  border-bottom: 1.5px solid #e2ded2;
+}
+
+.aw-panel-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--nb-black);
+}
+
+.aw-panel-description {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--nb-text-muted);
+}
+
+.aw-panel-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  background-color: var(--nb-paper);
+  border: 1.5px solid var(--nb-black);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--nb-black);
+}
+
+.aw-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aw-space-5);
+}
+
+.aw-link-btn {
+  padding: 4px 2px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid var(--nb-black);
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--nb-black);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--nb-duration-fast) ease;
+}
+
+.aw-link-btn:hover {
+  background-color: var(--nb-yellow);
+}
+
+/* Table Scroll Region */
+.aw-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.aw-table-scroll:focus-visible {
+  outline: 3px solid var(--nb-focus);
+  outline-offset: 2px;
+}
+
+/* Chart Shell */
+.aw-chart-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 20px 18px;
+}
+
+.aw-chart-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  font-size: 12.5px;
+  color: var(--nb-text-muted);
+}
+
+.aw-chart-meta-item strong {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--nb-black);
+}
+
+.aw-chart-canvas {
+  width: 100%;
+  height: 280px;
+  min-width: 0;
+}
+
+.aw-chart-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--nb-text-muted);
+}
+
+.aw-chart-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 220px;
+  padding: 24px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--nb-text-muted);
+}
+
+.aw-chart-empty .material-symbols-outlined {
+  font-size: 32px;
+  color: var(--nb-black);
+}
+
+.aw-chart-empty strong {
+  font-family: var(--font-heading);
+  font-size: 14px;
+  color: var(--nb-black);
+}
+
+.aw-chart-tooltip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  background-color: var(--nb-white);
+  border: var(--nb-border-2);
+  box-shadow: var(--nb-shadow-sm);
+  font-size: 12px;
+}
+
+.aw-chart-tooltip-title {
+  margin-bottom: 2px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--nb-black);
+}
+
+.aw-chart-tooltip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--nb-text-muted);
+}
+
+.aw-chart-tooltip-row strong {
+  font-family: var(--font-mono);
+  color: var(--nb-black);
+}
+
+@media (max-width: 767px) {
+  .aw-page-header {
+    padding: 16px;
+  }
+
+  .aw-page-title {
+    font-size: 22px;
+  }
+
+  .aw-toolbar {
+    align-items: stretch;
+  }
+
+  .aw-toolbar > .aw-period-filter-wrap {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .aw-period-filter {
+    align-items: stretch;
+  }
+
+  .aw-period-label {
+    padding-left: 2px;
+  }
+
+  .aw-period-select {
+    flex: 1 1 140px;
+    min-height: 40px;
+  }
+
+  .aw-period-custom {
+    width: 100%;
+    padding-top: 8px;
+    padding-left: 0;
+    border-top: 1.5px solid #e2ded2;
+    border-left: none;
+  }
+
+  .aw-period-field {
+    flex: 1 1 150px;
+  }
+
+  .aw-period-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 40px;
+  }
+
+  .aw-panel-header {
+    padding: 14px 16px;
+  }
+
+  .aw-chart-canvas {
+    height: 240px;
+  }
+
+  .aw-chart-shell {
+    padding: 14px 16px 16px;
+  }
+}

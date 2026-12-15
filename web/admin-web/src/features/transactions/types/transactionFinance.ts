@@ -6,10 +6,25 @@ export type TransactionTab = 'pesanan' | 'verifikasi' | 'laporan'
 
 export type FinanceTab = 'omzet' | 'settlement'
 
+export interface SettlementBatchTransaction {
+  id: string
+  transactionCode: string
+  orderNumber: string
+  customerName: string
+  customerEmail: string
+  paymentMethod: string
+  amount: number
+  amountFormatted: string
+  paidAt: string
+  itemCount: number
+}
+
 export interface SettlementRecord {
   id: string
   batchReference: string
   date: string
+  dateKey?: string
+  estimatedPayoutDate?: string
   totalGross: number
   totalGrossFormatted: string
   gatewayMdrFee: number
@@ -17,9 +32,10 @@ export interface SettlementRecord {
   netPayout: number
   netPayoutFormatted: string
   orderCount: number
-  destinationBank: string
-  bankAccountNumber: string
+  itemsCount?: number
+  paymentChannels?: string[]
   status: 'SETTLED' | 'PROCESSING' | 'SCHEDULED'
+  transactions?: SettlementBatchTransaction[]
 }
 
 export interface OrderItemSnapshot {

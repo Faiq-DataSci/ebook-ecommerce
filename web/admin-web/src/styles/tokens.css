@@ -98,6 +98,15 @@ body {
   font-family: var(--font-display);
 }
 
+.nb-app-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  vertical-align: middle;
+  user-select: none;
+}
+
 .material-symbols-outlined {
   font-variation-settings:
     'FILL' 0,

@@ -76,10 +76,10 @@ export function BiWarehouseMonitorView({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       {/* Bagian 1: Kondisi Data & Tombol Perbarui */}
-      <section className="bi-panel" aria-label="Pusat Data Laporan">
+      <section className="bi-panel" aria-label="Kualitas Data">
         <div className="bi-panel-header">
           <div>
-            <h2 className="bi-panel-title">Pusat Data Laporan</h2>
+            <h2 className="bi-panel-title">Kualitas Data</h2>
             <p className="bi-panel-desc">
               Semua angka penjualan dirangkum terpisah di sini agar laporan cepat dibuka tanpa
               membuat toko melambat saat pelanggan berbelanja.
@@ -196,14 +196,6 @@ export function BiWarehouseMonitorView({
             <h2 className="bi-panel-title">Riwayat Pembaruan Data</h2>
             <p className="bi-panel-desc">Daftar 10 kali pembaruan data laporan terakhir.</p>
           </div>
-          <button
-            type="button"
-            className="nb-btn bi-btn is-ghost is-compact"
-            onClick={onRefresh}
-            disabled={isLoading}
-          >
-            Muat Ulang
-          </button>
         </div>
 
         <div className="bi-table-wrap">

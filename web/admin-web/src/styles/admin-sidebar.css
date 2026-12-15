@@ -500,6 +500,79 @@
   margin-top: 0;
 }
 
+/* Collapsed Sidebar Flyout — submenu melayang di samping rail */
+@keyframes sidebarFlyoutIn {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.sidebar-flyout {
+  position: fixed;
+  z-index: 70;
+  width: 248px;
+  max-width: calc(100vw - 96px);
+  max-height: calc(100dvh - 16px);
+  display: flex;
+  flex-direction: column;
+  background-color: var(--nb-white);
+  border: var(--nb-border-3);
+  box-shadow: var(--nb-shadow-md);
+  animation: sidebarFlyoutIn 140ms var(--nb-ease-snap);
+}
+
+.sidebar-flyout-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  background-color: var(--nb-yellow);
+  border-bottom: var(--nb-border-2);
+  flex-shrink: 0;
+}
+
+.sidebar-flyout-title {
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--nb-black);
+}
+
+.sidebar-flyout-hint {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--nb-text-muted);
+}
+
+.sidebar-flyout-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.sidebar-flyout-link {
+  width: 100%;
+  min-height: 42px;
+  font-size: 13px;
+}
+
 /* Mobile Responsive Drawer (< 768px) */
 @media (max-width: 767px) {
   .admin-sidebar {
@@ -509,5 +582,9 @@
 
   .admin-sidebar.is-mobile-open {
     transform: translateX(0);
+  }
+
+  .sidebar-toggle-btn {
+    display: none;
   }
 }

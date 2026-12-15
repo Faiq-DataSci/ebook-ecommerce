@@ -1,10 +1,8 @@
-import { useState, type FC, type FormEvent } from 'react'
-import {
-  validateEmail,
-  validateLoginForm,
-  validatePassword,
-} from '../schemas/login.schema'
-import type { LoginCredentials, LoginValidationErrors } from '../types/auth.types'
+import type { FC } from 'react'
+import { Controller, useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { loginSchema } from '../schemas/login.schema'
+import type { LoginCredentials } from '../types/auth.types'
 import { EmailField } from './EmailField'
 import { PasswordField } from './PasswordField'
 
@@ -21,55 +19,22 @@ export const LoginForm: FC<LoginFormProps> = ({
   errorMessage,
   onClearError,
 }) => {
-  const [credentials, setCredentials] = useState<LoginCredentials>({
-    email: '',
-    password: '',
+  const {
+    control,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<LoginCredentials>({
+    resolver: zodResolver(loginSchema),
+    mode: 'onBlur',
+    reValidateMode: 'onChange',
+    defaultValues: {
+      email: '',
+      password: '',
+    },
   })
-  const [errors, setErrors] = useState<LoginValidationErrors>({})
-  const [touched, setTouched] = useState<{ email?: boolean; password?: boolean }>({})
 
-  const handleEmailChange = (val: string) => {
-    setCredentials((prev) => ({ ...prev, email: val }))
-    if (errorMessage && onClearError) {
-      onClearError()
-    }
-    if (touched.email) {
-      setErrors((prev) => ({ ...prev, email: validateEmail(val) ?? undefined }))
-    }
-  }
-
-  const handlePasswordChange = (val: string) => {
-    setCredentials((prev) => ({ ...prev, password: val }))
-    if (errorMessage && onClearError) {
-      onClearError()
-    }
-    if (touched.password) {
-      setErrors((prev) => ({ ...prev, password: validatePassword(val) ?? undefined }))
-    }
-  }
-
-  const handleEmailBlur = () => {
-    setTouched((prev) => ({ ...prev, email: true }))
-    setErrors((prev) => ({ ...prev, email: validateEmail(credentials.email) ?? undefined }))
-  }
-
-  const handlePasswordBlur = () => {
-    setTouched((prev) => ({ ...prev, password: true }))
-    setErrors((prev) => ({ ...prev, password: validatePassword(credentials.password) ?? undefined }))
-  }
-
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    setTouched({ email: true, password: true })
-
-    const validationErrors = validateLoginForm(credentials)
-    setErrors(validationErrors)
-
-    if (Object.keys(validationErrors).length > 0) {
-      return
-    }
-
-    await onSubmit(credentials)
+  const handleValidSubmit = async (values: LoginCredentials) => {
+    await onSubmit(values)
   }
 
   return (
@@ -87,21 +52,43 @@ export const LoginForm: FC<LoginFormProps> = ({
         </div>
       )}
 
-      <form onSubmit={handleSubmit} noValidate>
-        <EmailField
-          value={credentials.email}
-          error={errors.email}
-          disabled={isSubmitting}
-          onChange={handleEmailChange}
-          onBlur={handleEmailBlur}
+      <form onSubmit={handleSubmit(handleValidSubmit)} noValidate>
+        <Controller
+          name="email"
+          control={control}
+          render={({ field }) => (
+            <EmailField
+              value={field.value}
+              error={errors.email?.message}
+              disabled={isSubmitting}
+              onChange={(val) => {
+                field.onChange(val)
+                if (errorMessage && onClearError) {
+                  onClearError()
+                }
+              }}
+              onBlur={field.onBlur}
+            />
+          )}
         />
 
-        <PasswordField
-          value={credentials.password}
-          error={errors.password}
-          disabled={isSubmitting}
-          onChange={handlePasswordChange}
-          onBlur={handlePasswordBlur}
+        <Controller
+          name="password"
+          control={control}
+          render={({ field }) => (
+            <PasswordField
+              value={field.value}
+              error={errors.password?.message}
+              disabled={isSubmitting}
+              onChange={(val) => {
+                field.onChange(val)
+                if (errorMessage && onClearError) {
+                  onClearError()
+                }
+              }}
+              onBlur={field.onBlur}
+            />
+          )}
         />
 
         <button

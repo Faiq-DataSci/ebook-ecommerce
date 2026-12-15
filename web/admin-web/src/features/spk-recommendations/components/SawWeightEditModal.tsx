@@ -1,13 +1,19 @@
-import { useState } from 'react';
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { AdminDialog, AdminDialogTitle } from '../../../shared/components/ui'
+import {
+  sawWeightSchema,
+  type SawWeightFormValues,
+} from '../../../shared/schemas/adminForms.schema'
 import {
   SAW_CRITERION_FIELD_OPTIONS,
   type SawCriterionAdminRecord,
-} from '../types/spk.types';
+} from '../types/spk.types'
 
 interface SawWeightEditModalProps {
-  criterion: SawCriterionAdminRecord | null;
-  onClose: () => void;
-  onUpdateCriterionWeight: (id: string, newWeight: number) => void;
+  criterion: SawCriterionAdminRecord | null
+  onClose: () => void
+  onUpdateCriterionWeight: (id: string, newWeight: number) => void
 }
 
 export function SawWeightEditModal({
@@ -15,42 +21,56 @@ export function SawWeightEditModal({
   onClose,
   onUpdateCriterionWeight,
 }: SawWeightEditModalProps) {
-  const [weightInput, setWeightInput] = useState<string>(
-    criterion ? criterion.weight.toFixed(2) : '0.40',
-  );
-  const [errorMsg, setErrorMsg] = useState<string>('');
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<SawWeightFormValues>({
+    resolver: zodResolver(sawWeightSchema),
+    mode: 'onChange',
+    values: {
+      weight: criterion ? criterion.weight.toFixed(2) : '0.40',
+    },
+  })
 
-  if (!criterion) return null;
+  if (!criterion) return null
 
   const fieldLabel =
-    SAW_CRITERION_FIELD_OPTIONS.find((opt) => opt.value === criterion.field)?.label ??
-    criterion.field;
+    SAW_CRITERION_FIELD_OPTIONS.find((opt) => opt.value === criterion.field)
+      ?.label ?? criterion.field
 
-  const handleSave = () => {
-    const parsed = parseFloat(weightInput);
-    if (isNaN(parsed) || parsed <= 0 || parsed > 1.0) {
-      setErrorMsg('Isi bobot dengan angka antara 0,01 sampai 1,00.');
-      return;
-    }
-    onUpdateCriterionWeight(criterion.id, Number(parsed.toFixed(2)));
-    onClose();
-  };
+  const handleSave = (values: SawWeightFormValues) => {
+    const parsed = Number.parseFloat(values.weight.replace(',', '.'))
+    onUpdateCriterionWeight(criterion.id, Number(parsed.toFixed(2)))
+    onClose()
+  }
 
   return (
-    <div className="tf-modal-overlay" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="tf-modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '520px' }}>
-        <div className="tf-modal-header">
-          <span className="tf-modal-title">Ubah Bobot: {criterion.name}</span>
-          <button
-            type="button"
-            className="tf-action-btn"
-            style={{ height: 32, padding: '0 10px', fontSize: 11 }}
-            onClick={onClose}
-          >
-            Tutup
-          </button>
-        </div>
+    <AdminDialog
+      open
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose()
+      }}
+      overlayClassName="tf-modal-overlay"
+      contentClassName="tf-modal-content"
+      contentStyle={{ maxWidth: '520px' }}
+      accessibleDescription="Ubah nilai bobot kriteria penilaian SAW sementara sebelum disimpan."
+    >
+      <div className="tf-modal-header">
+        <AdminDialogTitle className="tf-modal-title">
+          Ubah Bobot: {criterion.name}
+        </AdminDialogTitle>
+        <button
+          type="button"
+          className="tf-action-btn"
+          style={{ height: 32, padding: '0 10px', fontSize: 11 }}
+          onClick={onClose}
+        >
+          Tutup
+        </button>
+      </div>
 
+      <form onSubmit={handleSubmit(handleSave)} noValidate>
         <div className="tf-modal-body" style={{ gap: '16px' }}>
           <div
             style={{
@@ -59,13 +79,31 @@ export function SawWeightEditModal({
               border: '2px solid var(--nb-black)',
             }}
           >
-            <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--nb-text-muted)' }}>
+            <div
+              style={{
+                fontSize: '12px',
+                fontWeight: 700,
+                color: 'var(--nb-text-muted)',
+              }}
+            >
               ATURAN PENILAIAN
             </div>
-            <div style={{ fontSize: '13.5px', fontWeight: 800, marginTop: '2px' }}>
+            <div
+              style={{
+                fontSize: '13.5px',
+                fontWeight: 800,
+                marginTop: '2px',
+              }}
+            >
               {criterion.name} ({fieldLabel})
             </div>
-            <div style={{ fontSize: '12px', color: 'var(--nb-text-muted)', marginTop: '4px' }}>
+            <div
+              style={{
+                fontSize: '12px',
+                color: 'var(--nb-text-muted)',
+                marginTop: '4px',
+              }}
+            >
               {criterion.type === 'COST'
                 ? 'Semakin rendah angkanya (misalnya harga lebih terjangkau), semakin tinggi nilainya.'
                 : 'Semakin tinggi angkanya (misalnya rating atau penjualan lebih tinggi), semakin besar nilainya.'}
@@ -91,11 +129,9 @@ export function SawWeightEditModal({
               step="0.05"
               min="0.01"
               max="1.00"
-              value={weightInput}
-              onChange={(e) => {
-                setWeightInput(e.target.value);
-                setErrorMsg('');
-              }}
+              aria-invalid={Boolean(errors.weight)}
+              aria-describedby={errors.weight ? 'weight-input-error' : undefined}
+              {...register('weight')}
               style={{
                 width: '100%',
                 height: '42px',
@@ -108,9 +144,18 @@ export function SawWeightEditModal({
                 backgroundColor: 'var(--nb-white)',
               }}
             />
-            {errorMsg && (
-              <div style={{ fontSize: '12px', color: 'var(--nb-pink)', fontWeight: 700, marginTop: '4px' }}>
-                {errorMsg}
+            {errors.weight?.message && (
+              <div
+                id="weight-input-error"
+                role="alert"
+                style={{
+                  fontSize: '12px',
+                  color: '#B42318',
+                  fontWeight: 700,
+                  marginTop: '6px',
+                }}
+              >
+                {errors.weight.message}
               </div>
             )}
           </div>
@@ -124,16 +169,21 @@ export function SawWeightEditModal({
               lineHeight: 1.45,
             }}
           >
-            <strong>Catatan:</strong> Perubahan ini baru berlaku sementara. Klik &ldquo;Simpan Pengaturan&rdquo; setelah total semua bobot pas 100% (1,00) agar urutan rekomendasi di toko diperbarui.
+            <strong>Catatan:</strong> Perubahan ini baru berlaku sementara. Klik
+            &ldquo;Simpan Pengaturan&rdquo; setelah total semua bobot pas 100%
+            (1,00) agar urutan rekomendasi di toko diperbarui.
           </div>
         </div>
 
         <div className="tf-modal-footer">
           <button
-            type="button"
+            type="submit"
             className="tf-action-btn"
-            style={{ backgroundColor: 'var(--nb-yellow)', minHeight: '38px', padding: '0 20px' }}
-            onClick={handleSave}
+            style={{
+              backgroundColor: 'var(--nb-yellow)',
+              minHeight: '38px',
+              padding: '0 20px',
+            }}
           >
             <span>Terapkan Sementara</span>
           </button>
@@ -146,7 +196,7 @@ export function SawWeightEditModal({
             Batal
           </button>
         </div>
-      </div>
-    </div>
-  );
+      </form>
+    </AdminDialog>
+  )
 }

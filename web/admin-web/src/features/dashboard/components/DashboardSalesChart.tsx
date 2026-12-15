@@ -1,10 +1,40 @@
-import { useState } from 'react'
+import { useMemo } from 'react'
+import {
+  Bar,
+  CartesianGrid,
+  ComposedChart,
+  LabelList,
+  Line,
+  Rectangle,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+  type BarShapeProps,
+  type TooltipContentProps,
+} from 'recharts'
+import {
+  ChartTooltipFrame,
+  type ChartTooltipRow,
+} from '../../../shared/components/charts/ChartTooltipFrame'
+import { formatRupiah } from '../../../shared/utils/formatters'
+import { formatCompactRupiahAxis } from '../../business-intelligence/utils/biChartData'
+import {
+  BI_AXIS_LINE_STYLE,
+  BI_AXIS_TICK_STYLE,
+  BI_CHART_COLORS,
+  BI_GRID_STYLE,
+} from '../../business-intelligence/components/charts/biChartTheme'
 import type { DailySalesPoint } from '../types/dashboard'
+import {
+  buildDashboardWeeklySalesModel,
+  type DashboardWeeklyBarPoint,
+} from '../utils/dashboardChartData'
 
 interface DashboardSalesChartProps {
   chartSeries: DailySalesPoint[]
   weeklyTotalFormatted: string
-  yAxisLabels: string[]
+  yAxisLabels?: string[]
   peakPoint: DailySalesPoint
   averageDailyFormatted: string
   isSyncing: boolean
@@ -12,31 +42,103 @@ interface DashboardSalesChartProps {
   onSyncData: (isManual?: boolean) => void
 }
 
+function renderPaidBarShape(props: BarShapeProps) {
+  const payload = props.payload as DashboardWeeklyBarPoint | undefined
+  if (!payload || payload.paidAmount <= 0) return null
+  return (
+    <Rectangle
+      {...props}
+      fill={BI_CHART_COLORS.yellow}
+      stroke={BI_CHART_COLORS.ink}
+      strokeWidth={payload.isPeak ? 2.25 : 1.5}
+      radius={0}
+    />
+  )
+}
+
+function renderPendingBarShape(props: BarShapeProps) {
+  const payload = props.payload as DashboardWeeklyBarPoint | undefined
+  if (!payload || payload.pendingAmount <= 0) return null
+  return (
+    <Rectangle
+      {...props}
+      fill={BI_CHART_COLORS.blue}
+      stroke={BI_CHART_COLORS.ink}
+      strokeWidth={payload.isPeak ? 2.25 : 1.5}
+      radius={0}
+    />
+  )
+}
+
 export function DashboardSalesChart({
   chartSeries,
   weeklyTotalFormatted,
-  yAxisLabels,
   peakPoint,
   averageDailyFormatted,
   isSyncing,
   lastSyncTime,
   onSyncData,
 }: DashboardSalesChartProps) {
-  const [hoveredBarIndex, setHoveredBarIndex] = useState<number | null>(null)
+  const model = useMemo(
+    () => buildDashboardWeeklySalesModel(chartSeries),
+    [chartSeries],
+  )
+
+  const yDomainMax = Math.ceil(model.maxTotal * 1.18)
+
+  const renderTooltip = (props: TooltipContentProps) => {
+    if (!props.active || !props.payload || props.payload.length === 0) {
+      return null
+    }
+    const raw = props.payload[0]?.payload as DashboardWeeklyBarPoint | undefined
+    if (!raw) return null
+
+    const rows: ChartTooltipRow[] = [
+      {
+        label: 'Total Penjualan',
+        value: formatRupiah(raw.totalAmount),
+        strong: true,
+      },
+      {
+        label: 'Transaksi Lunas',
+        value: formatRupiah(raw.paidAmount),
+        swatchColor: BI_CHART_COLORS.yellow,
+      },
+      {
+        label: 'Menunggu Bayar',
+        value: formatRupiah(raw.pendingAmount),
+        swatchColor: BI_CHART_COLORS.blue,
+      },
+    ]
+
+    const title =
+      raw.dateLabel !== raw.day ? `${raw.day}, ${raw.dateLabel}` : raw.day
+
+    return (
+      <ChartTooltipFrame
+        title={title}
+        badge={
+          raw.isPeak
+            ? { text: raw.peakBadge || 'Puncak', tone: 'actual' }
+            : { text: 'Harian', tone: 'neutral' }
+        }
+        rows={rows}
+        footer={`${raw.paidTooltip} | ${raw.pendingTooltip}`}
+      />
+    )
+  }
 
   return (
     <div className="chart-card">
       <div className="chart-card-header">
         <div className="chart-title-group">
           <div className="chart-title-row">
-            <h2 className="chart-heading">
-              MONITORING PENJUALAN MINGGUAN
-            </h2>
+            <h2 className="chart-heading">MONITORING PENJUALAN MINGGUAN</h2>
             <div
               className="badge-live-sync"
               title="Sinkronisasi real-time dengan database PostgreSQL Supabase aktif"
             >
-              <span className="live-pulse-dot" aria-hidden="true" />
+              <span className="live-solid-dot" aria-hidden="true" />
               <span>REAL-TIME DB</span>
             </div>
             <button
@@ -50,10 +152,16 @@ export function DashboardSalesChart({
             </button>
           </div>
           <p className="chart-subtitle">
-            Omzet &amp; Volume Transaksi (Senin - Minggu) • Sumber Database PostgreSQL
+            Omzet Lunas dan Menunggu Pembayaran (Senin s/d Minggu) · Database
+            PostgreSQL
             {lastSyncTime && (
               <span className="chart-sync-time">
-                • Terakhir Sinkron: {lastSyncTime.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                · Terakhir sinkron:{' '}
+                {lastSyncTime.toLocaleTimeString('id-ID', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  second: '2-digit',
+                })}
               </span>
             )}
           </p>
@@ -63,14 +171,14 @@ export function DashboardSalesChart({
           <div className="chart-legend-pill">
             <span
               className="legend-swatch"
-              style={{ backgroundColor: '#FFD23F' }}
+              style={{ backgroundColor: BI_CHART_COLORS.yellow }}
             />
-            <span>Transaksi Lunas (PAID)</span>
+            <span>Transaksi Lunas</span>
           </div>
           <div className="chart-legend-pill">
             <span
               className="legend-swatch"
-              style={{ backgroundColor: '#74B9FF' }}
+              style={{ backgroundColor: BI_CHART_COLORS.blue }}
             />
             <span>Menunggu Pembayaran</span>
           </div>
@@ -78,108 +186,95 @@ export function DashboardSalesChart({
         </div>
       </div>
 
-      {/* Stacked Bar Chart with Neubrutalist Y-Axis Gridlines */}
+      {/* Grafik Batang Bertumpuk Recharts (Konsisten dengan Panel BI) */}
       <div className="chart-plot-box">
-        <div className="chart-plot-inner">
-          <div className="chart-y-grid" aria-hidden="true">
-            {yAxisLabels.map((label) => {
-              const isZero = label === '0'
-              return (
-                <div key={label} className="chart-y-row">
-                  <span
-                    className={`chart-y-label ${isZero ? 'is-zero' : ''}`}
-                  >
-                    {label}
-                  </span>
-                  <div
-                    className={`chart-y-line ${isZero ? 'is-zero' : ''}`}
-                  />
-                </div>
-              )
-            })}
-          </div>
-
-          <div className="chart-bars-row">
-            {chartSeries.map((point, idx) => {
-              const isHovered = hoveredBarIndex === idx
-              return (
-                <div
-                  key={point.day}
-                  className={`chart-bar-col ${isHovered ? 'is-hovered' : ''}`}
-                  onMouseEnter={() => setHoveredBarIndex(idx)}
-                  onMouseLeave={() => setHoveredBarIndex(null)}
-                  tabIndex={0}
-                  role="region"
-                  aria-label={`Data penjualan ${point.day}: ${point.totalLabel}`}
+        <div
+          className="dashboard-recharts-surface"
+          role="region"
+          aria-label="Grafik penjualan mingguan Senin sampai Minggu"
+        >
+          <div className="dashboard-recharts-canvas">
+            <ResponsiveContainer
+              width="100%"
+              height="100%"
+              minWidth={0}
+              initialDimension={{ width: 640, height: 296 }}
+            >
+              <ComposedChart
+                data={model.points}
+                margin={{ top: 28, right: 12, left: 4, bottom: 6 }}
+              >
+                <CartesianGrid vertical={false} {...BI_GRID_STYLE} />
+                <XAxis
+                  dataKey="day"
+                  tick={{
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: 12,
+                    fontWeight: 800,
+                    fill: BI_CHART_COLORS.ink,
+                  }}
+                  axisLine={BI_AXIS_LINE_STYLE}
+                  tickLine={false}
+                />
+                <YAxis
+                  domain={[0, yDomainMax]}
+                  tickFormatter={formatCompactRupiahAxis}
+                  tick={BI_AXIS_TICK_STYLE}
+                  axisLine={BI_AXIS_LINE_STYLE}
+                  tickLine={{ stroke: BI_CHART_COLORS.ink }}
+                  width={74}
+                />
+                <Tooltip
+                  content={renderTooltip}
+                  cursor={{ fill: 'rgba(255, 210, 63, 0.16)' }}
+                  isAnimationActive={false}
+                />
+                <Bar
+                  dataKey="paidAmount"
+                  stackId="weekly"
+                  name="Transaksi Lunas"
+                  maxBarSize={48}
+                  shape={renderPaidBarShape}
+                  isAnimationActive={false}
+                />
+                <Bar
+                  dataKey="pendingAmount"
+                  stackId="weekly"
+                  name="Menunggu Pembayaran"
+                  maxBarSize={48}
+                  shape={renderPendingBarShape}
+                  isAnimationActive={false}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="totalAmount"
+                  stroke="none"
+                  dot={false}
+                  activeDot={false}
+                  tooltipType="none"
+                  isAnimationActive={false}
                 >
-                  {/* Interactive Tooltip Popover on Hover */}
-                  {isHovered && (
-                    <div className="chart-hover-popover" role="tooltip">
-                      <span className="chart-hover-title">
-                        {point.day} {point.isPeak ? '• PUNCAK SEPEKAN' : '• PENJUALAN'}
-                      </span>
-                      <span className="chart-hover-value">
-                        {point.totalLabel}
-                      </span>
-                      <div className="chart-hover-row">
-                        <span
-                          className="chart-hover-dot"
-                          style={{ backgroundColor: '#FFD23F' }}
-                        />
-                        <span>{point.regulerTooltip}</span>
-                      </div>
-                      <div className="chart-hover-row">
-                        <span
-                          className="chart-hover-dot"
-                          style={{ backgroundColor: '#74B9FF' }}
-                        />
-                        <span>{point.bundlingTooltip}</span>
-                      </div>
-                    </div>
-                  )}
-
-                  {point.isPeak ? (
-                    <div className="chart-peak-group">
-                      <span className="chart-peak-badge">
-                        {point.peakBadge}
-                      </span>
-                      <span className="chart-peak-value">
-                        {point.totalLabel}
-                      </span>
-                    </div>
-                  ) : (
-                    <span className="chart-bar-value-tag">
-                      {point.totalLabel}
-                    </span>
-                  )}
-
-                  <div
-                    className="chart-bar-stack"
-                    style={{ height: `${point.heightPercent}%` }}
-                  >
-                    <div
-                      className="chart-segment-reguler"
-                      style={{ height: `${point.regulerPercent}%` }}
-                      title={point.regulerTooltip}
-                    />
-                    <div
-                      className="chart-segment-bundling"
-                      style={{ height: `${point.bundlingPercent}%` }}
-                      title={point.bundlingTooltip}
-                    />
-                  </div>
-
-                  <span
-                    className={`chart-day-label ${
-                      point.isPeak ? 'is-peak' : ''
-                    }`}
-                  >
-                    {point.day}
-                  </span>
-                </div>
-              )
-            })}
+                  <LabelList
+                    dataKey="topLabel"
+                    position="top"
+                    offset={8}
+                    style={{
+                      fontFamily: 'var(--font-mono)',
+                      fontSize: 11,
+                      fontWeight: 800,
+                      fill: BI_CHART_COLORS.ink,
+                    }}
+                  />
+                </Line>
+              </ComposedChart>
+            </ResponsiveContainer>
           </div>
+
+          {!model.hasSales && (
+            <div className="dashboard-chart-empty-note">
+              Belum ada transaksi penjualan pada pekan ini.
+            </div>
+          )}
         </div>
       </div>
 

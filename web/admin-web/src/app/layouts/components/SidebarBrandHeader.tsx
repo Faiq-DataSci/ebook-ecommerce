@@ -1,3 +1,5 @@
+import { AppIcon } from '../../../shared/components/ui'
+
 interface SidebarBrandHeaderProps {
   isCollapsed: boolean
   onNavigateDashboard: () => void
@@ -41,15 +43,16 @@ export function SidebarBrandHeader({
           aria-expanded={!isCollapsed}
           onClick={onToggleCollapse}
         >
-          <span
+          <AppIcon
             id="sidebar-toggle-icon"
-            className="material-symbols-outlined sidebar-toggle-icon"
-            aria-hidden="true"
-          >
-            {isCollapsed
-              ? 'keyboard_double_arrow_right'
-              : 'keyboard_double_arrow_left'}
-          </span>
+            name={
+              isCollapsed
+                ? 'keyboard_double_arrow_right'
+                : 'keyboard_double_arrow_left'
+            }
+            size={18}
+            className="sidebar-toggle-icon"
+          />
         </button>
       </div>
     </div>

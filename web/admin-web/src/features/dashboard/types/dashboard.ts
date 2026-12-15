@@ -6,6 +6,8 @@ export interface KpiStatItem {
   headerBg: string
   icon?: string
   value: string
+  numericValue?: number
+  numericFormat?: 'currency' | 'number'
   deltaBadgeText: string
   deltaBadgeBg: string
   deltaBadgeColor: string

@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
 import { formatRupiah } from '../../../shared/utils/formatters'
+import { BiForecastChart } from './charts/BiForecastChart'
+import { BiRfmDistributionChart } from './charts/BiRfmDistributionChart'
 import { BiInsightsSkeleton } from './BiSkeletons'
 import type {
   BiCustomerRfmResponse,
@@ -32,12 +34,6 @@ const TREND_LABELS: Record<BiForecastResponse['trendDirection'], string> = {
   STABLE: 'Stabil',
 }
 
-function formatCompactRp(value: number): string {
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}jt`
-  if (value >= 1_000) return `${Math.round(value / 1_000)}rb`
-  return String(Math.round(value))
-}
-
 export function BiRfmForecastView({
   forecast,
   rfm,
@@ -50,102 +46,6 @@ export function BiRfmForecastView({
   onLoadMoreCustomers,
 }: BiRfmForecastViewProps) {
   const [searchQuery, setSearchQuery] = useState('')
-  const svgChart = useMemo(() => {
-    if (!forecast || (forecast.history.length === 0 && forecast.forecast.length === 0)) {
-      return null
-    }
-
-    const histSlice = forecast.history.slice(-30)
-    const foreSlice = forecast.forecast
-    const totalPoints = histSlice.length + foreSlice.length
-    if (totalPoints === 0) return null
-
-    const width = 840
-    const height = 292
-    const padLeft = 84
-    const padRight = 24
-    const padTop = 20
-    const padBottom = 64
-    const plotW = width - padLeft - padRight
-    const plotH = height - padTop - padBottom
-
-    const maxRevenue = Math.max(
-      50_000,
-      ...histSlice.map((p) => p.revenue),
-      ...foreSlice.map((p) => p.upperBoundRevenue),
-    )
-
-    const xAt = (idx: number) =>
-      totalPoints === 1
-        ? padLeft + plotW / 2
-        : padLeft + (idx / (totalPoints - 1)) * plotW
-    const yAt = (val: number) => padTop + plotH - (Math.max(0, val) / maxRevenue) * plotH
-
-    const histPoints = histSlice.map((pt, idx) => ({
-      x: xAt(idx),
-      y: yAt(pt.revenue),
-      date: pt.date,
-      value: pt.revenue,
-    }))
-
-    const forePoints = foreSlice.map((pt, idx) => {
-      const globalIdx = histSlice.length + idx
-      return {
-        x: xAt(globalIdx),
-        y: yAt(pt.projectedRevenue),
-        yLow: yAt(pt.lowerBoundRevenue),
-        yHigh: yAt(pt.upperBoundRevenue),
-        date: pt.date,
-        value: pt.projectedRevenue,
-      }
-    })
-
-    const histPolyline = histPoints.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')
-    const bridgeStart = histPoints[histPoints.length - 1]
-    const forePolyline = [...(bridgeStart ? [bridgeStart] : []), ...forePoints]
-      .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`)
-      .join(' ')
-
-    const bandPolygon =
-      forePoints.length > 0
-        ? [
-            ...forePoints.map((p) => `${p.x.toFixed(1)},${p.yHigh.toFixed(1)}`),
-            ...[...forePoints]
-              .reverse()
-              .map((p) => `${p.x.toFixed(1)},${p.yLow.toFixed(1)}`),
-          ].join(' ')
-        : ''
-
-    const yTicks = [0, 0.25, 0.5, 0.75, 1].map((ratio) => ({
-      y: yAt(maxRevenue * ratio),
-      label: formatCompactRp(maxRevenue * ratio),
-    }))
-
-    const allDates = [...histSlice.map((p) => p.date), ...foreSlice.map((p) => p.date)]
-    const step = Math.max(1, Math.ceil(allDates.length / 6))
-    const xTicks = allDates
-      .map((date, idx) => ({ idx, date, x: xAt(idx) }))
-      .filter((_item, i) => i % step === 0 || i === allDates.length - 1)
-
-    const splitX = bridgeStart ? bridgeStart.x : padLeft
-
-    return {
-      width,
-      height,
-      padLeft,
-      padRight,
-      padTop,
-      plotH,
-      histPoints,
-      forePoints,
-      histPolyline,
-      forePolyline,
-      bandPolygon,
-      yTicks,
-      xTicks,
-      splitX,
-    }
-  }, [forecast])
 
   const filteredCustomers = useMemo(() => {
     const customers = rfm?.customers ?? []
@@ -267,169 +167,7 @@ export function BiRfmForecastView({
               </article>
             </div>
 
-            {svgChart && (
-              <div className="bi-svg-wrap">
-                <svg
-                  viewBox={`0 0 ${svgChart.width} ${svgChart.height}`}
-                  width="100%"
-                  role="img"
-                  aria-label="Grafik omzet aktual dan perkiraan penjualan harian"
-                  style={{ display: 'block', minWidth: 580 }}
-                >
-                  {svgChart.yTicks.map((tick) => (
-                    <g key={tick.label}>
-                      <line
-                        x1={svgChart.padLeft}
-                        y1={tick.y}
-                        x2={svgChart.width - svgChart.padRight}
-                        y2={tick.y}
-                        stroke="#E2E2E2"
-                        strokeWidth={1}
-                      />
-                      <text
-                        x={svgChart.padLeft - 10}
-                        y={tick.y + 4}
-                        textAnchor="end"
-                        fontSize={11}
-                        fontFamily="var(--font-mono)"
-                        fill="#3D3D3D"
-                      >
-                        {tick.label}
-                      </text>
-                    </g>
-                  ))}
-
-                  <line
-                    x1={svgChart.splitX}
-                    y1={svgChart.padTop}
-                    x2={svgChart.splitX}
-                    y2={svgChart.padTop + svgChart.plotH}
-                    stroke="#000000"
-                    strokeWidth={1.5}
-                    strokeDasharray="4 4"
-                  />
-
-                  {svgChart.bandPolygon && (
-                    <polygon points={svgChart.bandPolygon} fill="#74B9FF" fillOpacity={0.25} />
-                  )}
-
-                  {svgChart.histPolyline && (
-                    <polyline
-                      fill="none"
-                      stroke="#000000"
-                      strokeWidth={2.5}
-                      points={svgChart.histPolyline}
-                    />
-                  )}
-
-                  {svgChart.forePolyline && (
-                    <polyline
-                      fill="none"
-                      stroke="#1D4ED8"
-                      strokeWidth={2.5}
-                      strokeDasharray="6 4"
-                      points={svgChart.forePolyline}
-                    />
-                  )}
-
-                  {svgChart.histPoints.map((pt) => (
-                    <circle
-                      key={`h-${pt.date}`}
-                      cx={pt.x}
-                      cy={pt.y}
-                      r={4}
-                      fill="#FFD23F"
-                      stroke="#000000"
-                      strokeWidth={1.5}
-                    >
-                      <title>{`${pt.date} (Aktual): ${formatRupiah(pt.value)}`}</title>
-                    </circle>
-                  ))}
-
-                  {svgChart.forePoints.map((pt) => (
-                    <rect
-                      key={`f-${pt.date}`}
-                      x={pt.x - 3.5}
-                      y={pt.y - 3.5}
-                      width={7}
-                      height={7}
-                      fill="#74B9FF"
-                      stroke="#000000"
-                      strokeWidth={1.5}
-                    >
-                      <title>{`${pt.date} (Perkiraan): ${formatRupiah(pt.value)}`}</title>
-                    </rect>
-                  ))}
-
-                  <line
-                    x1={svgChart.padLeft}
-                    y1={svgChart.padTop + svgChart.plotH}
-                    x2={svgChart.width - svgChart.padRight}
-                    y2={svgChart.padTop + svgChart.plotH}
-                    stroke="#000000"
-                    strokeWidth={2}
-                  />
-                  {svgChart.xTicks.map((tick) => (
-                    <text
-                      key={`x-${tick.idx}`}
-                      x={tick.x}
-                      y={svgChart.height - 38}
-                      textAnchor="middle"
-                      fontSize={11}
-                      fontFamily="var(--font-mono)"
-                      fill="#000000"
-                    >
-                      {tick.date.slice(5)}
-                    </text>
-                  ))}
-
-                  {/* Judul sumbu X */}
-                  <text
-                    x={(svgChart.width + svgChart.padLeft - svgChart.padRight) / 2}
-                    y={svgChart.height - 12}
-                    textAnchor="middle"
-                    fontSize={12}
-                    fontWeight={700}
-                    fontFamily="var(--font-heading)"
-                    fill="#000000"
-                  >
-                    Tanggal
-                  </text>
-
-                  {/* Judul sumbu Y */}
-                  <text
-                    transform={`rotate(-90 16 ${svgChart.padTop + svgChart.plotH / 2})`}
-                    x={16}
-                    y={svgChart.padTop + svgChart.plotH / 2}
-                    textAnchor="middle"
-                    fontSize={12}
-                    fontWeight={700}
-                    fontFamily="var(--font-heading)"
-                    fill="#000000"
-                  >
-                    Omzet (Rp)
-                  </text>
-                </svg>
-
-                <div className="bi-svg-legend" style={{ marginTop: 12 }}>
-                  <span className="bi-legend-item">
-                    <span className="bi-legend-swatch" style={{ backgroundColor: '#FFD23F' }} />
-                    Penjualan Aktual
-                  </span>
-                  <span className="bi-legend-item">
-                    <span
-                      className="bi-legend-swatch"
-                      style={{ backgroundColor: 'rgba(116, 185, 255, 0.35)' }}
-                    />
-                    Rentang Kemungkinan Perkiraan
-                  </span>
-                  <span className="bi-legend-item">
-                    <span className="bi-legend-swatch" style={{ backgroundColor: '#74B9FF' }} />
-                    Garis Perkiraan
-                  </span>
-                </div>
-              </div>
-            )}
+            <BiForecastChart forecast={forecast} />
 
             <div className="bi-notice-box is-info">
               <span>{forecast.disclaimer}</span>
@@ -489,6 +227,15 @@ export function BiRfmForecastView({
                 </span>
               </div>
             </div>
+
+            <BiRfmDistributionChart
+              rfm={rfm}
+              selectedSegment={selectedSegment}
+              onSelectSegment={(next) => {
+                onSelectSegment(next)
+                setSearchQuery('')
+              }}
+            />
 
             <div className="bi-rfm-grid">
               {rfm.segments.map((seg) => {

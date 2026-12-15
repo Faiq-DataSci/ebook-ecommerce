@@ -549,247 +549,46 @@
   box-shadow: var(--nb-shadow-xs);
 }
 
-/* Stacked Bar Plot Area */
+/* Stacked Bar Plot Area (Recharts, konsisten dengan panel BI) */
 .chart-plot-box {
-  padding: 20px;
+  padding: 16px;
   border: var(--nb-border-2);
   position: relative;
   background-color: var(--nb-paper);
   box-shadow: var(--nb-shadow-sm);
 }
 
-.chart-plot-inner {
-  position: relative;
-  height: 288px;
+.dashboard-recharts-surface {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-}
-
-.chart-y-grid {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  pointer-events: none;
-  padding-bottom: 32px;
-}
-
-.chart-y-row {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.chart-y-label {
-  width: 40px;
-  text-align: right;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 700;
-  color: #525252;
-  flex-shrink: 0;
-}
-
-.chart-y-label.is-zero {
-  font-weight: 900;
-  color: var(--nb-black);
-}
-
-.chart-y-line {
-  flex: 1;
-  border-bottom: 1px dashed rgba(0, 0, 0, 0.3);
-}
-
-.chart-y-line.is-zero {
-  border-bottom: var(--nb-border-2);
-}
-
-.chart-bars-row {
-  position: relative;
-  z-index: 10;
-  height: 100%;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  padding-left: 48px;
-  padding-right: 8px;
-  padding-bottom: 32px;
-  gap: 16px;
-}
-
-.chart-bar-col {
-  flex: 1;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  cursor: pointer;
-  position: relative;
-}
-
-.chart-bar-value-tag {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 900;
-  padding: 2px 6px;
-  margin-bottom: 6px;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 12px 10px;
   background-color: var(--nb-white);
   border: var(--nb-border-15);
-  box-shadow: 1px 1px 0 #000000;
-  color: var(--nb-black);
-  white-space: nowrap;
-  transition: all 0.15s var(--nb-ease-snap);
 }
 
-.chart-hover-popover {
-  position: absolute;
-  bottom: calc(100% + 6px);
-  left: 50%;
-  transform: translateX(-50%);
-  background-color: var(--nb-white);
-  border: var(--nb-border-2);
-  box-shadow: var(--nb-shadow-md);
-  padding: 8px 12px;
-  z-index: 60;
-  white-space: nowrap;
-  pointer-events: none;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.dashboard-recharts-canvas {
+  width: 100%;
+  min-width: 0;
+  height: 296px;
 }
 
-.chart-hover-title {
-  font-family: var(--font-heading);
-  font-size: 11px;
-  font-weight: 900;
-  text-transform: uppercase;
-  color: var(--nb-black);
-  border-bottom: 1.5px solid #000000;
-  padding-bottom: 3px;
-  letter-spacing: 0.03em;
+.dashboard-recharts-canvas .recharts-wrapper:focus-visible,
+.dashboard-recharts-canvas svg:focus-visible {
+  outline: 3px solid var(--nb-focus);
+  outline-offset: 2px;
 }
 
-.chart-hover-value {
+.dashboard-chart-empty-note {
+  text-align: center;
   font-family: var(--font-mono);
-  font-size: 14px;
-  font-weight: 900;
-  color: var(--nb-black);
-}
-
-.chart-hover-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
-  color: #333333;
-}
-
-.chart-hover-dot {
-  width: 8px;
-  height: 8px;
-  border: 1px solid #000000;
-  display: inline-block;
-  flex-shrink: 0;
-}
-
-.chart-peak-group {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-bottom: 4px;
-}
-
-.chart-peak-badge {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 900;
-  padding: 2px 6px;
-  color: var(--nb-black);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  line-height: 1;
-  margin-bottom: 2px;
-  background-color: var(--nb-pink);
-  border: var(--nb-border-15);
-  box-shadow: 1px 1px 0 #000000;
-}
-
-.chart-peak-value {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 900;
-  padding: 2px 6px;
-  color: var(--nb-black);
-  line-height: 1;
-  background-color: var(--nb-yellow);
-  border: var(--nb-border-15);
-  box-shadow: 1px 1px 0 #000000;
-}
-
-.chart-bar-stack {
-  width: 100%;
-  max-width: 44px;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  border-radius: 0;
-  transition:
-    transform 0.16s var(--nb-ease-snap),
-    height 0.3s var(--nb-ease-snap);
-}
-
-.chart-bar-col:hover .chart-bar-stack,
-.chart-bar-col.is-hovered .chart-bar-stack {
-  transform: translateY(-6px);
-}
-
-.chart-bar-col:hover .chart-bar-value-tag,
-.chart-bar-col.is-hovered .chart-bar-value-tag {
-  transform: translateY(-3px);
-  background-color: var(--nb-yellow);
-  box-shadow: 2px 2px 0 #000000;
-}
-
-.chart-segment-reguler {
-  width: 100%;
-  border: 2px solid #000000;
-  background-color: var(--nb-yellow);
-  box-shadow: 2px 2px 0 #000000;
-}
-
-.chart-segment-bundling {
-  width: 100%;
-  border-left: 2px solid #000000;
-  border-right: 2px solid #000000;
-  border-bottom: 2px solid #000000;
-  background-color: var(--nb-blue);
-  box-shadow: 2px 2px 0 #000000;
-}
-
-.chart-day-label {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--nb-black);
-  margin-top: 10px;
-  padding: 2px 8px;
-  border: var(--nb-border-1);
-  background-color: var(--nb-white);
-  position: absolute;
-  bottom: -2px;
-}
-
-.chart-day-label.is-peak {
-  font-weight: 900;
-  border: var(--nb-border-2);
-  background-color: var(--nb-yellow);
-  box-shadow: var(--nb-shadow-15);
+  color: var(--nb-text-muted);
+  padding: 6px 10px;
+  background-color: var(--nb-paper);
+  border: 1.5px solid var(--nb-black);
 }
 
 /* Bottom Insight Bar */
@@ -1463,6 +1262,10 @@
   .dashboard-col-right {
     grid-column: span 12 / span 12;
   }
+
+  .dashboard-recharts-canvas {
+    height: 268px;
+  }
 }
 
 @media (max-width: 639px) {
@@ -1483,34 +1286,14 @@
   }
 
   .chart-plot-box {
-    padding: 14px 8px;
-    overflow: hidden;
+    padding: 10px;
   }
 
-  .chart-y-label {
-    width: 30px;
-    font-size: 8px;
+  .dashboard-recharts-surface {
+    padding: 10px 8px 6px;
   }
 
-  .chart-bars-row {
-    gap: 4px;
-    padding-left: 34px;
-    padding-right: 2px;
-  }
-
-  .chart-bar-col {
-    min-width: 0;
-  }
-
-  .chart-bar-value-tag,
-  .chart-peak-value,
-  .chart-peak-badge {
-    font-size: 8px;
-    padding: 1px 3px;
-  }
-
-  .chart-day-label {
-    font-size: 9px;
-    padding: 1px 4px;
+  .dashboard-recharts-canvas {
+    height: 236px;
   }
 }

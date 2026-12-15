@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react'
 import { AuthContext } from './AuthContext'
+import { adminQueryClient } from '../query/queryClient'
 import { authService } from '../../features/authentication/services/auth.service'
 import type {
   AdminUser,
@@ -57,6 +58,7 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
         if (!isMounted) return
 
         if (!updatedSession) {
+          adminQueryClient.clear()
           setUser(null)
           setSession(null)
           return
@@ -77,6 +79,7 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
         } else {
           // Invalidate non-admin session
           void authService.logout()
+          adminQueryClient.clear()
           setUser(null)
           setSession(null)
         }
@@ -112,6 +115,7 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
     setIsLoading(true)
     try {
       await authService.logout()
+      adminQueryClient.clear()
       setUser(null)
       setSession(null)
       setError(null)

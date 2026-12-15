@@ -1,4 +1,5 @@
 import { useState, type ChangeEvent, type FC } from 'react'
+import { AppIcon } from '../../../shared/components/ui'
 
 interface PasswordFieldProps {
   value: string
@@ -54,9 +55,10 @@ export const PasswordField: FC<PasswordFieldProps> = ({
           aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
           title={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
         >
-          <span className="material-symbols-outlined" style={{ fontSize: 18 }} aria-hidden="true">
-            {showPassword ? 'visibility_off' : 'visibility'}
-          </span>
+          <AppIcon
+            name={showPassword ? 'visibility_off' : 'visibility'}
+            size={18}
+          />
         </button>
       </div>
       {error && (

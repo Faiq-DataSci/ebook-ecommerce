@@ -1,15 +1,15 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useAutoAnimate } from '@formkit/auto-animate/react'
+import { AdminPopover, AppIcon } from '../../../shared/components/ui'
 import { useAdminNotifications } from '../../hooks/useAdminNotifications'
-import {
-  getQuickSearchMenus,
-  searchAdminGlobally,
-  searchMenusOnly,
-  type GlobalSearchResultItem,
-} from '../../services/adminGlobalSearch.service'
+import type { GlobalSearchResultItem } from '../../services/adminGlobalSearch.service'
+import { AdminCommandPalette } from './AdminCommandPalette'
 
 interface AdminHeaderProps {
   isSidebarCollapsed: boolean
   breadcrumbText: string
+  parentBreadcrumbLabel?: string
+  parentBreadcrumbPath?: string
   searchQuery: string
   onSearchChange: (value: string) => void
   onSelectSearchResult?: (result: GlobalSearchResultItem) => void
@@ -22,8 +22,8 @@ type NotificationTabFilter = 'all' | 'attention' | 'operasional' | 'sistem'
 export function AdminHeader({
   isSidebarCollapsed,
   breadcrumbText,
-  searchQuery,
-  onSearchChange,
+  parentBreadcrumbLabel,
+  parentBreadcrumbPath,
   onSelectSearchResult,
   onToggleMobileMenu,
   onNavigate,
@@ -31,7 +31,10 @@ export function AdminHeader({
   // Notification panel state (100% live from backend + session activities)
   const [isNotifOpen, setIsNotifOpen] = useState<boolean>(false)
   const [notifFilter, setNotifFilter] = useState<NotificationTabFilter>('all')
-  const notifContainerRef = useRef<HTMLDivElement | null>(null)
+  const [notificationListRef] = useAutoAnimate<HTMLDivElement>({
+    duration: 160,
+    easing: 'ease-out',
+  })
   const {
     items: notifications,
     attentionCount,
@@ -40,49 +43,8 @@ export function AdminHeader({
     refresh: refreshNotifications,
   } = useAdminNotifications()
 
-  // Global search state (derived instant menus + async live server search)
-  const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false)
-  const [remoteSearch, setRemoteSearch] = useState<{
-    query: string
-    results: GlobalSearchResultItem[]
-    backendUnavailable: boolean
-    isSearching: boolean
-  }>({
-    query: '',
-    results: [],
-    backendUnavailable: false,
-    isSearching: false,
-  })
-  const [highlightedIndex, setHighlightedIndex] = useState<number>(0)
-  const searchContainerRef = useRef<HTMLDivElement | null>(null)
-  const searchInputRef = useRef<HTMLInputElement | null>(null)
-
-  const trimmedQuery = searchQuery.trim()
-  const instantMenuResults = useMemo(
-    () => (trimmedQuery ? searchMenusOnly(trimmedQuery) : getQuickSearchMenus()),
-    [trimmedQuery],
-  )
-  const searchResults = useMemo(() => {
-    if (trimmedQuery.length < 2) return instantMenuResults
-    return remoteSearch.query === trimmedQuery
-      ? remoteSearch.results
-      : instantMenuResults
-  }, [trimmedQuery, instantMenuResults, remoteSearch])
-
-  const isSearching =
-    isSearchOpen &&
-    trimmedQuery.length >= 2 &&
-    (remoteSearch.query !== trimmedQuery || remoteSearch.isSearching)
-
-  const searchBackendOffline =
-    trimmedQuery.length >= 2 &&
-    remoteSearch.query === trimmedQuery &&
-    remoteSearch.backendUnavailable
-
-  const safeHighlightedIndex =
-    searchResults.length > 0
-      ? Math.min(highlightedIndex, searchResults.length - 1)
-      : 0
+  // Command Palette state (Ctrl+K / Cmd+K)
+  const [isCommandOpen, setIsCommandOpen] = useState<boolean>(false)
 
   const operationalCount = useMemo(
     () =>
@@ -127,88 +89,21 @@ export function AdminHeader({
     })
   }, [notifications, notifFilter])
 
-  // Debounced live global search across menu, e-book, pesanan, kategori, penulis, pelanggan
-  useEffect(() => {
-    if (!isSearchOpen || trimmedQuery.length < 2) return
-
-    let cancelled = false
-    const timer = window.setTimeout(() => {
-      setRemoteSearch((prev) => ({
-        ...prev,
-        query: trimmedQuery,
-        isSearching: true,
-      }))
-
-      void searchAdminGlobally(trimmedQuery)
-        .then((res) => {
-          if (cancelled) return
-          setRemoteSearch({
-            query: trimmedQuery,
-            results: res.results,
-            backendUnavailable: res.backendUnavailable,
-            isSearching: false,
-          })
-        })
-        .catch(() => {
-          if (cancelled) return
-          setRemoteSearch({
-            query: trimmedQuery,
-            results: searchMenusOnly(trimmedQuery),
-            backendUnavailable: true,
-            isSearching: false,
-          })
-        })
-    }, 240)
-
-    return () => {
-      cancelled = true
-      window.clearTimeout(timer)
-    }
-  }, [trimmedQuery, isSearchOpen])
-
-  // Support Ctrl+K / Cmd+K shortcut to focus search bar & Escape to close overlays
+  // Support Ctrl+K / Cmd+K shortcut to open Command Palette
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         setIsNotifOpen(false)
-        setIsSearchOpen(true)
-        searchInputRef.current?.focus()
-        searchInputRef.current?.select()
-      } else if (e.key === 'Escape') {
-        if (isNotifOpen) setIsNotifOpen(false)
-        if (isSearchOpen) {
-          setIsSearchOpen(false)
-          searchInputRef.current?.blur()
-        }
+        setIsCommandOpen((prev) => !prev)
       }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isNotifOpen, isSearchOpen])
-
-  // Close dropdown panels on outside click
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (
-        notifContainerRef.current &&
-        !notifContainerRef.current.contains(e.target as Node)
-      ) {
-        setIsNotifOpen(false)
-      }
-      if (
-        searchContainerRef.current &&
-        !searchContainerRef.current.contains(e.target as Node)
-      ) {
-        setIsSearchOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
   const handlePickSearchResult = (item: GlobalSearchResultItem) => {
-    setIsSearchOpen(false)
+    setIsCommandOpen(false)
     if (onSelectSearchResult) {
       onSelectSearchResult(item)
     } else if (onNavigate) {
@@ -216,41 +111,22 @@ export function AdminHeader({
     }
   }
 
-  const handleSearchKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
-    if (!isSearchOpen && (e.key === 'ArrowDown' || e.key === 'Enter')) {
-      setIsSearchOpen(true)
-      return
-    }
-    if (e.key === 'ArrowDown') {
-      e.preventDefault()
-      setHighlightedIndex((prev) =>
-        searchResults.length > 0 ? (prev + 1) % searchResults.length : 0,
-      )
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault()
-      setHighlightedIndex((prev) =>
-        searchResults.length > 0
-          ? (prev - 1 + searchResults.length) % searchResults.length
-          : 0,
-      )
-    } else if (e.key === 'Enter' && searchResults.length > 0) {
-      e.preventDefault()
-      const chosen = searchResults[safeHighlightedIndex] ?? searchResults[0]
-      if (chosen) handlePickSearchResult(chosen)
-    }
+  const handleOpenCommandPalette = () => {
+    setIsNotifOpen(false)
+    setIsCommandOpen(true)
   }
 
-  const handleToggleNotif = () => {
-    const next = !isNotifOpen
-    setIsNotifOpen(next)
-    if (next) {
-      setIsSearchOpen(false)
+  const handleNotifOpenChange = (nextOpen: boolean) => {
+    setIsNotifOpen(nextOpen)
+    if (nextOpen) {
+      setIsCommandOpen(false)
       void refreshNotifications()
     }
   }
 
   const handleOpenNotificationTarget = (targetPath: string) => {
     setIsNotifOpen(false)
+    setIsCommandOpen(false)
     onNavigate?.(targetPath)
   }
 
@@ -266,180 +142,125 @@ export function AdminHeader({
           type="button"
           className="mobile-menu-trigger nb-btn"
           aria-label="Buka menu navigasi"
-          onClick={onToggleMobileMenu}
+          onClick={() => {
+            setIsCommandOpen(false)
+            onToggleMobileMenu()
+          }}
         >
-          <span className="material-symbols-outlined">menu</span>
+          <AppIcon name="menu" size={20} />
         </button>
 
-        <div className="breadcrumb-box" aria-label="Breadcrumb">
-          <button
-            type="button"
-            style={{
-              background: 'none',
-              border: 'none',
-              padding: 0,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 4,
-              cursor: onNavigate ? 'pointer' : 'default',
-              font: 'inherit',
-              color: 'inherit',
-            }}
-            onClick={() => onNavigate && onNavigate('/admin/dashboard')}
-            title="Ke Dashboard Utama"
-          >
-            <span>ADMIN</span>
-          </button>
-          <span className="breadcrumb-sep">/</span>
-          <span className="breadcrumb-current">{breadcrumbText}</span>
+        <div className="breadcrumb-box">
+          <nav className="breadcrumb-nav" aria-label="Breadcrumb">
+            <button
+              type="button"
+              className="breadcrumb-link"
+              onClick={() => onNavigate && onNavigate('/admin/dashboard')}
+              title="Ke Dashboard Utama"
+            >
+              ADMIN
+            </button>
+            {parentBreadcrumbLabel && (
+              <>
+                <span className="breadcrumb-sep" aria-hidden="true">
+                  /
+                </span>
+                {parentBreadcrumbPath && onNavigate ? (
+                  <button
+                    type="button"
+                    className="breadcrumb-link"
+                    onClick={() => onNavigate(parentBreadcrumbPath)}
+                    title={`Ke ${parentBreadcrumbLabel}`}
+                  >
+                    {parentBreadcrumbLabel}
+                  </button>
+                ) : (
+                  <span className="breadcrumb-parent">{parentBreadcrumbLabel}</span>
+                )}
+              </>
+            )}
+            <span className="breadcrumb-sep" aria-hidden="true">
+              /
+            </span>
+            <span className="breadcrumb-current" aria-current="page">
+              {breadcrumbText}
+            </span>
+          </nav>
         </div>
       </div>
 
-      {/* Pencarian Global Admin (Menu, E-Book, Pesanan, Kategori, Penulis, Pelanggan) */}
-      <div ref={searchContainerRef} className="header-search-wrap">
-        <input
-          ref={searchInputRef}
-          type="text"
-          value={searchQuery}
-          onFocus={() => {
-            setIsNotifOpen(false)
-            setIsSearchOpen(true)
-          }}
-          onChange={(e) => {
-            onSearchChange(e.target.value)
-            setHighlightedIndex(0)
-            if (!isSearchOpen) setIsSearchOpen(true)
-          }}
-          onKeyDown={handleSearchKeyDown}
-          className="header-search-input"
-          placeholder="Cari menu, e-book, pesanan, penulis, pelanggan..."
-          aria-label="Cari menu, e-book, pesanan, penulis, atau pelanggan"
-          aria-expanded={isSearchOpen}
-          aria-controls="global-search-results"
-          aria-autocomplete="list"
-          role="combobox"
-        />
-
-        {searchQuery ? (
-          <button
-            type="button"
-            className="header-search-clear-btn"
-            aria-label="Hapus kata pencarian"
-            onClick={() => {
-              onSearchChange('')
-              searchInputRef.current?.focus()
-            }}
-          >
-            ×
-          </button>
-        ) : (
-          <span className="header-search-kbd" aria-hidden="true">
-            Ctrl+K
+      {/* Pemicu Command Palette Global Admin (Ctrl+K) */}
+      <div
+        id="header-search-region"
+        className="header-search-wrap"
+        role="search"
+        aria-label="Pencarian global admin"
+      >
+        <button
+          type="button"
+          className="header-cmdk-trigger"
+          onClick={handleOpenCommandPalette}
+          aria-label="Buka pencarian cepat admin (Ctrl+K)"
+          aria-haspopup="dialog"
+          aria-expanded={isCommandOpen}
+        >
+          <span className="header-cmdk-placeholder">
+            Cari menu, e-book, pesanan, penulis, pelanggan...
           </span>
-        )}
-
-        {isSearchOpen && (
-          <div
-            id="global-search-results"
-            className="global-search-dropdown"
-            role="listbox"
-            aria-label="Hasil pencarian admin"
-          >
-            <div className="global-search-header">
-              <span>
-                {searchQuery.trim()
-                  ? isSearching
-                    ? `Mencari "${searchQuery.trim()}"...`
-                    : `${searchResults.length} hasil untuk "${searchQuery.trim()}"`
-                  : 'Akses Cepat Menu Admin'}
-              </span>
-              <span className="global-search-hint">Enter pilih · Esc tutup</span>
-            </div>
-
-            {searchBackendOffline && searchQuery.trim().length >= 2 && (
-              <div className="global-search-notice">
-                Pencarian data server belum tersedia saat ini. Hasil menu tetap bisa digunakan.
-              </div>
-            )}
-
-            <div className="global-search-list">
-              {searchResults.length === 0 ? (
-                <div className="global-search-empty">
-                  {isSearching
-                    ? 'Sedang mencari di katalog, pesanan, dan pelanggan...'
-                    : `Tidak ditemukan hasil untuk "${searchQuery.trim()}". Coba kata kunci lain.`}
-                </div>
-              ) : (
-                searchResults.map((item, index) => {
-                  const isHighlighted = index === safeHighlightedIndex
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      role="option"
-                      aria-selected={isHighlighted}
-                      className={`global-search-item ${isHighlighted ? 'is-highlighted' : ''}`}
-                      onMouseEnter={() => setHighlightedIndex(index)}
-                      onClick={() => handlePickSearchResult(item)}
-                    >
-                      <div className="global-search-item-top">
-                        <span className={`global-search-group-tag is-${item.group}`}>
-                          {item.groupLabel}
-                        </span>
-                        {item.badge && (
-                          <span className="global-search-status-tag">{item.badge}</span>
-                        )}
-                      </div>
-                      <span className="global-search-item-title">{item.title}</span>
-                      <span className="global-search-item-sub">{item.subtitle}</span>
-                    </button>
-                  )
-                })
-              )}
-            </div>
-          </div>
-        )}
+          <kbd className="header-cmdk-kbd">Ctrl+K</kbd>
+        </button>
       </div>
 
       <div className="header-right">
-        <div
-          id="notification-container"
-          ref={notifContainerRef}
-          className="notification-container"
+        <button
+          type="button"
+          className="mobile-search-trigger nb-btn"
+          aria-label="Buka pencarian cepat (Ctrl+K)"
+          aria-haspopup="dialog"
+          aria-expanded={isCommandOpen}
+          title="Cari menu, e-book, pesanan, penulis, pelanggan (Ctrl+K)"
+          onClick={handleOpenCommandPalette}
         >
-          <button
-            type="button"
-            aria-label="Notifikasi dan Ringkasan Aktivitas"
-            aria-expanded={isNotifOpen}
-            aria-haspopup="true"
-            className="notification-btn nb-btn"
-            style={{
-              width: 'auto',
-              padding: '0 12px',
-              gap: 6,
-              fontSize: 12,
-              fontWeight: 700,
-              fontFamily: 'var(--font-heading)',
-            }}
-            title="Ringkasan status seluruh menu dan aktivitas admin"
-            onClick={handleToggleNotif}
-          >
-            <span>Notifikasi</span>
-            <span
-              className={`notification-badge ${attentionCount === 0 ? 'is-clear' : ''}`}
-              style={{ position: 'static' }}
-            >
-              {attentionCount}
-            </span>
-          </button>
+          <AppIcon name="search" size={18} />
+        </button>
 
-          {isNotifOpen && (
-            <div
-              className="notification-dropdown"
-              role="region"
-              aria-label="Notifikasi dan Ringkasan Status Menu"
-            >
-              <div className="notification-dropdown-header">
+        <div id="notification-container" className="notification-container">
+          <AdminPopover
+            open={isNotifOpen}
+            onOpenChange={handleNotifOpenChange}
+            align="end"
+            sideOffset={8}
+            contentClassName="notification-dropdown"
+            ariaLabel="Notifikasi dan Ringkasan Status Menu"
+            trigger={
+              <button
+                type="button"
+                aria-label="Notifikasi dan Ringkasan Aktivitas"
+                aria-expanded={isNotifOpen}
+                aria-haspopup="dialog"
+                className="notification-btn nb-btn"
+                style={{
+                  width: 'auto',
+                  padding: '0 12px',
+                  gap: 6,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  fontFamily: 'var(--font-heading)',
+                }}
+                title="Ringkasan status seluruh menu dan aktivitas admin"
+              >
+                <AppIcon name="notifications" size={15} />
+                <span className="notification-btn-label">Notifikasi</span>
+                <span
+                  className={`notification-badge ${attentionCount === 0 ? 'is-clear' : ''}`}
+                  style={{ position: 'static' }}
+                >
+                  {attentionCount}
+                </span>
+              </button>
+            }
+          >
+            <div className="notification-dropdown-header">
                 <div className="notification-dropdown-title">
                   <span>Notifikasi</span>
                 </div>
@@ -504,7 +325,7 @@ export function AdminHeader({
                 </div>
               )}
 
-              <div className="notification-list">
+              <div ref={notificationListRef} className="notification-list">
                 {isLoadingNotif && notifications.length === 0 ? (
                   <div className="notification-empty">
                     Memuat status terbaru dari seluruh menu...
@@ -565,10 +386,15 @@ export function AdminHeader({
                   })
                 )}
               </div>
-            </div>
-          )}
+          </AdminPopover>
         </div>
       </div>
+
+      <AdminCommandPalette
+        open={isCommandOpen}
+        onOpenChange={setIsCommandOpen}
+        onSelectResult={handlePickSearchResult}
+      />
     </header>
   )
 }

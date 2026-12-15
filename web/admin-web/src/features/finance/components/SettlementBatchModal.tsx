@@ -1,10 +1,43 @@
+import {
+  AdminDialog,
+  AdminDialogTitle,
+  StatusBadge,
+} from '../../../shared/components/ui'
 import type { SettlementRecord } from '../../transactions/types/transactionFinance'
-import { StatusBadge } from '../../../shared/components/ui'
 
 interface SettlementBatchModalProps {
   settlement: SettlementRecord
   onClose: () => void
-  onDownloadProof: () => void
+  onDownloadProof: (batch: SettlementRecord) => void
+}
+
+function renderSettlementStatusBadge(status: SettlementRecord['status']) {
+  switch (status) {
+    case 'SETTLED':
+      return (
+        <StatusBadge
+          status="Sudah Cair"
+          fill="var(--nb-green)"
+          textColor="var(--nb-black)"
+        />
+      )
+    case 'PROCESSING':
+      return (
+        <StatusBadge
+          status="Diproses (H+1)"
+          fill="var(--nb-orange)"
+          textColor="var(--nb-black)"
+        />
+      )
+    case 'SCHEDULED':
+      return (
+        <StatusBadge
+          status="Dijadwalkan"
+          fill="var(--nb-blue)"
+          textColor="var(--nb-black)"
+        />
+      )
+  }
 }
 
 export function SettlementBatchModal({
@@ -12,95 +45,175 @@ export function SettlementBatchModal({
   onClose,
   onDownloadProof,
 }: SettlementBatchModalProps) {
-  const renderSettlementStatusBadge = (status: SettlementRecord['status']) => {
-    switch (status) {
-      case 'SETTLED':
-        return <StatusBadge status="Sudah Cair" fill="var(--nb-green)" textColor="var(--nb-black)" />
-      case 'PROCESSING':
-        return <StatusBadge status="Sedang Diproses" fill="var(--nb-orange)" textColor="var(--nb-black)" />
-      case 'SCHEDULED':
-        return <StatusBadge status="Dijadwalkan" fill="var(--nb-blue)" textColor="var(--nb-black)" />
-    }
-  }
+  const batchTransactions = settlement.transactions ?? []
+  const netRatioPct =
+    settlement.totalGross > 0
+      ? Math.round((settlement.netPayout / settlement.totalGross) * 1000) / 10
+      : 0
 
   return (
-    <div className="tf-modal-overlay" onClick={onClose}>
-      <div className="tf-modal-content" onClick={(e) => e.stopPropagation()}>
-        <div className="tf-modal-header">
-          <span className="tf-modal-title">Rincian Pencairan {settlement.batchReference}</span>
-          <button
-            type="button"
-            className="tf-action-btn"
-            style={{ height: 32, padding: '0 10px', fontSize: 12 }}
-            onClick={onClose}
-            aria-label="Tutup Dialog"
-          >
-            Tutup
-          </button>
-        </div>
+    <AdminDialog
+      open
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose()
+      }}
+      overlayClassName="tf-modal-overlay"
+      contentClassName="tf-modal-content"
+      accessibleDescription="Rincian nilai pencairan, potongan layanan, dan daftar transaksi dalam batch."
+    >
+      <div className="tf-modal-header">
+        <AdminDialogTitle className="tf-modal-title">
+          Rincian Pencairan {settlement.batchReference}
+        </AdminDialogTitle>
+        <button
+          type="button"
+          className="nb-btn tf-action-btn"
+          style={{ minHeight: 36, padding: '0 12px', fontSize: 12 }}
+          onClick={onClose}
+          aria-label="Tutup dialog rincian pencairan"
+        >
+          Tutup
+        </button>
+      </div>
 
         <div className="tf-modal-body">
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
-              gap: 12,
-              paddingBottom: 12,
-              borderBottom: '2px solid #000',
-            }}
-          >
-            <div>
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nb-text-muted)' }}>STATUS PENCAIRAN</div>
-              <div style={{ marginTop: 4 }}>{renderSettlementStatusBadge(settlement.status)}</div>
+          {/* Ringkasan Metadata 4 Kolom */}
+          <div className="tf-batch-meta-grid">
+            <div className="tf-batch-meta-item">
+              <span className="tf-batch-meta-label">Status Pencairan</span>
+              <div style={{ marginTop: 4 }}>
+                {renderSettlementStatusBadge(settlement.status)}
+              </div>
             </div>
-            <div>
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nb-text-muted)' }}>WAKTU PENCAIRAN</div>
-              <div style={{ fontSize: 13, fontWeight: 700 }}>{settlement.date}</div>
+            <div className="tf-batch-meta-item">
+              <span className="tf-batch-meta-label">Tanggal Transaksi</span>
+              <strong className="tf-batch-meta-value">{settlement.date}</strong>
             </div>
-          </div>
-
-          <div style={{ border: '2px solid #000', backgroundColor: '#F8F9FA', padding: 14 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: 8, borderBottom: '1px solid #DDD' }}>
-              <span>Total Penjualan Masuk:</span>
-              <span className="tf-mono" style={{ fontWeight: 700 }}>{settlement.totalGrossFormatted}</span>
+            <div className="tf-batch-meta-item">
+              <span className="tf-batch-meta-label">Estimasi Masuk Rekening</span>
+              <strong className="tf-batch-meta-value">
+                {settlement.estimatedPayoutDate ?? 'H+1 hari kerja'}
+              </strong>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #DDD', color: '#D63031' }}>
-              <span>Biaya Layanan Pembayaran:</span>
-              <span className="tf-mono" style={{ fontWeight: 700 }}>- {settlement.gatewayMdrFeeFormatted}</span>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 8, fontSize: 16, fontWeight: 800 }}>
-              <span>Dana Bersih Diterima:</span>
-              <span className="tf-mono" style={{ color: '#00B894' }}>{settlement.netPayoutFormatted}</span>
+            <div className="tf-batch-meta-item">
+              <span className="tf-batch-meta-label">Volume Batch</span>
+              <strong className="tf-batch-meta-value font-mono-nb">
+                {settlement.orderCount} trx ·{' '}
+                {settlement.itemsCount ?? settlement.orderCount} e-book
+              </strong>
             </div>
           </div>
 
-          <div>
-            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nb-text-muted)', marginBottom: 4 }}>
-              REKENING TUJUAN
+          {/* Perhitungan Keuangan Kontras Tinggi */}
+          <div className="tf-batch-calc-box">
+            <div className="tf-batch-calc-row">
+              <span>Total Penjualan Masuk (Bruto)</span>
+              <span className="tf-mono" style={{ fontWeight: 700 }}>
+                {settlement.totalGrossFormatted}
+              </span>
             </div>
-            <div style={{ fontSize: 13, fontWeight: 700 }}>{settlement.destinationBank}</div>
-            <div className="tf-mono" style={{ fontSize: 13, color: '#0984E3' }}>{settlement.bankAccountNumber}</div>
+            <div className="tf-batch-calc-row">
+              <span>Potongan Biaya Layanan QRIS (0,7%)</span>
+              <span className="tf-mono" style={{ fontWeight: 700 }}>
+                - {settlement.gatewayMdrFeeFormatted}
+              </span>
+            </div>
+            <div className="tf-batch-calc-row is-total">
+              <span>Dana Bersih Diterima ({netRatioPct}%)</span>
+              <span className="tf-mono">{settlement.netPayoutFormatted}</span>
+            </div>
+          </div>
+
+          {/* Kanal Pembayaran Batch */}
+          <div className="tf-batch-bank-box">
+            <span className="tf-batch-meta-label">Kanal Pembayaran Batch</span>
+            <div className="tf-settlement-bank-meta" style={{ marginTop: 6 }}>
+              <strong>
+                {settlement.paymentChannels && settlement.paymentChannels.length > 0
+                  ? settlement.paymentChannels.join(', ')
+                  : 'Belum tercatat'}
+              </strong>
+            </div>
+            <div className="tf-cell-sub" style={{ marginTop: 4 }}>
+              Dihitung dari transaksi lunas pada periode ini.
+            </div>
+          </div>
+
+          {/* Daftar Transaksi dalam Batch */}
+          <div className="tf-batch-trx-section">
+            <div className="tf-batch-trx-head">
+              <strong>
+                Daftar Transaksi dalam Batch ({batchTransactions.length})
+              </strong>
+            </div>
+
+            {batchTransactions.length === 0 ? (
+              <div className="tf-empty-cell" style={{ border: '1.5px solid var(--nb-black)' }}>
+                Rincian per transaksi belum tersedia untuk batch ini.
+              </div>
+            ) : (
+              <div className="aw-table-scroll tf-batch-trx-scroll">
+                <table className="tf-data-table is-compact">
+                  <thead>
+                    <tr>
+                      <th scope="col">No. Pesanan</th>
+                      <th scope="col">Pelanggan</th>
+                      <th scope="col">Kanal</th>
+                      <th scope="col" className="is-right">
+                        E-Book
+                      </th>
+                      <th scope="col" className="is-right">
+                        Nominal
+                      </th>
+                      <th scope="col">Waktu Lunas</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {batchTransactions.map((trx) => (
+                      <tr key={trx.id}>
+                        <td className="tf-mono">{trx.orderNumber}</td>
+                        <td>
+                          <div className="tf-cell-stack">
+                            <span className="tf-cell-primary">
+                              {trx.customerName}
+                            </span>
+                            <span className="tf-cell-sub">
+                              {trx.customerEmail}
+                            </span>
+                          </div>
+                        </td>
+                        <td>{trx.paymentMethod}</td>
+                        <td className="tf-money">{trx.itemCount} buku</td>
+                        <td className="tf-money tf-mono">
+                          {trx.amountFormatted}
+                        </td>
+                        <td className="tf-td-muted">{trx.paidAt}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </div>
 
         <div className="tf-modal-footer">
           <button
             type="button"
-            className="tf-action-btn"
+            className="nb-btn tf-action-btn"
             style={{ backgroundColor: 'var(--nb-yellow)' }}
-            onClick={onDownloadProof}
+            onClick={() => onDownloadProof(settlement)}
           >
-            <span>Unduh Bukti Transfer</span>
+            <span>Unduh Rekap Batch (CSV)</span>
           </button>
           <button
             type="button"
-            className="tf-action-btn"
+            className="nb-btn tf-action-btn"
             onClick={onClose}
           >
             Tutup
           </button>
         </div>
-      </div>
-    </div>
+    </AdminDialog>
   )
 }

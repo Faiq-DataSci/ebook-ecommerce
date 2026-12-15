@@ -1,5 +1,8 @@
-import { useEffect } from 'react'
-import { ToggleSwitch } from '../../../shared/components/ui'
+import {
+  AdminDialog,
+  AdminDialogTitle,
+  ToggleSwitch,
+} from '../../../shared/components/ui'
 import type { AuthorFormData, AuthorListItem } from '../types/authorPublisher'
 
 interface AuthorFormModalProps {
@@ -23,46 +26,31 @@ export function AuthorFormModal({
   onClose,
   onSubmit,
 }: AuthorFormModalProps) {
-  useEffect(() => {
-    if (!isOpen) return
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !isSubmitting) {
-        onClose()
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isOpen, isSubmitting, onClose])
-
-  if (!isOpen) return null
-
   return (
-    <div
-      className="nb-dialog-scrim"
-      role="presentation"
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !isSubmitting) onClose()
+    <AdminDialog
+      open={isOpen}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose()
       }}
+      overlayClassName="nb-dialog-scrim"
+      contentClassName="nb-dialog-panel"
+      preventDismiss={isSubmitting}
+      accessibleDescription="Formulir untuk menambah atau mengubah profil penulis e-book."
     >
-      <div
-        className="nb-dialog-panel"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="author-dialog-title"
-      >
-        <div className="nb-dialog-header">
-          <h2 id="author-dialog-title" className="nb-dialog-title">
-            {editingAuthor ? 'Ubah Profil Penulis' : 'Tambah Penulis Baru'}
-          </h2>
-          <button
-            type="button"
-            className="nb-icon-btn nb-btn"
-            onClick={onClose}
-            aria-label="Tutup form penulis"
-          >
-            Tutup
-          </button>
-        </div>
+      <div className="nb-dialog-header">
+        <AdminDialogTitle className="nb-dialog-title">
+          {editingAuthor ? 'Ubah Profil Penulis' : 'Tambah Penulis Baru'}
+        </AdminDialogTitle>
+        <button
+          type="button"
+          className="nb-icon-btn nb-btn"
+          onClick={onClose}
+          disabled={isSubmitting}
+          aria-label="Tutup form penulis"
+        >
+          Tutup
+        </button>
+      </div>
 
         <form onSubmit={onSubmit}>
           <div className="nb-dialog-body">
@@ -183,7 +171,6 @@ export function AuthorFormModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </AdminDialog>
   )
 }

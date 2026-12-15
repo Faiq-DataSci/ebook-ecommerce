@@ -125,6 +125,25 @@ export function useSidebar(): UseSidebarReturn {
     setIsMobileOpen(false)
   }, [])
 
+  // Tutup drawer mobile dengan Escape atau saat viewport melebar ke desktop
+  useEffect(() => {
+    if (!isMobileOpen) return
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsMobileOpen(false)
+    }
+    const handleResize = () => {
+      if (window.innerWidth > 767) setIsMobileOpen(false)
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    window.addEventListener('resize', handleResize)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      window.removeEventListener('resize', handleResize)
+    }
+  }, [isMobileOpen])
+
   const toggleDropdown = useCallback(
     (dropdownId: string) => {
       if (isCollapsed) {

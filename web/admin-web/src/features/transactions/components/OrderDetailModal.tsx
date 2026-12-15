@@ -1,5 +1,9 @@
 import type { OrderRecord } from '../types/transactionFinance'
-import { StatusBadge } from '../../../shared/components/ui'
+import {
+  AdminDialog,
+  AdminDialogTitle,
+  StatusBadge,
+} from '../../../shared/components/ui'
 import { EbookAccessControlPanel } from './EbookAccessControlPanel'
 import { OrderWebhookTimeline } from './OrderWebhookTimeline'
 
@@ -32,20 +36,29 @@ export function OrderDetailModal({
   const initialLetter = order.customerName.charAt(0).toUpperCase() || 'P'
 
   return (
-    <div className="tf-modal-overlay" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="tf-modal-content" onClick={(e) => e.stopPropagation()}>
-        <div className="tf-modal-header">
-          <span className="tf-modal-title">Rincian Pesanan {order.orderNumber}</span>
-          <button
-            type="button"
-            className="tf-action-btn"
-            style={{ height: 34, padding: '0 12px', fontSize: 12 }}
-            onClick={onClose}
-            aria-label="Tutup Dialog"
-          >
-            Tutup
-          </button>
-        </div>
+    <AdminDialog
+      open
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose()
+      }}
+      overlayClassName="tf-modal-overlay"
+      contentClassName="tf-modal-content"
+      accessibleDescription="Detail pesanan pelanggan, daftar item e-book, izin baca, dan riwayat status."
+    >
+      <div className="tf-modal-header">
+        <AdminDialogTitle className="tf-modal-title">
+          Rincian Pesanan {order.orderNumber}
+        </AdminDialogTitle>
+        <button
+          type="button"
+          className="tf-action-btn"
+          style={{ height: 34, padding: '0 12px', fontSize: 12 }}
+          onClick={onClose}
+          aria-label="Tutup Dialog"
+        >
+          Tutup
+        </button>
+      </div>
 
         <div className="tf-modal-body">
           {/* Order Quick Summary */}
@@ -200,7 +213,6 @@ export function OrderDetailModal({
             Tutup
           </button>
         </div>
-      </div>
-    </div>
+    </AdminDialog>
   )
 }

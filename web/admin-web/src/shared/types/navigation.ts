@@ -52,5 +52,6 @@ export interface ResolvedRouteMeta {
   breadcrumb: string
   parentDropdownId?: string
   parentLabel?: string
+  parentPath?: string
   implemented: boolean
 }

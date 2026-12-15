@@ -1,6 +1,6 @@
 import {
   EmptyState,
-  FilterChipGroup,
+  FilterSelect,
   Pagination,
   SearchInput,
   StatusBadge,
@@ -63,8 +63,9 @@ export function PublisherTablePanel({
             ariaLabel="Cari penerbit"
           />
 
-          <FilterChipGroup
-            label="Status:"
+          <FilterSelect
+            id="publisher-status-filter"
+            label="Status"
             value={publisherFilters.status}
             onChange={(val) =>
               setPublisherFilters((prev) => ({
@@ -74,24 +75,9 @@ export function PublisherTablePanel({
               }))
             }
             options={[
-              {
-                value: 'ALL',
-                label: 'Semua Status',
-                count: publishers.length,
-                activeBg: 'var(--nb-yellow)',
-              },
-              {
-                value: 'AKTIF',
-                label: 'Aktif',
-                count: publishers.filter((p) => p.isActive).length,
-                activeBg: 'var(--nb-green)',
-              },
-              {
-                value: 'NONAKTIF',
-                label: 'Nonaktif',
-                count: publishers.filter((p) => !p.isActive).length,
-                activeBg: 'var(--nb-muted)',
-              },
+              { value: 'ALL', label: `Semua (${publishers.length})` },
+              { value: 'AKTIF', label: `Aktif (${publishers.filter((p) => p.isActive).length})` },
+              { value: 'NONAKTIF', label: `Nonaktif (${publishers.filter((p) => !p.isActive).length})` },
             ]}
           />
         </div>

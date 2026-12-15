@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { adminQueryKeys } from '../../../app/query/queryClient'
 import type {
   BestsellingBookItem,
   DailySalesPoint,
@@ -16,6 +18,7 @@ import {
   fetchAdminTransactionsData,
 } from '../../transactions/services/transactionAdmin.service'
 import { formatRupiah } from '../../../shared/utils/formatters'
+import { notify } from '../../../shared/utils/notify'
 import { DashboardKpiCards } from './DashboardKpiCards'
 import { DashboardRecentOrders } from './DashboardRecentOrders'
 import { DashboardQuickShortcuts } from './DashboardQuickShortcuts'
@@ -58,114 +61,123 @@ function mapOrderStatusToTxStatus(
   return 'KEDALUWARSA'
 }
 
+interface DashboardBundleData {
+  summary: DashboardSummaryData | null
+  transactions: TransactionRecord[]
+  topBooks: BestsellingBookItem[]
+}
+
+async function fetchDashboardBundle(): Promise<DashboardBundleData> {
+  const [summary, txData, salesReport] = await Promise.all([
+    fetchDashboardSummary(),
+    fetchAdminTransactionsData().catch(() => null),
+    fetchAdminSalesReport({ groupBy: 'day' }).catch(() => null),
+  ])
+
+  const transactions: TransactionRecord[] =
+    txData && Array.isArray(txData.orders)
+      ? txData.orders.map((ord) => ({
+          code: ord.orderNumber,
+          bookTitle:
+            ord.items.length > 1
+              ? `${ord.items[0]?.title ?? 'E-Book'} (+${ord.items.length - 1} lainnya)`
+              : ord.items[0]?.title ?? 'E-Book Digital',
+          customerName: ord.customerName,
+          customerEmail: ord.customerEmail,
+          paymentMethod: ord.paymentMethod || 'QRIS',
+          amount: ord.totalAmountFormatted,
+          status: mapOrderStatusToTxStatus(ord.status),
+        }))
+      : []
+
+  let topBooks: BestsellingBookItem[] = []
+  if (salesReport && Array.isArray(salesReport.topEbooks)) {
+    const maxUnits = Math.max(
+      1,
+      ...salesReport.topEbooks.map((item) => item.unitsSold),
+    )
+    topBooks = salesReport.topEbooks.slice(0, 5).map((book, idx) => ({
+      rank: `#${idx + 1}`,
+      rankBg: RANK_COLORS[idx % RANK_COLORS.length],
+      soldText: `${book.unitsSold} terjual`,
+      title: book.title,
+      progressPercent: Math.max(
+        12,
+        Math.round((book.unitsSold / maxUnits) * 100),
+      ),
+      barBg: RANK_COLORS[idx % RANK_COLORS.length],
+    }))
+  }
+
+  return { summary, transactions, topBooks }
+}
+
 export function DashboardContent({
   searchQuery,
   onNavigate,
-  onActionNotice,
 }: DashboardContentProps) {
+  const queryClient = useQueryClient()
   const [currentPage, setCurrentPage] = useState<number>(1)
-  const [liveSummary, setLiveSummary] =
-    useState<DashboardSummaryData | null>(null)
-  const [liveTransactions, setLiveTransactions] = useState<TransactionRecord[]>(
-    [],
+  const [isManualSyncing, setIsManualSyncing] = useState<boolean>(false)
+
+  const dashboardQuery = useQuery({
+    queryKey: adminQueryKeys.dashboard.bundle(),
+    queryFn: fetchDashboardBundle,
+    staleTime: 30_000,
+    refetchInterval: 30_000,
+  })
+
+  const liveSummary = dashboardQuery.data?.summary ?? null
+  const liveTransactions = useMemo(
+    () => dashboardQuery.data?.transactions ?? [],
+    [dashboardQuery.data?.transactions],
   )
-  const [liveTopBooks, setLiveTopBooks] = useState<BestsellingBookItem[]>([])
-  const [isSyncing, setIsSyncing] = useState<boolean>(false)
-  const [lastSyncTime, setLastSyncTime] = useState<Date | null>(null)
-
-  const loadAllDashboardData = useCallback(async () => {
-    const [summary, txData, salesReport] = await Promise.all([
-      fetchDashboardSummary(),
-      fetchAdminTransactionsData().catch(() => null),
-      fetchAdminSalesReport({ groupBy: 'day' }).catch(() => null),
-    ])
-
-    if (summary) {
-      setLiveSummary(summary)
-      setLastSyncTime(new Date())
-    }
-
-    if (txData && Array.isArray(txData.orders)) {
-      const mappedTx: TransactionRecord[] = txData.orders.map((ord) => ({
-        code: ord.orderNumber,
-        bookTitle:
-          ord.items.length > 1
-            ? `${ord.items[0]?.title ?? 'E-Book'} (+${ord.items.length - 1} lainnya)`
-            : ord.items[0]?.title ?? 'E-Book Digital',
-        customerName: ord.customerName,
-        customerEmail: ord.customerEmail,
-        paymentMethod: ord.paymentMethod || 'QRIS',
-        amount: ord.totalAmountFormatted,
-        status: mapOrderStatusToTxStatus(ord.status),
-      }))
-      setLiveTransactions(mappedTx)
-    }
-
-    if (salesReport && Array.isArray(salesReport.topEbooks)) {
-      const maxUnits = Math.max(
-        1,
-        ...salesReport.topEbooks.map((item) => item.unitsSold),
-      )
-      const mappedBooks: BestsellingBookItem[] = salesReport.topEbooks
-        .slice(0, 5)
-        .map((book, idx) => ({
-          rank: `#${idx + 1}`,
-          rankBg: RANK_COLORS[idx % RANK_COLORS.length],
-          soldText: `${book.unitsSold} terjual`,
-          title: book.title,
-          progressPercent: Math.max(
-            12,
-            Math.round((book.unitsSold / maxUnits) * 100),
-          ),
-          barBg: RANK_COLORS[idx % RANK_COLORS.length],
-        }))
-      setLiveTopBooks(mappedBooks)
-    }
-
-    return Boolean(summary)
-  }, [])
+  const liveTopBooks = useMemo(
+    () => dashboardQuery.data?.topBooks ?? [],
+    [dashboardQuery.data?.topBooks],
+  )
+  const isSyncing = isManualSyncing || dashboardQuery.isRefetching
+  const lastSyncTime = useMemo(
+    () =>
+      dashboardQuery.dataUpdatedAt > 0 && liveSummary
+        ? new Date(dashboardQuery.dataUpdatedAt)
+        : null,
+    [dashboardQuery.dataUpdatedAt, liveSummary],
+  )
 
   const handleSyncData = useCallback(
     async (isManual = false) => {
       if (isManual) {
-        setIsSyncing(true)
+        setIsManualSyncing(true)
       }
       try {
-        const ok = await loadAllDashboardData()
-        if (ok && isManual) {
-          onActionNotice(
-            'Dashboard berhasil disinkronkan dengan data database terkini!',
+        const result = await dashboardQuery.refetch()
+        if (result.data?.summary && isManual) {
+          notify.success(
+            'Dashboard berhasil disinkronkan dengan data database terkini.',
           )
+        } else if (isManual && result.isError) {
+          notify.error('Gagal menyinkronkan data dashboard dari server.')
         }
       } finally {
         if (isManual) {
-          setIsSyncing(false)
+          setIsManualSyncing(false)
         }
       }
     },
-    [loadAllDashboardData, onActionNotice],
+    [dashboardQuery],
   )
 
   useEffect(() => {
-    let isMounted = true
-
-    const safeSync = () => {
-      if (isMounted) {
-        void loadAllDashboardData()
-      }
-    }
-
-    safeSync()
-
-    const unsubscribe = subscribeToRealtimeSalesUpdates(safeSync)
-    const pollInterval = window.setInterval(safeSync, 30000)
-
+    const unsubscribe = subscribeToRealtimeSalesUpdates(() => {
+      void queryClient.invalidateQueries({
+        queryKey: adminQueryKeys.dashboard.bundle(),
+      })
+    })
     return () => {
-      isMounted = false
       unsubscribe()
-      window.clearInterval(pollInterval)
     }
-  }, [loadAllDashboardData])
+  }, [queryClient])
 
   const kpiCards: KpiStatItem[] = useMemo(() => {
     const totalRevenue = liveSummary?.totalRevenue ?? 0
@@ -183,6 +195,8 @@ export function DashboardContent({
         title: 'Total Pendapatan',
         headerBg: '#51CF66',
         value: formatRupiah(totalRevenue),
+        numericValue: totalRevenue,
+        numericFormat: 'currency',
         deltaBadgeText: 'LIVE DB',
         deltaBadgeBg: '#000000',
         deltaBadgeColor: '#FFFFFF',
@@ -196,6 +210,7 @@ export function DashboardContent({
         title: 'Total Pesanan',
         headerBg: '#FFE135',
         value: String(totalOrders),
+        numericValue: totalOrders,
         deltaBadgeText: `${paidRatio}% LUNAS`,
         deltaBadgeBg: '#000000',
         deltaBadgeColor: '#FFFFFF',
@@ -209,6 +224,7 @@ export function DashboardContent({
         title: 'E-Book Aktif',
         headerBg: '#74C0FC',
         value: String(activeEbooks),
+        numericValue: activeEbooks,
         deltaBadgeText: 'KATALOG',
         deltaBadgeBg: '#000000',
         deltaBadgeColor: '#FFFFFF',
@@ -222,6 +238,7 @@ export function DashboardContent({
         title: 'Pelanggan Aktif',
         headerBg: '#B8A9FA',
         value: String(activeCustomers),
+        numericValue: activeCustomers,
         deltaBadgeText: 'AKTIF',
         deltaBadgeBg: '#000000',
         deltaBadgeColor: '#FFFFFF',

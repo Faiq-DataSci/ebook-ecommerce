@@ -51,7 +51,6 @@ export interface FinanceWordReportInput {
   settlements: SettlementRecord[]
   preparedByName: string
   preparedByEmail: string
-  isSimulated: boolean
 }
 
 function formatDateId(value?: string | null): string {
@@ -147,7 +146,6 @@ function bodyCell(text: string, options: BodyCellOptions): TableCell {
 }
 
 function buildLetterhead(
-  input: FinanceWordReportInput,
   printedAt: Date,
   periodLabel: string,
 ): Table {
@@ -235,21 +233,6 @@ function buildLetterhead(
                   }),
                 ],
               }),
-              ...(input.isSimulated
-                ? [
-                    new Paragraph({
-                      alignment: AlignmentType.RIGHT,
-                      children: [
-                        new TextRun({
-                          text: 'DATA SIMULASI',
-                          bold: true,
-                          size: 18,
-                          color: 'C0392B',
-                        }),
-                      ],
-                    }),
-                  ]
-                : []),
             ],
           }),
         ],
@@ -778,7 +761,7 @@ export async function generateFinanceCashWordReport(
         },
         children: [
           // ===== KOP LAPORAN =====
-          buildLetterhead(input, printedAt, periodLabel),
+          buildLetterhead(printedAt, periodLabel),
           ...buildDivider(),
 
           // ===== JUDUL =====

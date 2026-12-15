@@ -56,6 +56,11 @@ export function EbookCatalogPage({
     formData,
     setFormData,
     coverPreviewUrl,
+    pdfInspection,
+    isInspectingPdf,
+    pdfInspectionError,
+    isPageCountAutoDetected,
+    setIsPageCountAutoDetected,
     formErrors,
     isSubmitting,
     isFormDirty,
@@ -248,6 +253,11 @@ export function EbookCatalogPage({
           editingEbook={editingEbook}
           formData={formData}
           coverPreviewUrl={coverPreviewUrl}
+          pdfInspection={pdfInspection}
+          isInspectingPdf={isInspectingPdf}
+          pdfInspectionError={pdfInspectionError}
+          isPageCountAutoDetected={isPageCountAutoDetected}
+          onClearAutoDetectedPageCount={() => setIsPageCountAutoDetected(false)}
           formErrors={formErrors}
           categories={categories}
           authors={authors}

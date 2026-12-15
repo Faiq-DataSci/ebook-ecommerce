@@ -1,3 +1,4 @@
+import { useAutoAnimate } from '@formkit/auto-animate/react'
 import type { TransactionRecord, TransactionStatus } from '../types/dashboard'
 
 interface DashboardRecentOrdersProps {
@@ -30,6 +31,11 @@ export function DashboardRecentOrders({
   totalPages,
   onPageChange,
 }: DashboardRecentOrdersProps) {
+  const [rowsRef] = useAutoAnimate<HTMLTableSectionElement>({
+    duration: 160,
+    easing: 'ease-out',
+  })
+
   return (
     <div className="transactions-card">
       <div className="transactions-header">
@@ -61,7 +67,7 @@ export function DashboardRecentOrders({
               </th>
             </tr>
           </thead>
-          <tbody>
+          <tbody ref={rowsRef}>
             {visibleTransactions.length === 0 ? (
               <tr>
                 <td

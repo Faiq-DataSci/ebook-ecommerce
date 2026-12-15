@@ -1,7 +1,7 @@
-import { FilterChipGroup, SearchInput } from '../../../shared/components/ui'
+import { FilterSelect, SearchInput } from '../../../shared/components/ui'
 import type { CategoryListItem } from '../../categories/types/category'
 import type { EbookStatus, EbookTableFilters } from '../types/catalog'
-import { getCategoryMeta } from '../utils/catalog.utils'
+import { cleanCategoryLabel } from '../utils/catalog.utils'
 
 interface EbookToolbarProps {
   filters: EbookTableFilters
@@ -30,9 +30,20 @@ export function EbookToolbar({
   setFilters,
   onRefresh,
 }: EbookToolbarProps) {
+  const categoryOptions = [
+    {
+      value: '',
+      label: `Semua Kategori (${totalCount})`,
+    },
+    ...categories.map((cat) => ({
+      value: cat.id,
+      label: `${cleanCategoryLabel(cat.name)} (${categoryCounts[cat.id] ?? cat.ebookCount ?? 0})`,
+    })),
+  ]
+
   return (
-    <>
-      {/* Filter Bar (Pencarian & Status) */}
+    <div className="catalog-toolbar">
+      {/* Baris 1: Pencarian, Filter Status, Kategori, dan Mode Tampilan */}
       <div className="catalog-filter-bar">
         <div className="catalog-filter-left">
           <SearchInput
@@ -47,8 +58,9 @@ export function EbookToolbar({
             ariaLabel="Cari e-book"
           />
 
-          <FilterChipGroup
-            label="Status:"
+          <FilterSelect
+            id="ebook-status-filter"
+            label="Status"
             value={filters.status}
             onChange={(val) =>
               setFilters((prev) => ({
@@ -58,25 +70,20 @@ export function EbookToolbar({
               }))
             }
             options={[
-              {
-                value: 'ALL',
-                label: 'Semua Status',
-                count: totalCount,
-                activeBg: 'var(--nb-yellow)',
-              },
-              {
-                value: 'AKTIF',
-                label: 'Aktif',
-                count: activeCount,
-                activeBg: 'var(--nb-green)',
-              },
-              {
-                value: 'ARSIP',
-                label: 'Arsip',
-                count: archiveCount,
-                activeBg: 'var(--nb-muted)',
-              },
+              { value: 'ALL', label: `Semua (${totalCount})` },
+              { value: 'AKTIF', label: `Aktif (${activeCount})` },
+              { value: 'ARSIP', label: `Arsip (${archiveCount})` },
             ]}
+          />
+
+          <FilterSelect
+            id="ebook-category-filter"
+            label="Kategori"
+            value={filters.categoryId}
+            onChange={(val) =>
+              setFilters((prev) => ({ ...prev, categoryId: val, page: 1 }))
+            }
+            options={categoryOptions}
           />
         </div>
 
@@ -120,49 +127,21 @@ export function EbookToolbar({
         </div>
       </div>
 
-      {/* Interactive Category Filter Shelf */}
-      <div className="catalog-category-shelf">
-        <FilterChipGroup
-          label="Kategori:"
-          value={filters.categoryId}
-          onChange={(categoryId) =>
-            setFilters((prev) => ({ ...prev, categoryId, page: 1 }))
-          }
-          options={[
-            {
-              value: '',
-              label: 'Semua Kategori',
-              count: totalCount,
-              activeBg: 'var(--nb-yellow)',
-            },
-            ...categories.map((c) => {
-              const meta = getCategoryMeta(c.slug)
-              return {
-                value: c.id,
-                label: c.name.replace('DATA SIMULASI — ', ''),
-                count: categoryCounts[c.id] || c.ebookCount || 0,
-                activeBg: meta.activeBg,
-              }
-            }),
-          ]}
-        />
-      </div>
-
-      {/* Active Filter Strip */}
+      {/* Baris 2: Ringkasan Filter Aktif */}
       {(filters.search || filters.categoryId || filters.status !== 'ALL') && (
         <div className="nb-active-filter-strip">
           <div className="nb-active-tags">
-            <span style={{ fontWeight: 700, fontFamily: 'var(--font-heading)' }}>
-              Filter Aktif:
-            </span>
+            <span className="nb-active-filter-label">Filter Aktif:</span>
 
             {filters.search && (
               <span className="nb-active-tag-badge">
                 <span>Cari: &ldquo;{filters.search}&rdquo;</span>
                 <button
                   type="button"
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
-                  onClick={() => setFilters((prev) => ({ ...prev, search: '', page: 1 }))}
+                  className="catalog-active-tag-close"
+                  onClick={() =>
+                    setFilters((prev) => ({ ...prev, search: '', page: 1 }))
+                  }
                   aria-label="Hapus filter pencarian"
                 >
                   ×
@@ -173,12 +152,14 @@ export function EbookToolbar({
             {selectedCategoryObj && (
               <span className="nb-active-tag-badge">
                 <span>
-                  Kategori: {selectedCategoryObj.name.replace('DATA SIMULASI — ', '')}
+                  Kategori: {cleanCategoryLabel(selectedCategoryObj.name)}
                 </span>
                 <button
                   type="button"
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
-                  onClick={() => setFilters((prev) => ({ ...prev, categoryId: '', page: 1 }))}
+                  className="catalog-active-tag-close"
+                  onClick={() =>
+                    setFilters((prev) => ({ ...prev, categoryId: '', page: 1 }))
+                  }
                   aria-label="Hapus filter kategori"
                 >
                   ×
@@ -188,11 +169,15 @@ export function EbookToolbar({
 
             {filters.status !== 'ALL' && (
               <span className="nb-active-tag-badge">
-                <span>Status: {filters.status === 'AKTIF' ? 'Aktif' : 'Arsip'}</span>
+                <span>
+                  Status: {filters.status === 'AKTIF' ? 'Aktif' : 'Arsip'}
+                </span>
                 <button
                   type="button"
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
-                  onClick={() => setFilters((prev) => ({ ...prev, status: 'ALL', page: 1 }))}
+                  className="catalog-active-tag-close"
+                  onClick={() =>
+                    setFilters((prev) => ({ ...prev, status: 'ALL', page: 1 }))
+                  }
                   aria-label="Hapus filter status"
                 >
                   ×
@@ -200,8 +185,8 @@ export function EbookToolbar({
               </span>
             )}
 
-            <span style={{ color: 'var(--nb-text-muted)', fontSize: 12 }}>
-              (Ditemukan {totalCount} e-book)
+            <span className="nb-active-filter-count">
+              ({totalCount} e-book ditemukan)
             </span>
           </div>
 
@@ -222,6 +207,6 @@ export function EbookToolbar({
           </button>
         </div>
       )}
-    </>
+    </div>
   )
 }

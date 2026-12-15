@@ -1,3 +1,5 @@
+import { AppIcon } from '../../../shared/components/ui'
+
 interface SidebarFooterProps {
   displayName: string
   initials: string
@@ -37,12 +39,7 @@ export function SidebarFooter({
         className="sidebar-logout-btn nb-btn nb-btn-logout"
         title="Keluar dari konsol admin"
       >
-        <span
-          className="material-symbols-outlined sidebar-logout-icon"
-          aria-hidden="true"
-        >
-          logout
-        </span>
+        <AppIcon name="logout" size={18} className="sidebar-logout-icon" />
         <span className="sidebar-label">Keluar</span>
       </button>
     </div>

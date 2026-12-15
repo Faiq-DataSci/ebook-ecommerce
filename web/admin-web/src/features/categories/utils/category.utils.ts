@@ -1,9 +1,10 @@
 import {
-  CATEGORY_DESCRIPTION_MAX_LENGTH,
-  CATEGORY_NAME_MAX_LENGTH,
   CATEGORY_SLUG_MAX_LENGTH,
-  CATEGORY_SLUG_PATTERN,
 } from '../constants/category.constants'
+import {
+  createCategoryFormSchema,
+  zodIssuesToFieldErrors,
+} from '../../../shared/schemas/adminForms.schema'
 import type {
   CategoryFormData,
   CategoryFormErrors,
@@ -62,35 +63,15 @@ export function validateCategoryForm(
   existingCategories: CategoryListItem[],
   editingId?: string,
 ): CategoryFormErrors {
+  const schema = createCategoryFormSchema(existingCategories, editingId)
+  const parsed = schema.safeParse(data)
+  if (parsed.success) return {}
+
+  const fieldErrors = zodIssuesToFieldErrors(parsed.error.issues)
   const errors: CategoryFormErrors = {}
-  const trimmedName = data.name.trim()
-  const trimmedSlug = data.slug.trim()
-  const trimmedDescription = data.description.trim()
-
-  if (!trimmedName) {
-    errors.name = 'Nama kategori wajib diisi. Masukkan nama kategori yang jelas.'
-  } else if (trimmedName.length > CATEGORY_NAME_MAX_LENGTH) {
-    errors.name = `Nama kategori maksimal ${CATEGORY_NAME_MAX_LENGTH} karakter. Persingkat nama kategori.`
-  } else if (isDuplicateName(trimmedName, existingCategories, editingId)) {
-    errors.name = 'Nama kategori sudah dipakai. Gunakan nama kategori lain.'
-  }
-
-  if (!trimmedSlug) {
-    errors.slug =
-      'Kode tautan wajib diisi. Gunakan huruf kecil, angka, dan tanda hubung.'
-  } else if (trimmedSlug.length > CATEGORY_SLUG_MAX_LENGTH) {
-    errors.slug = `Kode tautan maksimal ${CATEGORY_SLUG_MAX_LENGTH} karakter.`
-  } else if (!CATEGORY_SLUG_PATTERN.test(trimmedSlug)) {
-    errors.slug =
-      'Format kode tautan belum sesuai. Gunakan huruf kecil, angka, dan tanda hubung tanpa spasi (contoh: sains-data).'
-  } else if (isDuplicateSlug(trimmedSlug, existingCategories, editingId)) {
-    errors.slug = 'Kode tautan sudah dipakai. Gunakan kode lain.'
-  }
-
-  if (trimmedDescription.length > CATEGORY_DESCRIPTION_MAX_LENGTH) {
-    errors.description = `Deskripsi maksimal ${CATEGORY_DESCRIPTION_MAX_LENGTH} karakter. Ringkas penjelasan kategori.`
-  }
-
+  if (fieldErrors.name) errors.name = fieldErrors.name
+  if (fieldErrors.slug) errors.slug = fieldErrors.slug
+  if (fieldErrors.description) errors.description = fieldErrors.description
   return errors
 }
 

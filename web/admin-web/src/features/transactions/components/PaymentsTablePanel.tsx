@@ -166,7 +166,7 @@ export function PaymentsTablePanel({
         ]}
       />
 
-      {/* Filter Bar with Quick Status Chips */}
+      {/* Filter Bar: Pencarian + Dropdown Status */}
       <div className="tf-filter-bar">
         <div className="tf-filter-row">
           <div className="tf-filter-left">
@@ -176,74 +176,24 @@ export function PaymentsTablePanel({
               placeholder="Cari kode bayar, nomor pesanan, kode referensi, atau pelanggan..."
             />
             <FilterSelect
+              id="payments-status-filter"
               label="Status"
               value={paymentStatusFilter}
               onChange={(val) => setPaymentStatusFilter(val as PaymentStatus)}
               options={[
-                { value: 'ALL', label: 'Semua Status' },
-                { value: 'VERIFIED', label: 'Sah / Lunas' },
-                { value: 'PENDING', label: 'Menunggu Bayar' },
-                { value: 'EXPIRED', label: 'Kedaluwarsa' },
-                { value: 'FAILED', label: 'Gagal' },
+                { value: 'ALL', label: `Semua (${payments.length})` },
+                { value: 'VERIFIED', label: `Sah / Lunas (${verifiedCount})` },
+                { value: 'PENDING', label: `Menunggu (${pendingCount})` },
+                { value: 'EXPIRED', label: `Kedaluwarsa (${expiredCount})` },
+                { value: 'FAILED', label: `Gagal (${failedCount})` },
               ]}
             />
           </div>
           <div className="tf-filter-right">
-            <span className="tf-tab-badge">
+            <span className="tf-tab-badge" role="status" aria-live="polite">
               {sortedPayments.length} dari {payments.length} Catatan
             </span>
           </div>
-        </div>
-
-        {/* Quick Filter Chips */}
-        <div className="tf-chips-row">
-          <span style={{ fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', color: 'var(--nb-text-muted)' }}>
-            Filter Cepat:
-          </span>
-          <button
-            type="button"
-            className={`tf-filter-chip ${paymentStatusFilter === 'ALL' ? 'is-active' : ''}`}
-            onClick={() => setPaymentStatusFilter('ALL')}
-          >
-            <span>Semua</span>
-            <span className="tf-mono">({payments.length})</span>
-          </button>
-          <button
-            type="button"
-            className={`tf-filter-chip ${paymentStatusFilter === 'VERIFIED' ? 'is-active' : ''}`}
-            onClick={() => setPaymentStatusFilter('VERIFIED')}
-          >
-            <span style={{ color: 'var(--nb-green)', fontSize: '10px' }}>●</span>
-            <span>Sah / Lunas</span>
-            <span className="tf-mono">({verifiedCount})</span>
-          </button>
-          <button
-            type="button"
-            className={`tf-filter-chip ${paymentStatusFilter === 'PENDING' ? 'is-active' : ''}`}
-            onClick={() => setPaymentStatusFilter('PENDING')}
-          >
-            <span style={{ color: '#D97706', fontSize: '10px' }}>●</span>
-            <span>Menunggu</span>
-            <span className="tf-mono">({pendingCount})</span>
-          </button>
-          <button
-            type="button"
-            className={`tf-filter-chip ${paymentStatusFilter === 'EXPIRED' ? 'is-active' : ''}`}
-            onClick={() => setPaymentStatusFilter('EXPIRED')}
-          >
-            <span style={{ color: 'var(--nb-text-muted)', fontSize: '10px' }}>●</span>
-            <span>Kedaluwarsa</span>
-            <span className="tf-mono">({expiredCount})</span>
-          </button>
-          <button
-            type="button"
-            className={`tf-filter-chip ${paymentStatusFilter === 'FAILED' ? 'is-active' : ''}`}
-            onClick={() => setPaymentStatusFilter('FAILED')}
-          >
-            <span style={{ color: 'var(--nb-pink)', fontSize: '10px' }}>●</span>
-            <span>Gagal</span>
-            <span className="tf-mono">({failedCount})</span>
-          </button>
         </div>
       </div>
 

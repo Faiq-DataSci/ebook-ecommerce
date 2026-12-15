@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { SimulationBadge, ToggleSwitch } from '../../../shared/components/ui'
+import {
+  AdminDialog,
+  AdminDialogDescription,
+  AdminDialogTitle,
+  SimulationBadge,
+  ToggleSwitch,
+} from '../../../shared/components/ui'
 import {
   CATEGORY_DESCRIPTION_MAX_LENGTH,
   CATEGORY_NAME_MAX_LENGTH,
@@ -19,9 +25,6 @@ interface CategoryFormDialogProps {
   onSubmit: (data: CategoryFormData) => void | Promise<void>
   onClose: () => void
 }
-
-const FOCUSABLE_SELECTOR =
-  'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
 
 export function CategoryFormDialog({
   open,
@@ -51,11 +54,9 @@ function CategoryFormDialogContent({
   onSubmit,
   onClose,
 }: CategoryFormDialogContentProps) {
-  const dialogRef = useRef<HTMLDivElement | null>(null)
   const nameInputRef = useRef<HTMLInputElement | null>(null)
   const slugInputRef = useRef<HTMLInputElement | null>(null)
   const descInputRef = useRef<HTMLTextAreaElement | null>(null)
-  const previousFocusRef = useRef<HTMLElement | null>(null)
 
   const focusField = useCallback((field: CategoryFormField) => {
     if (field === 'name') {
@@ -88,49 +89,13 @@ function CategoryFormDialogContent({
   })
 
   useEffect(() => {
-    previousFocusRef.current =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null
-
     const focusTimer = window.requestAnimationFrame(() => {
       nameInputRef.current?.focus()
     })
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (isSubmitting) return
-        e.preventDefault()
-        onClose()
-        return
-      }
-
-      if (e.key === 'Tab' && dialogRef.current) {
-        const focusables =
-          dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
-        if (focusables.length === 0) return
-
-        const firstElement = focusables[0]
-        const lastElement = focusables[focusables.length - 1]
-
-        if (e.shiftKey && document.activeElement === firstElement) {
-          e.preventDefault()
-          lastElement.focus()
-        } else if (!e.shiftKey && document.activeElement === lastElement) {
-          e.preventDefault()
-          firstElement.focus()
-        }
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
-
     return () => {
       window.cancelAnimationFrame(focusTimer)
-      window.removeEventListener('keydown', handleKeyDown)
-      previousFocusRef.current?.focus()
     }
-  }, [isSubmitting, onClose])
+  }, [])
 
   const nameDescribedBy = errors.name
     ? 'cat-name-hint cat-name-error'
@@ -143,37 +108,29 @@ function CategoryFormDialogContent({
     : 'cat-desc-hint'
 
   return (
-    <div
-      className="nb-dialog-scrim"
-      role="presentation"
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !isSubmitting) {
-          onClose()
-        }
+    <AdminDialog
+      open
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose()
       }}
+      overlayClassName="nb-dialog-scrim"
+      contentClassName="nb-dialog-panel nb-category-dialog"
+      preventDismiss={isSubmitting}
     >
-      <div
-        ref={dialogRef}
-        className="nb-dialog-panel nb-category-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="category-dialog-title"
-        aria-describedby="category-dialog-desc"
-      >
-        <div className="nb-dialog-header nb-category-dialog-header">
-          <div className="nb-category-dialog-heading">
-            <div className="nb-category-dialog-title-row">
-              <h2 id="category-dialog-title" className="nb-dialog-title">
-                {isEditMode ? 'Ubah Kategori' : 'Tambah Kategori Baru'}
-              </h2>
-              <SimulationBadge compact />
-            </div>
-            <p id="category-dialog-desc" className="nb-category-dialog-desc">
-              {isEditMode
-                ? 'Ubah nama, kode tautan, keterangan, atau status kategori.'
-                : 'Isi data kategori untuk mengelompokkan e-book di toko.'}
-            </p>
+      <div className="nb-dialog-header nb-category-dialog-header">
+        <div className="nb-category-dialog-heading">
+          <div className="nb-category-dialog-title-row">
+            <AdminDialogTitle className="nb-dialog-title">
+              {isEditMode ? 'Ubah Kategori' : 'Tambah Kategori Baru'}
+            </AdminDialogTitle>
+            <SimulationBadge compact />
           </div>
+          <AdminDialogDescription className="nb-category-dialog-desc">
+            {isEditMode
+              ? 'Ubah nama, kode tautan, keterangan, atau status kategori.'
+              : 'Isi data kategori untuk mengelompokkan e-book di toko.'}
+          </AdminDialogDescription>
+        </div>
 
           <button
             type="button"
@@ -367,7 +324,6 @@ function CategoryFormDialogContent({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </AdminDialog>
   )
 }

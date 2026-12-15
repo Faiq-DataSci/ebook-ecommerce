@@ -1,3 +1,4 @@
+import { AdminDialog, AdminDialogTitle } from '../../../shared/components/ui'
 import type { PaymentAuditRecord } from '../types/transactionFinance'
 
 interface RawWebhookModalProps {
@@ -12,20 +13,29 @@ export function RawWebhookModal({
   onCopyJson,
 }: RawWebhookModalProps) {
   return (
-    <div className="tf-modal-overlay" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="tf-modal-content" onClick={(e) => e.stopPropagation()}>
-        <div className="tf-modal-header">
-          <span className="tf-modal-title">Detail Data Pembayaran: {payment.paymentCode}</span>
-          <button
-            type="button"
-            className="tf-action-btn"
-            style={{ height: 34, padding: '0 12px', fontSize: 12 }}
-            onClick={onClose}
-            aria-label="Tutup Dialog"
-          >
-            Tutup
-          </button>
-        </div>
+    <AdminDialog
+      open
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose()
+      }}
+      overlayClassName="tf-modal-overlay"
+      contentClassName="tf-modal-content"
+      accessibleDescription="Rincian data mentah webhook pembayaran dari penyedia layanan."
+    >
+      <div className="tf-modal-header">
+        <AdminDialogTitle className="tf-modal-title">
+          Detail Data Pembayaran: {payment.paymentCode}
+        </AdminDialogTitle>
+        <button
+          type="button"
+          className="tf-action-btn"
+          style={{ height: 34, padding: '0 12px', fontSize: 12 }}
+          onClick={onClose}
+          aria-label="Tutup Dialog"
+        >
+          Tutup
+        </button>
+      </div>
 
         <div className="tf-modal-body">
           <div style={{ fontSize: 13, lineHeight: 1.5 }}>
@@ -71,7 +81,6 @@ export function RawWebhookModal({
             Tutup
           </button>
         </div>
-      </div>
-    </div>
+    </AdminDialog>
   )
 }

@@ -7,7 +7,7 @@ interface BiWarehouseStatusBarProps {
   pendingSyncItems: number
   factSalesCount: number
   isRunningEtl: boolean
-  onRunEtl: () => void
+  onRunEtl?: () => void
   onOpenWarehouse?: () => void
 }
 
@@ -21,6 +21,8 @@ function formatTimestampId(iso: string | null): string {
   }).format(date)
 }
 
+const NOOP = () => {}
+
 export function BiWarehouseStatusBar({
   lastSyncedAt,
   latestSalesDateInDw,
@@ -32,7 +34,7 @@ export function BiWarehouseStatusBar({
   onOpenWarehouse,
 }: BiWarehouseStatusBarProps) {
   const { isConfirming: isConfirmingFull, request: requestFull, cancel: cancelFull } =
-    useConfirmableAction(onRunEtl)
+    useConfirmableAction(onRunEtl ?? NOOP)
 
   return (
     <div className="bi-dw-status-bar" aria-label="Status Data Laporan">
@@ -50,48 +52,51 @@ export function BiWarehouseStatusBar({
         </span>
       </div>
 
-      <div className="bi-hero-actions">
-        {onOpenWarehouse && (
-          <button
-            type="button"
-            className="nb-btn bi-btn is-ghost is-compact"
-            onClick={onOpenWarehouse}
-          >
-            Kelola Pusat Data
-          </button>
-        )}
-        {isConfirmingFull ? (
-          <>
-            <button
-              type="button"
-              className="nb-btn bi-btn is-primary is-compact"
-              onClick={requestFull}
-              disabled={isRunningEtl}
-              title="Klik sekali lagi untuk menjalankan pembaruan data lengkap"
-            >
-              {isRunningEtl ? 'Sedang Memperbarui...' : 'Yakin? Klik Lagi untuk Jalankan'}
-            </button>
+      {(onOpenWarehouse || onRunEtl) && (
+        <div className="bi-hero-actions">
+          {onOpenWarehouse && (
             <button
               type="button"
               className="nb-btn bi-btn is-ghost is-compact"
-              onClick={cancelFull}
-              disabled={isRunningEtl}
+              onClick={onOpenWarehouse}
             >
-              Batal
+              Kelola Pusat Data
             </button>
-          </>
-        ) : (
-          <button
-            type="button"
-            className="nb-btn bi-btn is-primary is-compact"
-            onClick={requestFull}
-            disabled={isRunningEtl}
-            title="Perbaruan lengkap memuat ulang seluruh data laporan; klik dua kali untuk konfirmasi."
-          >
-            {isRunningEtl ? 'Sedang Memperbarui...' : 'Perbarui Data Laporan'}
-          </button>
-        )}
-      </div>
+          )}
+          {onRunEtl &&
+            (isConfirmingFull ? (
+              <>
+                <button
+                  type="button"
+                  className="nb-btn bi-btn is-primary is-compact"
+                  onClick={requestFull}
+                  disabled={isRunningEtl}
+                  title="Klik sekali lagi untuk menjalankan pembaruan data lengkap"
+                >
+                  {isRunningEtl ? 'Sedang Memperbarui...' : 'Yakin? Klik Lagi untuk Jalankan'}
+                </button>
+                <button
+                  type="button"
+                  className="nb-btn bi-btn is-ghost is-compact"
+                  onClick={cancelFull}
+                  disabled={isRunningEtl}
+                >
+                  Batal
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="nb-btn bi-btn is-primary is-compact"
+                onClick={requestFull}
+                disabled={isRunningEtl}
+                title="Perbaruan lengkap memuat ulang seluruh data laporan; klik dua kali untuk konfirmasi."
+              >
+                {isRunningEtl ? 'Sedang Memperbarui...' : 'Perbarui Data Laporan'}
+              </button>
+            ))}
+        </div>
+      )}
     </div>
   )
 }

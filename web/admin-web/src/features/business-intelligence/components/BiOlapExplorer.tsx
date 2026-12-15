@@ -1,6 +1,11 @@
 import { useMemo, useState } from 'react'
 import { formatRupiah } from '../../../shared/utils/formatters'
+import { BiExportMenu, type BiExportFormat } from './BiExportMenu'
+import { BiCompositionDonutChart } from './charts/BiCompositionDonutChart'
+import { BiParetoChart } from './charts/BiParetoChart'
+import { BiSalesTrendChart } from './charts/BiSalesTrendChart'
 import { BiChartSkeleton } from './BiSkeletons'
+import { buildOlapCompositionModel } from '../utils/biChartData'
 import type {
   BiOlapCubeResponse,
   BiOverviewResponse,
@@ -33,7 +38,7 @@ interface BiOlapExplorerProps {
   onDrillDownCategory: (categoryId: string, categoryName: string) => void
   onExitDrillDown: () => void
   onResetFilters: () => void
-  onExport: (format: 'csv' | 'json') => void
+  onExport: (format: BiExportFormat) => void
 }
 
 const DIMENSION_OPTIONS: Array<{ key: OlapGroupBy; label: string }> = [
@@ -53,27 +58,18 @@ const GRANULARITY_OPTIONS: Array<{ key: OlapGranularity; label: string }> = [
   { key: 'year', label: 'Tahunan' },
 ]
 
-const BAR_COLORS = ['#FFD23F', '#74B9FF', '#88D498', '#B8A9FA', '#FFA552', '#FF6B6B']
-
-function getMetricValue(
-  row: BiOlapCubeResponse['rows'][number],
-  metric: OlapMetricKey,
-): number {
-  return row[metric]
-}
-
-function formatMetricShort(val: number, metric: OlapMetricKey): string {
-  if (metric === 'unitsSold') return `${val} buku`
-  if (metric === 'transactionsCount') return `${val} trx`
-  if (val >= 1_000_000) return `Rp ${(val / 1_000_000).toFixed(1)}jt`
-  if (val >= 1_000) return `Rp ${Math.round(val / 1_000)}rb`
-  return formatRupiah(val)
-}
-
 function formatMetricFull(val: number, metric: OlapMetricKey): string {
-  if (metric === 'unitsSold') return `${val} buku terjual`
-  if (metric === 'transactionsCount') return `${val} transaksi`
+  if (metric === 'unitsSold') return `${val.toLocaleString('id-ID')} buku terjual`
+  if (metric === 'transactionsCount') return `${val.toLocaleString('id-ID')} transaksi`
   return formatRupiah(val)
+}
+
+function getCubeTotalForMetric(
+  cube: BiOlapCubeResponse | null,
+  metric: OlapMetricKey,
+): number | undefined {
+  if (!cube) return undefined
+  return cube.totals[metric]
 }
 
 export function BiOlapExplorer({
@@ -112,17 +108,27 @@ export function BiOlapExplorer({
     return rawRows
   }, [cube?.rows, groupBy])
   const chartRows = useMemo(
-    () => (groupBy === 'date' ? rows.slice(-12) : rows.slice(0, 12)),
+    () => (groupBy === 'date' ? rows : rows.slice(0, 12)),
     [groupBy, rows],
   )
   const totalGroups = cube?.totalGroups ?? rows.length
   const truncatedGroups = totalGroups > chartRows.length
   const truncatedRows = totalGroups > rows.length
+  const totalMetricValue = getCubeTotalForMetric(cube, metric)
 
-  const maxVal = useMemo(() => {
-    if (chartRows.length === 0) return 1
-    return Math.max(1, ...chartRows.map((row) => getMetricValue(row, metric)))
-  }, [chartRows, metric])
+  const isParetoDimension = groupBy === 'category' || groupBy === 'ebook'
+  const isDonutDimension =
+    groupBy === 'paymentMethod' ||
+    groupBy === 'customerSegment' ||
+    groupBy === 'sawTier'
+
+  const donutModel = useMemo(
+    () =>
+      isDonutDimension
+        ? buildOlapCompositionModel(rows, metric, groupBy, totalMetricValue)
+        : null,
+    [isDonutDimension, rows, metric, groupBy, totalMetricValue],
+  )
 
   const activeFilterCount =
     (categoryId ? 1 : 0) +
@@ -147,12 +153,24 @@ export function BiOlapExplorer({
       <div className="bi-panel-header">
         <div>
           <h2 className="bi-panel-title">
-            Perbandingan {metricLabel} per {dimLabel}
+            {groupBy === 'date'
+              ? `Perkembangan ${metricLabel} dari Waktu ke Waktu`
+              : groupBy === 'category'
+                ? `Kategori E-Book Terlaris (${metricLabel})`
+                : groupBy === 'ebook'
+                  ? `Judul E-Book Terlaris (${metricLabel})`
+                  : groupBy === 'sawTier'
+                    ? `Kontribusi Buku Rekomendasi SAW (${metricLabel})`
+                    : `Porsi ${metricLabel} per ${dimLabel}`}
           </h2>
           <p className="bi-panel-desc">
             {groupBy === 'category'
-              ? 'Klik salah satu kategori di bawah untuk melihat rincian judul e-book di dalamnya.'
-              : 'Pilih cara pengelompokan dan metrik untuk membaca performa penjualan secara cepat.'}
+              ? 'Urutan kategori dari yang terbesar ke terkecil beserta porsinya. Klik kategori untuk melihat daftar e-book di dalamnya.'
+              : groupBy === 'ebook'
+                ? 'Urutan judul e-book dari penjualan terbesar beserta porsi terhadap total.'
+                : groupBy === 'date'
+                  ? 'Garis hitam menampilkan nilai Rupiah dan batang menampilkan jumlah buku terjual atau transaksi di tanggal yang sama.'
+                  : 'Diagram lingkaran menampilkan pembagian porsi masing-masing kelompok dari total keseluruhan.'}
           </p>
         </div>
 
@@ -164,22 +182,11 @@ export function BiOlapExplorer({
           >
             {showTable ? 'Sembunyikan Tabel Rinci' : 'Lihat Tabel Rinci'}
           </button>
-          <button
-            type="button"
-            className="nb-btn bi-btn is-compact"
-            onClick={() => onExport('csv')}
-            disabled={isExporting || isLoading}
-          >
-            {isExporting ? 'Mengunduh...' : 'Unduh CSV'}
-          </button>
-          <button
-            type="button"
-            className="nb-btn bi-btn is-compact"
-            onClick={() => onExport('json')}
-            disabled={isExporting || isLoading}
-          >
-            Unduh JSON
-          </button>
+          <BiExportMenu
+            isExporting={isExporting}
+            disabled={isLoading}
+            onExport={onExport}
+          />
         </div>
       </div>
 
@@ -382,99 +389,32 @@ export function BiOlapExplorer({
           )}
         </div>
       ) : groupBy === 'date' ? (
-        /* Grafik Vertikal khusus untuk Tren Waktu (label tanggal singkat & rapi) */
-        <div className="bi-chart-shell">
-          <div className="bi-bar-chart-scroll">
-            <div className="bi-bar-chart-grid" role="list" aria-label="Grafik tren penjualan">
-              {chartRows.map((row, idx) => {
-                const val = getMetricValue(row, metric)
-                const heightPct = Math.max(10, Math.round((val / maxVal) * 100))
-                return (
-                  <div
-                    key={row.key}
-                    role="listitem"
-                    className="bi-bar-col"
-                    title={`${row.label}: ${formatMetricFull(val, metric)}`}
-                  >
-                    <span className="bi-bar-val">{formatMetricShort(val, metric)}</span>
-                    <div className="bi-bar-track">
-                      <div
-                        className="bi-bar-fill"
-                        style={{
-                          height: `${heightPct}%`,
-                          backgroundColor: BAR_COLORS[idx % BAR_COLORS.length],
-                        }}
-                      />
-                    </div>
-                    <span className="bi-bar-label">{row.label}</span>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-        </div>
-      ) : (
-        /* Grafik Batang Horizontal untuk Kategori, E-Book, Metode Bayar, RFM, SAW (label panjang 100% terbaca) */
-        <div className="bi-hbar-list" role="list" aria-label={`Daftar ${dimLabel}`}>
-          {chartRows.map((row, idx) => {
-            const val = getMetricValue(row, metric)
-            const widthPct = Math.max(4, Math.round((val / maxVal) * 100))
-            const isCategoryDrillable =
-              groupBy === 'category' && typeof row.meta.categoryId === 'string'
-
-            return (
-              <div
-                key={row.key}
-                role="listitem"
-                tabIndex={isCategoryDrillable ? 0 : undefined}
-                className={`bi-hbar-item ${isCategoryDrillable ? 'is-clickable' : ''}`}
-                onClick={() => {
-                  if (isCategoryDrillable) {
-                    onDrillDownCategory(String(row.meta.categoryId), row.label)
-                  }
-                }}
-                onKeyDown={(e) => {
-                  if ((e.key === 'Enter' || e.key === ' ') && isCategoryDrillable) {
-                    e.preventDefault()
-                    onDrillDownCategory(String(row.meta.categoryId), row.label)
-                  }
-                }}
-              >
-                <div className="bi-hbar-head">
-                  <span className="bi-hbar-name">
-                    {idx + 1}. {row.label}
-                  </span>
-                  <span className="bi-hbar-val">{formatMetricFull(val, metric)}</span>
-                </div>
-
-                <div className="bi-hbar-track">
-                  <div
-                    className="bi-hbar-fill"
-                    style={{
-                      width: `${widthPct}%`,
-                      backgroundColor: BAR_COLORS[idx % BAR_COLORS.length],
-                    }}
-                  />
-                </div>
-
-                <div className="bi-hbar-sub">
-                  <span>
-                    Porsi omzet: <strong>{row.shareOfRevenuePct}%</strong> |{' '}
-                    {row.unitsSold} buku terjual ({row.transactionsCount} transaksi)
-                  </span>
-                  {isCategoryDrillable ? (
-                    <span style={{ fontWeight: 700, color: 'var(--nb-black)' }}>
-                      Klik untuk lihat rincian e-book
-                    </span>
-                  ) : (
-                    <span>Bersih: {formatRupiah(row.netRevenue)}</span>
-                  )}
-                </div>
-              </div>
-            )
-          })}
-        </div>
-      )}
+        /* Grafik Garis + Batang Gabungan (ComposedChart + Brush) untuk Tren Waktu */
+        <BiSalesTrendChart
+          rows={chartRows}
+          metric={metric}
+          granularity={granularity}
+        />
+      ) : isParetoDimension ? (
+        /* Grafik Batang Horizontal + Garis Kumulatif Pareto untuk Kategori & Judul E-Book */
+        <BiParetoChart
+          rows={chartRows}
+          groupBy={groupBy}
+          metric={metric}
+          metricLabel={metricLabel}
+          totalMetricValue={totalMetricValue}
+          onDrillDownCategory={
+            groupBy === 'category' ? onDrillDownCategory : undefined
+          }
+        />
+      ) : donutModel ? (
+        /* Diagram Donat untuk Komposisi Metode Bayar, Segmen Pelanggan, dan Rekomendasi SAW */
+        <BiCompositionDonutChart
+          model={donutModel}
+          ariaLabel={`Komposisi ${metricLabel} berdasarkan ${dimLabel}`}
+          valueFormatter={(val) => formatMetricFull(val, metric)}
+        />
+      ) : null}
 
       {!isLoading && chartRows.length > 0 && (truncatedGroups || truncatedRows) && (
         <div className="bi-meta-text">

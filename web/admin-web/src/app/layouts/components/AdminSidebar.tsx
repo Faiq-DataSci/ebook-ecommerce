@@ -93,7 +93,7 @@ export function AdminSidebar({
 
                     return (
                       <SidebarDropdown
-                        key={entry.id}
+                        key={`${entry.id}-${isCollapsed ? 'flyout' : 'inline'}`}
                         dropdown={entry}
                         isOpen={Boolean(expandedDropdowns[entry.id])}
                         isSidebarCollapsed={isCollapsed}

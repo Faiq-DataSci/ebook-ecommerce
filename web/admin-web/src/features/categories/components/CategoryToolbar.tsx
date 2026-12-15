@@ -1,4 +1,4 @@
-import { FilterChipGroup, SearchInput } from '../../../shared/components/ui'
+import { FilterSelect, SearchInput } from '../../../shared/components/ui'
 import { CATEGORY_STATUS_OPTIONS } from '../constants/category.constants'
 import type { CategoryStatus, CategoryTableFilters } from '../types/category'
 
@@ -38,13 +38,14 @@ export function CategoryToolbar({
             ariaLabel="Cari kategori"
           />
 
-          <FilterChipGroup
-            label="Status:"
+          <FilterSelect
+            id="category-status-filter"
+            label="Status"
             value={filters.status}
             onChange={(val) => onStatusChange(val as 'ALL' | CategoryStatus)}
             options={CATEGORY_STATUS_OPTIONS.map((option) => ({
-              ...option,
-              count: statusCounts[option.value],
+              value: option.value,
+              label: `${option.label === 'Semua Status' ? 'Semua' : option.label} (${statusCounts[option.value]})`,
             }))}
           />
         </div>

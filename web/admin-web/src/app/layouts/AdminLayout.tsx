@@ -9,6 +9,8 @@ interface AdminLayoutProps {
   expandedDropdowns: Record<string, boolean>
   activePath: string
   breadcrumbText: string
+  parentBreadcrumbLabel?: string
+  parentBreadcrumbPath?: string
   searchQuery: string
   onSearchChange: (value: string) => void
   onSelectSearchResult?: (result: GlobalSearchResultItem) => void
@@ -28,6 +30,8 @@ export function AdminLayout({
   expandedDropdowns,
   activePath,
   breadcrumbText,
+  parentBreadcrumbLabel,
+  parentBreadcrumbPath,
   searchQuery,
   onSearchChange,
   onSelectSearchResult,
@@ -51,7 +55,7 @@ export function AdminLayout({
       )}
 
       <AdminSidebar
-        isCollapsed={isCollapsed}
+        isCollapsed={isCollapsed && !isMobileOpen}
         isMobileOpen={isMobileOpen}
         expandedDropdowns={expandedDropdowns}
         activePath={activePath}
@@ -69,6 +73,8 @@ export function AdminLayout({
         <AdminHeader
           isSidebarCollapsed={isCollapsed}
           breadcrumbText={breadcrumbText}
+          parentBreadcrumbLabel={parentBreadcrumbLabel}
+          parentBreadcrumbPath={parentBreadcrumbPath}
           searchQuery={searchQuery}
           onSearchChange={onSearchChange}
           onSelectSearchResult={onSelectSearchResult}

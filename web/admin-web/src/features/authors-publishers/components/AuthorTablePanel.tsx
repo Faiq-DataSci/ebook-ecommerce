@@ -1,6 +1,6 @@
 import {
   EmptyState,
-  FilterChipGroup,
+  FilterSelect,
   Pagination,
   SearchInput,
   StatusBadge,
@@ -62,8 +62,9 @@ export function AuthorTablePanel({
             ariaLabel="Cari penulis"
           />
 
-          <FilterChipGroup
-            label="Status:"
+          <FilterSelect
+            id="author-status-filter"
+            label="Status"
             value={authorFilters.status}
             onChange={(val) =>
               setAuthorFilters((prev) => ({
@@ -73,24 +74,9 @@ export function AuthorTablePanel({
               }))
             }
             options={[
-              {
-                value: 'ALL',
-                label: 'Semua Status',
-                count: authors.length,
-                activeBg: 'var(--nb-yellow)',
-              },
-              {
-                value: 'AKTIF',
-                label: 'Aktif',
-                count: authors.filter((a) => a.isActive).length,
-                activeBg: 'var(--nb-green)',
-              },
-              {
-                value: 'NONAKTIF',
-                label: 'Nonaktif',
-                count: authors.filter((a) => !a.isActive).length,
-                activeBg: 'var(--nb-muted)',
-              },
+              { value: 'ALL', label: `Semua (${authors.length})` },
+              { value: 'AKTIF', label: `Aktif (${authors.filter((a) => a.isActive).length})` },
+              { value: 'NONAKTIF', label: `Nonaktif (${authors.filter((a) => !a.isActive).length})` },
             ]}
           />
         </div>
