@@ -1,0 +1,176 @@
+import { formatRupiah } from '../../../shared/utils/formatters'
+import type { BiKpiDelta, BiOverviewResponse } from '../types/bi.types'
+
+interface BiKpiGridProps {
+  overview: BiOverviewResponse
+}
+
+function formatDeltaBadge(
+  delta: BiKpiDelta,
+  hasComparison: boolean,
+  isPercentagePoint = false,
+): { text: string; tone: 'is-up' | 'is-down' | 'is-flat' } | null {
+  if (!hasComparison) {
+    return null
+  }
+  if (delta.growthPct === null) {
+    if (delta.previous === 0 && delta.current > 0) {
+      return { text: 'Baru', tone: 'is-up' }
+    }
+    return null
+  }
+  const sign = delta.growthPct > 0 ? '+' : ''
+  const suffix = isPercentagePoint ? ' poin' : '%'
+  const tone =
+    delta.growthPct > 0 ? 'is-up' : delta.growthPct < 0 ? 'is-down' : 'is-flat'
+  return { text: `${sign}${delta.growthPct}${suffix}`, tone }
+}
+
+export function BiKpiGrid({ overview }: BiKpiGridProps) {
+  const { kpis, activitySummary, period } = overview
+  const hasComparison = Boolean(period.previousStartDate && period.previousEndDate)
+
+  const cards = [
+    {
+      id: 'gross-revenue',
+      label: 'Total Omzet Kotor',
+      value: formatRupiah(kpis.grossRevenue.current),
+      badge: formatDeltaBadge(kpis.grossRevenue, hasComparison),
+      foot: `Pendapatan bersih ${formatRupiah(kpis.netRevenue.current)} setelah potongan biaya layanan ${formatRupiah(kpis.mdrFeeTotal.current)}`,
+      highlight: true,
+    },
+    {
+      id: 'transactions',
+      label: 'Transaksi Berhasil',
+      value: `${kpis.transactionsCount.current} transaksi`,
+      badge: formatDeltaBadge(kpis.transactionsCount, hasComparison),
+      foot: `${kpis.unitsSold.current} buku terjual | rata-rata ${formatRupiah(kpis.averageOrderValue.current)} per transaksi`,
+      highlight: false,
+    },
+    {
+      id: 'conversion',
+      label: 'Tingkat Konversi Pesanan',
+      value: `${kpis.conversionRatePct.current}%`,
+      badge: formatDeltaBadge(kpis.conversionRatePct, hasComparison, true),
+      foot: `${activitySummary.paidOrders} dari ${activitySummary.ordersCreated} pesanan berhasil lunas`,
+      highlight: false,
+    },
+    {
+      id: 'top-saw',
+      label: 'Porsi Omzet Top 5 SAW',
+      value: `${kpis.topSawRevenueSharePct.current}%`,
+      badge: formatDeltaBadge(kpis.topSawRevenueSharePct, hasComparison, true),
+      foot: 'Kontribusi omzet buku rekomendasi SAW terhadap total omzet periode ini',
+      highlight: false,
+    },
+  ]
+
+  const { monthlyTarget } = overview
+  const hasTarget =
+    monthlyTarget.targetAmount !== null && monthlyTarget.targetAmount > 0 && monthlyTarget.achievementPct !== null
+  const targetBarWidth = hasTarget
+    ? Math.min(100, Math.max(0, monthlyTarget.achievementPct ?? 0))
+    : 0
+  const targetHint = hasTarget
+    ? `${formatRupiah(monthlyTarget.achievedAmount)} dari ${formatRupiah(monthlyTarget.targetAmount ?? 0)} (${
+        monthlyTarget.isAchieved
+          ? 'target tercapai'
+          : `kurang ${formatRupiah(monthlyTarget.remainingAmount ?? 0)}`
+      })`
+    : 'Atur target melalui konfigurasi backend.'
+
+  const detailStats = [
+    {
+      label: 'Pendapatan Bersih',
+      value: formatRupiah(kpis.netRevenue.current),
+      hint: null as string | null,
+      progressPct: null as number | null,
+    },
+    {
+      label: 'Beban Layanan (MDR)',
+      value: formatRupiah(kpis.mdrFeeTotal.current),
+      hint: null as string | null,
+      progressPct: null as number | null,
+    },
+    {
+      label: 'Rata-Rata per Transaksi',
+      value: formatRupiah(kpis.averageOrderValue.current),
+      hint: null as string | null,
+      progressPct: null as number | null,
+    },
+    {
+      label: 'Buku Terjual',
+      value: `${kpis.unitsSold.current.toLocaleString('id-ID')} buku`,
+      hint: null as string | null,
+      progressPct: null as number | null,
+    },
+    {
+      label: 'Target Omzet Bulan Ini',
+      value: hasTarget
+        ? `${(monthlyTarget.achievementPct ?? 0).toLocaleString('id-ID')}%`
+        : 'Belum diatur',
+      hint: targetHint,
+      progressPct: hasTarget ? targetBarWidth : null,
+    },
+  ]
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <section className="bi-kpi-grid" aria-label="Ringkasan Angka Utama Bisnis">
+        {cards.map((card) => (
+          <article
+            key={card.id}
+            className={`bi-kpi-card ${card.highlight ? 'is-highlight' : ''}`}
+          >
+            <div className="bi-kpi-top">
+              <span className="bi-kpi-label">{card.label}</span>
+              {card.badge && (
+                <span className={`bi-kpi-tag ${card.badge.tone}`}>{card.badge.text}</span>
+              )}
+            </div>
+            <div className="bi-kpi-value">{card.value}</div>
+            <div className="bi-kpi-foot">{card.foot}</div>
+          </article>
+        ))}
+      </section>
+
+      <div className="bi-status-grid" aria-label="Rincian Profitabilitas Periode Ini">
+        {detailStats.map((stat) => (
+          <div key={stat.label} className="bi-mini-stat">
+            <span className="bi-mini-stat-label">{stat.label}</span>
+            <span
+              className="bi-mini-stat-value"
+              style={stat.hint ? { fontSize: hasTarget ? undefined : 14 } : undefined}
+            >
+              {stat.value}
+            </span>
+            {stat.progressPct !== null && (
+              <div
+                className="bi-progress-outer"
+                style={{ height: 8, marginTop: 4 }}
+                role="progressbar"
+                aria-label="Pencapaian target omzet bulanan"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={stat.progressPct}
+              >
+                <div
+                  className="bi-progress-inner"
+                  style={{
+                    width: `${stat.progressPct}%`,
+                    backgroundColor: stat.progressPct >= 100 ? '#88D498' : '#FFD23F',
+                  }}
+                />
+              </div>
+            )}
+            {stat.hint && (
+              <span className="bi-meta-text" style={{ fontSize: 11.5, lineHeight: 1.35 }}>
+                {stat.hint}
+              </span>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}

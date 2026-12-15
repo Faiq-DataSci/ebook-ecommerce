@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type {
   BestsellingBookItem,
   DailySalesPoint,
-  DashboardPeriod,
   KpiStatItem,
   TransactionRecord,
   TransactionStatus,
@@ -29,13 +28,6 @@ interface DashboardContentProps {
   onNavigate: (path: string) => void
   onActionNotice: (message: string) => void
 }
-
-const PERIOD_OPTIONS: DashboardPeriod[] = [
-  'Hari Ini',
-  '7 Hari',
-  '30 Hari',
-  'Kustom',
-]
 
 const PAGE_SIZE = 5
 const RANK_COLORS = ['#FFE135', '#74C0FC', '#51CF66', '#FF8787', '#B8A9FA']
@@ -71,8 +63,6 @@ export function DashboardContent({
   onNavigate,
   onActionNotice,
 }: DashboardContentProps) {
-  const [selectedPeriod, setSelectedPeriod] =
-    useState<DashboardPeriod>('7 Hari')
   const [currentPage, setCurrentPage] = useState<number>(1)
   const [liveSummary, setLiveSummary] =
     useState<DashboardSummaryData | null>(null)
@@ -111,7 +101,7 @@ export function DashboardContent({
       setLiveTransactions(mappedTx)
     }
 
-    if (salesReport) {
+    if (salesReport && Array.isArray(salesReport.topEbooks)) {
       const maxUnits = Math.max(
         1,
         ...salesReport.topEbooks.map((item) => item.unitsSold),
@@ -179,9 +169,9 @@ export function DashboardContent({
 
   const kpiCards: KpiStatItem[] = useMemo(() => {
     const totalRevenue = liveSummary?.totalRevenue ?? 0
-    const totalOrders = liveSummary?.ordersCount.total ?? 0
-    const paidOrders = liveSummary?.ordersCount.PAID ?? 0
-    const pendingOrders = liveSummary?.ordersCount.PENDING ?? 0
+    const totalOrders = liveSummary?.ordersCount?.total ?? 0
+    const paidOrders = liveSummary?.ordersCount?.PAID ?? 0
+    const pendingOrders = liveSummary?.ordersCount?.PENDING ?? 0
     const activeEbooks = liveSummary?.activeEbooksCount ?? 0
     const activeCustomers = liveSummary?.activeCustomersCount ?? 0
     const paidRatio =
@@ -329,54 +319,9 @@ export function DashboardContent({
     return filteredTransactions.slice(start, start + PAGE_SIZE)
   }, [filteredTransactions, safePage])
 
-  const handleDownloadCsv = () => {
-    const headers = [
-      'Kode Transaksi',
-      'Judul E-Book',
-      'Pelanggan',
-      'Email',
-      'Metode Pembayaran',
-      'Nominal',
-      'Status',
-    ]
-    const rows = filteredTransactions.map((row) => [
-      row.code,
-      `"${row.bookTitle.replace(/"/g, '""')}"`,
-      `"${row.customerName}"`,
-      row.customerEmail,
-      `"${row.paymentMethod}"`,
-      `"${row.amount}"`,
-      row.status,
-    ])
-    const csvContent = [
-      headers.join(','),
-      ...rows.map((r) => r.join(',')),
-    ].join('\n')
-
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `laporan-transaksi-ebook-${selectedPeriod
-      .toLowerCase()
-      .replace(/\s+/g, '-')}.csv`
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    URL.revokeObjectURL(url)
-    onActionNotice(
-      `File CSV transaksi (${filteredTransactions.length} baris) berhasil diunduh.`,
-    )
-  }
-
   return (
     <>
-      <DashboardWelcomeBanner
-        selectedPeriod={selectedPeriod}
-        periodOptions={PERIOD_OPTIONS}
-        onSelectPeriod={setSelectedPeriod}
-        onDownloadCsv={handleDownloadCsv}
-      />
+      <DashboardWelcomeBanner />
 
       <DashboardKpiCards cards={kpiCards} />
 

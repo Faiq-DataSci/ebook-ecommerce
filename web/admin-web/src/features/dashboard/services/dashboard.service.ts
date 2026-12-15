@@ -33,34 +33,55 @@ export interface DashboardSummaryData {
   source?: string
 }
 
+const salesRealtimeListeners = new Set<() => void>()
+let sharedSalesChannel: ReturnType<typeof supabase.channel> | null = null
+let salesChannelSeq = 0
+
 /**
  * Berlangganan event perubahan data transaksi/pesanan riil di Supabase secara real-time.
+ * Menggunakan satu channel bersama dengan nama topik unik per siklus agar aman dipanggil
+ * oleh beberapa komponen sekaligus (Dashboard & Notifikasi Header) maupun React StrictMode.
  */
 export function subscribeToRealtimeSalesUpdates(onUpdate: () => void): () => void {
   if (!isSupabaseConfigured) {
     return () => {}
   }
 
-  const channel = supabase
-    .channel('realtime-dashboard-sales')
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'orders' },
-      () => {
-        onUpdate()
-      },
-    )
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'transactions' },
-      () => {
-        onUpdate()
-      },
-    )
-    .subscribe()
+  salesRealtimeListeners.add(onUpdate)
+
+  if (!sharedSalesChannel) {
+    try {
+      const topic = `realtime-dashboard-sales-${++salesChannelSeq}`
+      sharedSalesChannel = supabase
+        .channel(topic)
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'orders' },
+          () => {
+            salesRealtimeListeners.forEach((listener) => listener())
+          },
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'transactions' },
+          () => {
+            salesRealtimeListeners.forEach((listener) => listener())
+          },
+        )
+        .subscribe()
+    } catch (err) {
+      console.warn('Gagal mengaktifkan pembaruan realtime penjualan:', err)
+      sharedSalesChannel = null
+    }
+  }
 
   return () => {
-    supabase.removeChannel(channel)
+    salesRealtimeListeners.delete(onUpdate)
+    if (salesRealtimeListeners.size === 0 && sharedSalesChannel) {
+      const channelToRemove = sharedSalesChannel
+      sharedSalesChannel = null
+      void supabase.removeChannel(channelToRemove).catch(() => {})
+    }
   }
 }
 

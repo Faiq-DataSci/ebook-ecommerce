@@ -1,0 +1,907 @@
+/* ==========================================================================
+   BUSINESS INTELLIGENCE & DATA WAREHOUSE (SEDERHANA, BERSIH & MUDAH DIBACA)
+   web/admin-web/src/styles/business-intelligence.css
+   ========================================================================== */
+
+.bi-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding-bottom: 56px;
+}
+
+/* Zona 1: Header Ringkas + Status Sinkronisasi Terpadu */
+.bi-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background-color: var(--nb-white);
+  border: var(--nb-border);
+  box-shadow: var(--nb-shadow-sm);
+  padding: 20px 24px;
+}
+
+.bi-hero-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.bi-hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 720px;
+}
+
+.bi-hero-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--nb-black);
+}
+
+.bi-hero-subtitle {
+  margin: 0;
+  font-size: 14px;
+  color: var(--nb-text-muted);
+  line-height: 1.5;
+}
+
+.bi-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Footer status di dalam header (mengurangi strip bertumpuk) */
+.bi-dw-status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: var(--nb-border-2);
+}
+
+.bi-dw-status-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--nb-black);
+}
+
+.bi-status-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: var(--nb-border-2);
+  font-family: var(--font-heading);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.bi-status-chip.is-synced {
+  background-color: var(--nb-green);
+  color: var(--nb-black);
+}
+
+.bi-status-chip.is-stale {
+  background-color: var(--nb-orange);
+  color: var(--nb-black);
+}
+
+.bi-status-chip.is-failed {
+  background-color: var(--nb-pink);
+  color: var(--nb-black);
+}
+
+.bi-status-chip.is-neutral {
+  background-color: var(--nb-paper);
+  color: var(--nb-black);
+}
+
+.bi-meta-text {
+  font-size: 13px;
+  color: var(--nb-text-muted);
+}
+
+.bi-meta-mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--nb-text-muted);
+}
+
+/* Navigasi Tab + Periode dalam satu baris yang rapi */
+.bi-toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bi-nav-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.bi-nav-tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 18px;
+  background-color: var(--nb-white);
+  border: var(--nb-border-2);
+  font-family: var(--font-heading);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--nb-black);
+  cursor: pointer;
+}
+
+.bi-nav-tab.is-active {
+  background-color: var(--nb-yellow);
+  box-shadow: var(--nb-shadow-xs);
+}
+
+/* Period Bar sederhana */
+.bi-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background-color: var(--nb-white);
+  border: var(--nb-border-2);
+}
+
+.bi-pill-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.bi-pill-btn {
+  min-height: 38px;
+  padding: 6px 14px;
+  background-color: var(--nb-white);
+  border: var(--nb-border-15);
+  font-family: var(--font-heading);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--nb-black);
+  cursor: pointer;
+}
+
+.bi-pill-btn:hover {
+  background-color: var(--nb-paper);
+}
+
+.bi-pill-btn.is-active {
+  background-color: var(--nb-yellow);
+  border: var(--nb-border-2);
+  box-shadow: var(--nb-shadow-xs);
+}
+
+.bi-custom-dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.bi-input,
+.bi-select {
+  min-height: 38px;
+  padding: 6px 12px;
+  background-color: var(--nb-white);
+  border: var(--nb-border-2);
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--nb-black);
+}
+
+/* Tombol Aksi */
+.bi-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 8px 16px;
+  background-color: var(--nb-white);
+  border: var(--nb-border-2);
+  box-shadow: var(--nb-shadow-xs);
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--nb-black);
+  cursor: pointer;
+}
+
+.bi-btn.is-primary {
+  background-color: var(--nb-yellow);
+}
+
+.bi-btn.is-secondary {
+  background-color: var(--nb-blue);
+}
+
+.bi-btn.is-ghost {
+  box-shadow: none;
+  background-color: var(--nb-paper);
+}
+
+.bi-btn.is-compact {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+/* Zona 2: Kartu KPI Utama (1 Angka = 1 Pesan Jelas) */
+.bi-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.bi-kpi-grid.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.bi-kpi-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px;
+  background-color: var(--nb-white);
+  border: var(--nb-border-2);
+  box-shadow: var(--nb-shadow-xs);
+}
+
+.bi-kpi-card.is-highlight {
+  background-color: var(--nb-hover-amber);
+}
+
+.bi-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bi-kpi-label {
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--nb-text-muted);
+}
+
+.bi-kpi-tag {
+  padding: 3px 8px;
+  border: 1.5px solid var(--nb-black);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.bi-kpi-tag.is-up {
+  background-color: var(--nb-green);
+}
+
+.bi-kpi-tag.is-down {
+  background-color: var(--nb-pink);
+}
+
+.bi-kpi-tag.is-flat {
+  background-color: var(--nb-paper);
+}
+
+.bi-kpi-value {
+  font-family: var(--font-mono);
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--nb-black);
+  line-height: 1.15;
+  word-break: break-word;
+}
+
+.bi-kpi-foot {
+  font-size: 12.5px;
+  color: var(--nb-text-muted);
+  line-height: 1.4;
+}
+
+/* Panel Konten (Tenang, lega, mudah dipindai) */
+.bi-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px 24px;
+  background-color: var(--nb-white);
+  border: var(--nb-border-2);
+}
+
+.bi-panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bi-panel-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--nb-black);
+}
+
+.bi-panel-desc {
+  margin: 4px 0 0 0;
+  font-size: 13.5px;
+  color: var(--nb-text-muted);
+  line-height: 1.45;
+}
+
+.bi-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+/* Kontrol Eksplorasi Sederhana */
+.bi-simple-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  background-color: var(--nb-paper);
+  border: var(--nb-border-15);
+}
+
+.bi-control-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.bi-advanced-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  padding: 14px 16px;
+  background-color: var(--nb-white);
+  border: 1.5px dashed var(--nb-black);
+}
+
+.bi-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.bi-field-label {
+  font-family: var(--font-heading);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--nb-black);
+}
+
+.bi-drill-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  background-color: var(--nb-hover-sky);
+  border: var(--nb-border-2);
+  font-size: 13.5px;
+}
+
+/* Grafik Batang Horizontal (Sangat mudah dibaca untuk nama panjang) */
+.bi-hbar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bi-hbar-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  background-color: var(--nb-paper);
+  border: var(--nb-border-15);
+}
+
+.bi-hbar-item.is-clickable {
+  cursor: pointer;
+}
+
+.bi-hbar-item.is-clickable:hover {
+  background-color: var(--nb-hover-row);
+  border-color: var(--nb-black);
+}
+
+.bi-hbar-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bi-hbar-name {
+  font-family: var(--font-heading);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--nb-black);
+}
+
+.bi-hbar-val {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--nb-black);
+}
+
+.bi-hbar-track {
+  width: 100%;
+  height: 16px;
+  background-color: var(--nb-white);
+  border: 1.5px solid var(--nb-black);
+}
+
+.bi-hbar-fill {
+  height: 100%;
+  min-width: 6px;
+  border-right: 1.5px solid var(--nb-black);
+}
+
+.bi-hbar-sub {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--nb-text-muted);
+}
+
+/* Grafik Batang Vertikal (Khusus Tren Waktu) */
+.bi-chart-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background-color: var(--nb-paper);
+  border: var(--nb-border-15);
+}
+
+.bi-bar-chart-scroll {
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.bi-bar-chart-grid {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  min-height: 220px;
+  padding: 16px 8px 8px;
+  border-bottom: var(--nb-border-2);
+}
+
+.bi-bar-col {
+  flex: 1 0 72px;
+  max-width: 128px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.bi-bar-val {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--nb-black);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.bi-bar-track {
+  width: 100%;
+  height: 145px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.bi-bar-fill {
+  width: 72%;
+  min-height: 10px;
+  border: var(--nb-border-2);
+  box-shadow: 2px 2px 0 0 var(--nb-black);
+}
+
+.bi-bar-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--nb-black);
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Corong Konversi & Dampak SAW */
+.bi-funnel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bi-funnel-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bi-funnel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.bi-progress-outer {
+  width: 100%;
+  height: 18px;
+  background-color: var(--nb-paper);
+  border: 1.5px solid var(--nb-black);
+}
+
+.bi-progress-inner {
+  height: 100%;
+  border-right: 1.5px solid var(--nb-black);
+}
+
+.bi-status-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+}
+
+.bi-mini-stat {
+  padding: 12px;
+  background-color: var(--nb-paper);
+  border: 1.5px solid var(--nb-black);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bi-mini-stat-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--nb-text-muted);
+}
+
+.bi-mini-stat-value {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--nb-black);
+}
+
+.bi-takeaway-box {
+  padding: 14px 16px;
+  background-color: var(--nb-hover-purple);
+  border: var(--nb-border-2);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--nb-black);
+}
+
+.bi-saw-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.bi-saw-tier-box {
+  padding: 16px;
+  border: var(--nb-border-15);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bi-saw-tier-box.is-top {
+  background-color: var(--nb-hover-amber);
+  border: var(--nb-border-2);
+}
+
+.bi-saw-tier-box.is-reg {
+  background-color: var(--nb-paper);
+}
+
+/* Segmentasi Pelanggan RFM */
+.bi-rfm-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.bi-rfm-card {
+  text-align: left;
+  padding: 16px;
+  background-color: var(--nb-white);
+  border: var(--nb-border-15);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.bi-rfm-card:hover {
+  background-color: var(--nb-paper);
+}
+
+.bi-rfm-card.is-selected {
+  background-color: var(--nb-yellow);
+  border: var(--nb-border-2);
+  box-shadow: var(--nb-shadow-xs);
+}
+
+/* Kartu Star Schema DW */
+.bi-schema-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.bi-schema-card {
+  padding: 16px;
+  border: var(--nb-border-15);
+  background-color: var(--nb-white);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bi-schema-card.is-fact {
+  background-color: var(--nb-hover-amber);
+  border: var(--nb-border-2);
+}
+
+.bi-schema-card.is-dim {
+  background-color: var(--nb-paper);
+}
+
+/* Zona 3: Tabel Tenang & Mudah Dibaca */
+.bi-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: var(--nb-border-15);
+  background-color: var(--nb-white);
+}
+
+.bi-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.bi-table thead th {
+  text-align: left;
+  padding: 12px 14px;
+  background-color: var(--nb-paper);
+  border-bottom: var(--nb-border-2);
+  font-family: var(--font-heading);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--nb-black);
+  white-space: nowrap;
+}
+
+.bi-table tbody td {
+  padding: 12px 14px;
+  border-bottom: 1px solid #E2E2E2;
+  vertical-align: middle;
+}
+
+.bi-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.bi-table tbody tr:hover {
+  background-color: var(--nb-hover-row);
+}
+
+.bi-table .is-num {
+  text-align: right;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+/* Grafik SVG Proyeksi */
+.bi-svg-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: var(--nb-border-15);
+  background-color: var(--nb-white);
+  padding: 16px;
+}
+
+.bi-svg-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.bi-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bi-legend-swatch {
+  width: 16px;
+  height: 10px;
+  border: 1.5px solid var(--nb-black);
+  display: inline-block;
+}
+
+/* Kotak Informasi / Kosong / Error */
+.bi-notice-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border: var(--nb-border-15);
+  background-color: var(--nb-paper);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.bi-notice-box.is-error {
+  background-color: #FFE3E3;
+  border-color: var(--nb-black);
+}
+
+.bi-notice-box.is-info {
+  background-color: var(--nb-hover-sky);
+}
+
+/* Placeholder Skeleton Saat Memuat */
+.bi-skel-line,
+.bi-skel-value {
+  display: block;
+  background-color: var(--nb-paper);
+  border: var(--nb-border-15);
+  animation: bi-skel-pulse 1.3s ease-in-out infinite;
+}
+
+
+.bi-skel-line {
+  height: 12px;
+  width: 100%;
+}
+
+.bi-skel-value {
+  height: 26px;
+  width: 60%;
+}
+
+.bi-skel-chart {
+  height: 224px;
+  padding: 16px;
+  background-color: var(--nb-paper);
+  border: var(--nb-border-15);
+}
+
+.bi-skel-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  height: 100%;
+  padding: 0 8px;
+}
+
+.bi-skel-bar {
+  flex: 1 0 24px;
+  background-color: var(--nb-white);
+  border: var(--nb-border-2);
+  animation: bi-skel-pulse 1.3s ease-in-out infinite;
+}
+
+@keyframes bi-skel-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+
+  50% {
+    opacity: 0.95;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bi-skel-line,
+  .bi-skel-value,
+  .bi-skel-bar {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+
+@media (max-width: 1120px) {
+  .bi-kpi-grid,
+  .bi-kpi-grid.is-three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bi-two-col {
+    grid-template-columns: 1fr;
+  }
+
+  .bi-rfm-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .bi-kpi-grid,
+  .bi-kpi-grid.is-three,
+  .bi-saw-compare-grid,
+  .bi-rfm-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .bi-hero,
+  .bi-panel {
+    padding: 16px;
+  }
+
+  .bi-hero-title {
+    font-size: 20px;
+  }
+
+  .bi-kpi-value {
+    font-size: 22px;
+  }
+}
