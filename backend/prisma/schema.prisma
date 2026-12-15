@@ -5,11 +5,14 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+  schemas  = ["public", "dw"]
 }
 
 enum UserRole {
   CUSTOMER
   ADMIN
+
+  @@schema("public")
 }
 
 enum OrderStatus {
@@ -18,6 +21,8 @@ enum OrderStatus {
   FAILED
   EXPIRED
   CANCELLED
+
+  @@schema("public")
 }
 
 enum PaymentStatus {
@@ -25,11 +30,15 @@ enum PaymentStatus {
   VERIFIED
   FAILED
   EXPIRED
+
+  @@schema("public")
 }
 
 enum SawCriterionType {
   BENEFIT
   COST
+
+  @@schema("public")
 }
 
 model User {
@@ -50,6 +59,7 @@ model User {
   auditLogs      AuditLog[]
 
   @@map("users")
+  @@schema("public")
 }
 
 model Category {
@@ -64,6 +74,7 @@ model Category {
   ebooks      Ebook[]
 
   @@map("categories")
+  @@schema("public")
 }
 
 model Author {
@@ -80,6 +91,7 @@ model Author {
 
   @@index([isActive])
   @@map("authors")
+  @@schema("public")
 }
 
 model Ebook {
@@ -110,6 +122,7 @@ model Ebook {
   @@index([authorId])
   @@index([isActive])
   @@map("ebooks")
+  @@schema("public")
 }
 
 model Order {
@@ -132,6 +145,7 @@ model Order {
   @@index([status])
   @@index([expiresAt])
   @@map("orders")
+  @@schema("public")
 }
 
 model OrderItem {
@@ -147,6 +161,7 @@ model OrderItem {
   @@unique([orderId, ebookId])
   @@index([ebookId])
   @@map("order_items")
+  @@schema("public")
 }
 
 model Payment {
@@ -169,6 +184,7 @@ model Payment {
   @@index([orderId])
   @@index([status])
   @@map("payments")
+  @@schema("public")
 }
 
 model Transaction {
@@ -187,6 +203,7 @@ model Transaction {
   @@index([userId])
   @@index([recordedAt])
   @@map("transactions")
+  @@schema("public")
 }
 
 model EbookAccess {
@@ -204,6 +221,7 @@ model EbookAccess {
   @@unique([userId, ebookId])
   @@index([ebookId])
   @@map("ebook_accesses")
+  @@schema("public")
 }
 
 model AuditLog {
@@ -221,6 +239,7 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([createdAt])
   @@map("audit_logs")
+  @@schema("public")
 }
 
 model SawCriterion {
@@ -238,6 +257,7 @@ model SawCriterion {
 
   @@index([isActive, sortOrder])
   @@map("saw_criteria")
+  @@schema("public")
 }
 
 model EbookReview {
@@ -258,4 +278,221 @@ model EbookReview {
   @@index([ebookId, createdAt])
   @@index([ebookId, rating])
   @@map("ebook_reviews")
+  @@schema("public")
+}
+
+// ============================================================================
+// DATA WAREHOUSE (SCHEMA: dw) — STAR SCHEMA (5 DIMENSI, 2 FAKTA, 1 LOG ETL)
+// ============================================================================
+
+enum RfmSegment {
+  CHAMPION
+  LOYAL
+  POTENTIAL
+  NEW
+  AT_RISK
+  INACTIVE
+
+  @@schema("dw")
+}
+
+enum EtlRunType {
+  FULL
+  INCREMENTAL
+
+  @@schema("dw")
+}
+
+enum EtlRunStatus {
+  RUNNING
+  SUCCESS
+  FAILED
+
+  @@schema("dw")
+}
+
+model DimDate {
+  dateKey    Int      @id @map("date_key")
+  fullDate   DateTime @unique @map("full_date") @db.Date
+  dayOfWeek  Int      @map("day_of_week")
+  dayName    String   @map("day_name") @db.VarChar(20)
+  dayOfMonth Int      @map("day_of_month")
+  weekOfYear Int      @map("week_of_year")
+  month      Int
+  monthName  String   @map("month_name") @db.VarChar(20)
+  quarter    Int
+  year       Int
+  isWeekend  Boolean  @default(false) @map("is_weekend")
+
+  sales       FactSales[]
+  orderFunnel FactOrderFunnel?
+
+  @@index([year, month])
+  @@index([year, quarter])
+  @@index([fullDate])
+  @@map("dim_date")
+  @@schema("dw")
+}
+
+model DimCategory {
+  categoryKey Int      @id @default(autoincrement()) @map("category_key")
+  categoryId  String   @unique @map("category_id") @db.Uuid
+  name        String   @db.VarChar(100)
+  slug        String   @db.VarChar(120)
+  isActive    Boolean  @default(true) @map("is_active")
+  syncedAt    DateTime @default(now()) @map("synced_at") @db.Timestamptz()
+
+  sales FactSales[]
+
+  @@index([slug])
+  @@index([isActive])
+  @@map("dim_category")
+  @@schema("dw")
+}
+
+model DimEbook {
+  ebookKey       Int      @id @default(autoincrement()) @map("ebook_key")
+  ebookId        String   @unique @map("ebook_id") @db.Uuid
+  title          String   @db.VarChar(200)
+  authorName     String   @map("author_name") @db.VarChar(150)
+  categoryId     String   @map("category_id") @db.Uuid
+  categoryName   String   @map("category_name") @db.VarChar(100)
+  categorySlug   String   @map("category_slug") @db.VarChar(120)
+  currentPrice   Decimal  @map("current_price") @db.Decimal(12, 2)
+  publishedYear  Int?     @map("published_year")
+  pageCount      Int?     @map("page_count")
+  ratingAvg      Decimal  @default(0) @map("rating_avg") @db.Decimal(3, 2)
+  reviewCount    Int      @default(0) @map("review_count")
+  salesCount     Int      @default(0) @map("sales_count")
+  latestSawScore Decimal  @default(0) @map("latest_saw_score") @db.Decimal(6, 4)
+  latestSawRank  Int?     @map("latest_saw_rank")
+  isTopSaw       Boolean  @default(false) @map("is_top_saw")
+  isActive       Boolean  @default(true) @map("is_active")
+  syncedAt       DateTime @default(now()) @map("synced_at") @db.Timestamptz()
+
+  sales FactSales[]
+
+  @@index([categoryId])
+  @@index([isTopSaw])
+  @@index([latestSawRank])
+  @@map("dim_ebook")
+  @@schema("dw")
+}
+
+model DimCustomer {
+  customerKey        Int        @id @default(autoincrement()) @map("customer_key")
+  userId             String     @unique @map("user_id") @db.Uuid
+  fullName           String     @map("full_name") @db.VarChar(120)
+  email              String     @db.VarChar(150)
+  registeredDateKey  Int        @map("registered_date_key")
+  firstOrderDateKey  Int?       @map("first_order_date_key")
+  lastOrderDateKey   Int?       @map("last_order_date_key")
+  recencyDays        Int?       @map("recency_days")
+  totalPaidOrders    Int        @default(0) @map("total_paid_orders")
+  totalLifetimeSpend Decimal    @default(0) @map("total_lifetime_spend") @db.Decimal(12, 2)
+  rfmSegment         RfmSegment @default(NEW) @map("rfm_segment")
+  isActive           Boolean    @default(true) @map("is_active")
+  syncedAt           DateTime   @default(now()) @map("synced_at") @db.Timestamptz()
+
+  sales FactSales[]
+
+  @@index([rfmSegment])
+  @@index([registeredDateKey])
+  @@index([totalLifetimeSpend])
+  @@map("dim_customer")
+  @@schema("dw")
+}
+
+model DimPaymentMethod {
+  paymentMethodKey Int      @id @default(autoincrement()) @map("payment_method_key")
+  provider         String   @db.VarChar(30)
+  paymentMethod    String   @map("payment_method") @db.VarChar(50)
+  displayLabel     String   @map("display_label") @db.VarChar(100)
+  mdrRate          Decimal  @default(0) @map("mdr_rate") @db.Decimal(6, 4)
+  syncedAt         DateTime @default(now()) @map("synced_at") @db.Timestamptz()
+
+  sales FactSales[]
+
+  @@unique([provider, paymentMethod])
+  @@map("dim_payment_method")
+  @@schema("dw")
+}
+
+model FactSales {
+  salesKey         Int      @id @default(autoincrement()) @map("sales_key")
+  orderItemId      String   @unique @map("order_item_id") @db.Uuid
+  orderId          String   @map("order_id") @db.Uuid
+  transactionId    String   @map("transaction_id") @db.Uuid
+  orderNumber      String   @map("order_number") @db.VarChar(40)
+  transactionCode  String   @map("transaction_code") @db.VarChar(50)
+  dateKey          Int      @map("date_key")
+  ebookKey         Int      @map("ebook_key")
+  categoryKey      Int      @map("category_key")
+  customerKey      Int      @map("customer_key")
+  paymentMethodKey Int      @map("payment_method_key")
+  quantity         Int      @default(1)
+  grossAmount      Decimal  @map("gross_amount") @db.Decimal(12, 2)
+  mdrFeeAmount     Decimal  @default(0) @map("mdr_fee_amount") @db.Decimal(12, 2)
+  netRevenueAmount Decimal  @map("net_revenue_amount") @db.Decimal(12, 2)
+  sawScoreAtSync   Decimal  @default(0) @map("saw_score_at_sync") @db.Decimal(6, 4)
+  isTopSawBook     Boolean  @default(false) @map("is_top_saw_book")
+  recordedAt       DateTime @map("recorded_at") @db.Timestamptz()
+  loadedAt         DateTime @default(now()) @map("loaded_at") @db.Timestamptz()
+
+  date          DimDate          @relation(fields: [dateKey], references: [dateKey], onDelete: Restrict)
+  ebook         DimEbook         @relation(fields: [ebookKey], references: [ebookKey], onDelete: Restrict)
+  category      DimCategory      @relation(fields: [categoryKey], references: [categoryKey], onDelete: Restrict)
+  customer      DimCustomer      @relation(fields: [customerKey], references: [customerKey], onDelete: Restrict)
+  paymentMethod DimPaymentMethod @relation(fields: [paymentMethodKey], references: [paymentMethodKey], onDelete: Restrict)
+
+  @@index([dateKey])
+  @@index([ebookKey])
+  @@index([categoryKey])
+  @@index([customerKey])
+  @@index([paymentMethodKey])
+  @@index([isTopSawBook])
+  @@index([recordedAt])
+  @@index([orderId])
+  @@map("fact_sales")
+  @@schema("dw")
+}
+
+model FactOrderFunnel {
+  dateKey              Int      @id @map("date_key")
+  totalOrdersCreated   Int      @default(0) @map("total_orders_created")
+  paidOrdersCount      Int      @default(0) @map("paid_orders_count")
+  pendingOrdersCount   Int      @default(0) @map("pending_orders_count")
+  expiredOrdersCount   Int      @default(0) @map("expired_orders_count")
+  cancelledOrdersCount Int      @default(0) @map("cancelled_orders_count")
+  failedOrdersCount    Int      @default(0) @map("failed_orders_count")
+  accessesGrantedCount Int      @default(0) @map("accesses_granted_count")
+  newCustomersCount    Int      @default(0) @map("new_customers_count")
+  grossOrderValue      Decimal  @default(0) @map("gross_order_value") @db.Decimal(14, 2)
+  paidOrderValue       Decimal  @default(0) @map("paid_order_value") @db.Decimal(14, 2)
+  conversionRatePct    Decimal  @default(0) @map("conversion_rate_pct") @db.Decimal(5, 2)
+  loadedAt             DateTime @default(now()) @map("loaded_at") @db.Timestamptz()
+
+  date DimDate @relation(fields: [dateKey], references: [dateKey], onDelete: Restrict)
+
+  @@map("fact_order_funnel")
+  @@schema("dw")
+}
+
+model EtlRunLog {
+  id            String       @id @default(uuid()) @db.Uuid
+  runType       EtlRunType   @default(FULL) @map("run_type")
+  status        EtlRunStatus @default(RUNNING)
+  triggeredBy   String?      @map("triggered_by") @db.VarChar(100)
+  startedAt     DateTime     @default(now()) @map("started_at") @db.Timestamptz()
+  finishedAt    DateTime?    @map("finished_at") @db.Timestamptz()
+  durationMs    Int?         @map("duration_ms")
+  rowsExtracted Int          @default(0) @map("rows_extracted")
+  rowsLoaded    Int          @default(0) @map("rows_loaded")
+  errorMessage  String?      @map("error_message")
+  summary       Json?
+
+  @@index([startedAt])
+  @@index([status])
+  @@map("etl_run_logs")
+  @@schema("dw")
 }

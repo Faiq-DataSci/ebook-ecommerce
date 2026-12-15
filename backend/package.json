@@ -14,6 +14,7 @@
     "prisma:generate": "npx prisma generate",
     "prisma:migrate:deploy": "npx prisma migrate deploy",
     "prisma:seed": "npx prisma db seed",
+    "etl:run": "tsx scripts/run-dw-etl.ts",
     "test:cloud": "tsx scripts/verify-cloud-live.ts"
   },
   "dependencies": {

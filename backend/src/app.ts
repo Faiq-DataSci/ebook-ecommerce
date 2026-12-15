@@ -14,6 +14,7 @@ import {
 } from './middlewares/security.middleware.js'
 import { adminRouter } from './modules/admin/admin.routes.js'
 import { authRouter } from './modules/auth/auth.routes.js'
+import { runScheduledDwEtl } from './modules/bi/bi.controller.js'
 import { renderAuthCallbackPage } from './modules/auth/auth-verification-page.js'
 import { categoriesRouter, ebooksRouter } from './modules/catalog/catalog.routes.js'
 import { orderRouter } from './modules/orders/order.routes.js'
@@ -99,6 +100,8 @@ app.get('/api/v1/health', (_req, res) => {
 })
 
 app.use('/api/v1', apiRateLimiter)
+app.get('/api/v1/internal/bi/etl/run', noStoreCacheHeaders, runScheduledDwEtl)
+app.post('/api/v1/internal/bi/etl/run', noStoreCacheHeaders, runScheduledDwEtl)
 app.use('/api/v1/admin', noStoreCacheHeaders, sensitiveEndpointLimiter, adminRouter)
 
 app.use('/api/v1/auth', noStoreCacheHeaders, sensitiveEndpointLimiter, authRouter)

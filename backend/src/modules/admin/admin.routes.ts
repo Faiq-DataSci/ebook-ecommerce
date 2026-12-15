@@ -5,6 +5,7 @@ import {
   parseOptionalPdfUpload,
 } from '../../middlewares/upload.middleware.js'
 import { validate } from '../../middlewares/validate.middleware.js'
+import { biRouter } from '../bi/bi.routes.js'
 import {
   createAuthor,
   createCategory,
@@ -81,6 +82,7 @@ adminRouter.get('/ping', (_req, res) => {
 })
 
 adminRouter.get('/dashboard', getDashboard)
+adminRouter.use('/bi', biRouter)
 adminRouter.get('/saw/weights', getSawWeights)
 adminRouter.put('/saw/weights', validate({ body: updateSawWeightsSchema }), updateSawWeights)
 

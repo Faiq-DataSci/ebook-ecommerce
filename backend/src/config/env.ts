@@ -69,6 +69,11 @@ const envSchema = z
     PAYMENT_GATEWAY_BASE_URL: optionalTrimmedUrl,
     PAYMENT_GATEWAY_SERVER_KEY: optionalTrimmedString,
     PAYMENT_GATEWAY_WEBHOOK_SECRET: optionalTrimmedString,
+    CRON_SECRET: optionalTrimmedString,
+    BI_MONTHLY_REVENUE_TARGET: z.preprocess(
+      cleanEnvString,
+      z.coerce.number().nonnegative().default(0),
+    ),
   })
   .superRefine((data, ctx) => {
     if (data.NODE_ENV !== 'production') {
