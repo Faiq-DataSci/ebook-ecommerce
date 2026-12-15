@@ -15,12 +15,15 @@ interface OrdersTablePanelProps {
   filteredOrders: OrderRecord[]
   orderSearch: string
   orderStatusFilter: OrderStatus
+  paymentMethodFilter: string
   orderPage: number
   orderPageSize: number
   setOrderSearch: (val: string) => void
   setOrderStatusFilter: (val: OrderStatus) => void
+  setPaymentMethodFilter: (val: string) => void
   setOrderPage: (page: number) => void
   onSelectOrder: (order: OrderRecord) => void
+  onExportSelected: (orders: OrderRecord[]) => void
 }
 
 type SortField = 'orderNumber' | 'createdAt' | 'customerName' | 'totalAmount' | 'status'
@@ -46,12 +49,15 @@ export function OrdersTablePanel({
   filteredOrders,
   orderSearch,
   orderStatusFilter,
+  paymentMethodFilter,
   orderPage,
   orderPageSize,
   setOrderSearch,
   setOrderStatusFilter,
+  setPaymentMethodFilter,
   setOrderPage,
   onSelectOrder,
+  onExportSelected,
 }: OrdersTablePanelProps) {
   // Sort state
   const [sortField, setSortField] = useState<SortField>('createdAt')
@@ -63,9 +69,6 @@ export function OrdersTablePanel({
   // Expanded row state
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
-  // Payment method filter
-  const [paymentMethodFilter, setPaymentMethodFilter] = useState<string>('ALL')
-
   const paidOrders = orders.filter((o) => o.status === 'PAID')
   const pendingOrders = orders.filter((o) => o.status === 'PENDING')
   const failedOrExpiredOrders = orders.filter((o) => ['EXPIRED', 'CANCELLED', 'FAILED'].includes(o.status))
@@ -76,6 +79,11 @@ export function OrdersTablePanel({
     if (paymentMethodFilter === 'ALL') return true
     return order.paymentMethod.toLowerCase().includes(paymentMethodFilter.toLowerCase())
   })
+
+  const hasActiveOrderFilter =
+    orderSearch.trim().length > 0 ||
+    orderStatusFilter !== 'ALL' ||
+    paymentMethodFilter !== 'ALL'
 
   // Apply sorting
   const sortedOrders = [...furtherFiltered].sort((a, b) => {
@@ -124,22 +132,7 @@ export function OrdersTablePanel({
 
   const handleExportSelected = () => {
     const selectedOrders = orders.filter((o) => selectedIds.includes(o.id))
-    const headers = ['Nomor Pesanan', 'Pelanggan', 'Email', 'Total (Rp)', 'Status']
-    const rows = selectedOrders.map((o) => [
-      o.orderNumber,
-      `"${o.customerName}"`,
-      o.customerEmail,
-      o.totalAmount,
-      o.status,
-    ])
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n')
-    const encodedUri = encodeURI(csvContent)
-    const link = document.createElement('a')
-    link.setAttribute('href', encodedUri)
-    link.setAttribute('download', `pesanan-terpilih-${Date.now()}.csv`)
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
+    onExportSelected(selectedOrders)
   }
 
   return (
@@ -153,22 +146,22 @@ export function OrdersTablePanel({
             label: 'Pesanan Lunas',
             value: paidOrders.length,
             unit: 'pesanan',
-            subtext: 'Akses PDF aktif di pustaka',
+            subtext: 'Buku sudah bisa dibaca pelanggan',
             tone: 'green',
           },
           {
             id: 'ord-pending',
             label: 'Menunggu Bayar',
             value: pendingOrders.length,
-            unit: 'tagihan',
-            subtext: 'Menunggu pelunasan QRIS',
+            unit: 'pesanan',
+            subtext: 'Pelanggan belum menyelesaikan bayar',
             tone: 'yellow',
           },
           {
             id: 'ord-omzet',
             label: 'Total Omzet',
             value: `Rp ${totalOmzet.toLocaleString('id-ID')}`,
-            subtext: 'Akumulasi pesanan lunas',
+            subtext: 'Total dari semua pesanan lunas',
             tone: 'blue',
           },
           {
@@ -176,7 +169,7 @@ export function OrdersTablePanel({
             label: 'Batal / Kedaluwarsa',
             value: failedOrExpiredOrders.length,
             unit: 'pesanan',
-            subtext: 'Hak akses tidak diterbitkan',
+            subtext: 'Pembayaran tidak selesai',
             tone: 'pink',
           },
         ]}
@@ -192,43 +185,72 @@ export function OrdersTablePanel({
                 setOrderSearch(val)
                 setOrderPage(1)
               }}
-              placeholder="Cari no. order, nama pelanggan, email, judul buku..."
+              placeholder="Cari no. pesanan, nama pelanggan, email, atau judul buku..."
             />
             <FilterSelect
-              label="Filter Status"
+              label="Status"
               value={orderStatusFilter}
               onChange={(val) => {
                 setOrderStatusFilter(val as OrderStatus)
                 setOrderPage(1)
               }}
               options={[
-                { value: 'ALL', label: 'Semua Status Pesanan' },
-                { value: 'PAID', label: 'Lunas (PAID)' },
-                { value: 'PENDING', label: 'Menunggu (PENDING)' },
-                { value: 'EXPIRED', label: 'Kedaluwarsa (EXPIRED)' },
-                { value: 'CANCELLED', label: 'Dibatalkan (CANCELLED)' },
+                { value: 'ALL', label: 'Semua Status' },
+                { value: 'PAID', label: 'Lunas' },
+                { value: 'PENDING', label: 'Menunggu Bayar' },
+                { value: 'EXPIRED', label: 'Kedaluwarsa' },
+                { value: 'CANCELLED', label: 'Dibatalkan' },
               ]}
             />
             <FilterSelect
-              label="Kanal Bayar"
+              label="Metode Bayar"
               value={paymentMethodFilter}
               onChange={(val) => {
                 setPaymentMethodFilter(val)
                 setOrderPage(1)
               }}
               options={[
-                { value: 'ALL', label: 'Semua Metode Pembayaran' },
-                { value: 'qris', label: 'QRIS Dinamis' },
+                { value: 'ALL', label: 'Semua Metode Bayar' },
+                { value: 'qris', label: 'QRIS' },
                 { value: 'bca', label: 'BCA Virtual Account' },
-                { value: 'mandiri', label: 'Mandiri Bill Payment' },
-                { value: 'gopay', label: 'GoPay E-Wallet' },
+                { value: 'mandiri', label: 'Mandiri Virtual Account' },
+                { value: 'gopay', label: 'GoPay' },
               ]}
             />
           </div>
           <div className="tf-filter-right">
-            <span className="tf-tab-badge">
-              Ditemukan {sortedOrders.length} dari {orders.length}
-            </span>
+            <div
+              className={`tf-result-counter ${hasActiveOrderFilter ? 'is-filtered' : 'is-all'}`}
+              role="status"
+              aria-live="polite"
+              aria-label={`Ditemukan ${sortedOrders.length} dari ${orders.length} pesanan`}
+            >
+              <span className="tf-result-counter-icon" aria-hidden="true">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M9 5h11M9 12h11M9 19h11" />
+                  <path d="M4 5l1.5 1.5L7.5 4M4 12l1.5 1.5L7.5 11M4 19l1.5 1.5L7.5 18" />
+                </svg>
+              </span>
+              <span className="tf-result-counter-copy">
+                <span className="tf-result-counter-label">Ditemukan</span>
+                <span className="tf-result-counter-value">
+                  <strong>{sortedOrders.length}</strong>
+                  <span>dari {orders.length} pesanan</span>
+                </span>
+              </span>
+              <span className="tf-result-counter-tag" aria-hidden="true">
+                {hasActiveOrderFilter ? 'Filter Aktif' : 'Semua Data'}
+              </span>
+            </div>
           </div>
         </div>
 
@@ -328,24 +350,24 @@ export function OrdersTablePanel({
                 >
                   <span>Pelanggan</span>
                 </th>
-                <th>Item E-Book</th>
+                <th>Buku Dipesan</th>
                 <th
                   style={{ textAlign: 'right' }}
                   className="is-sortable"
                   aria-sort={sortField === 'totalAmount' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}
                   onClick={() => handleToggleSort('totalAmount')}
                 >
-                  <span>Total Tagihan</span>
+                  <span>Total Bayar</span>
                 </th>
-                <th>Metode Pembayaran</th>
+                <th>Metode Bayar</th>
                 <th
                   className="is-sortable"
                   aria-sort={sortField === 'status' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}
                   onClick={() => handleToggleSort('status')}
                 >
-                  <span>Status Pesanan</span>
+                  <span>Status</span>
                 </th>
-                <th>Hak Akses PDF</th>
+                <th>Izin Baca</th>
                 <th style={{ textAlign: 'center' }}>Aksi</th>
               </tr>
             </thead>
@@ -472,16 +494,16 @@ export function OrdersTablePanel({
                           {order.status === 'PAID' ? (
                             order.ebookAccessRevoked ? (
                               <span className="tf-access-pill is-revoked">
-                                <span>Dicabut</span>
+                                <span>Dinonaktifkan</span>
                               </span>
                             ) : (
                               <span className="tf-access-pill is-active">
-                                <span>Aktif (Signed URL)</span>
+                                <span>Bisa Dibaca</span>
                               </span>
                             )
                           ) : (
                             <span className="tf-access-pill is-locked">
-                              <span>Terkunci</span>
+                              <span>Belum Aktif</span>
                             </span>
                           )}
                         </td>
@@ -491,9 +513,9 @@ export function OrdersTablePanel({
                             type="button"
                             className="tf-action-btn"
                             onClick={() => onSelectOrder(order)}
-                            title="Buka Detail Pesanan, Hak Akses, & Webhook Timeline"
+                            title="Lihat rincian pesanan dan atur izin baca"
                           >
-                            <span>Detail &amp; Akses</span>
+                            <span>Lihat Detail</span>
                           </button>
                         </td>
                       </tr>
@@ -509,7 +531,7 @@ export function OrdersTablePanel({
                                   {order.customerPhone || 'Tidak ada nomor telepon'}
                                 </div>
                                 <div className="tf-mono" style={{ fontSize: '11px', color: 'var(--nb-text-muted)' }}>
-                                  ID Pelanggan: {order.customerEmail}
+                                  Email: {order.customerEmail}
                                 </div>
                               </div>
 
@@ -525,7 +547,7 @@ export function OrdersTablePanel({
                               </div>
 
                               <div>
-                                <span className="tf-spec-label">Siklus Transaksi:</span>
+                                <span className="tf-spec-label">Status Terakhir:</span>
                                 <div style={{ fontSize: '12px', marginTop: '2px' }}>
                                   Tahap Terakhir:{' '}
                                   <strong>{order.timeline[order.timeline.length - 1]?.stage || 'Dibuat'}</strong>

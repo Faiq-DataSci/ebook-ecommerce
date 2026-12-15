@@ -15,7 +15,7 @@ export function RawWebhookModal({
     <div className="tf-modal-overlay" onClick={onClose} role="dialog" aria-modal="true">
       <div className="tf-modal-content" onClick={(e) => e.stopPropagation()}>
         <div className="tf-modal-header">
-          <span className="tf-modal-title">Raw Callback JSON: {payment.paymentCode}</span>
+          <span className="tf-modal-title">Detail Data Pembayaran: {payment.paymentCode}</span>
           <button
             type="button"
             className="tf-action-btn"
@@ -29,7 +29,8 @@ export function RawWebhookModal({
 
         <div className="tf-modal-body">
           <div style={{ fontSize: 13, lineHeight: 1.5 }}>
-            Notifikasi payload callback resmi dari payment gateway <strong>{payment.provider}</strong> yang diterima dan divalidasi oleh backend Express:
+            Rincian laporan transaksi resmi yang diterima dari penyedia pembayaran{' '}
+            <strong>{payment.provider === 'xendit' ? 'Xendit' : 'Simulasi'}</strong>:
           </div>
 
           <pre className="tf-json-box">
@@ -45,7 +46,9 @@ export function RawWebhookModal({
             }}
           >
             <span>
-              Token <strong>x-callback-token</strong> cocok dengan <code>PAYMENT_GATEWAY_WEBHOOK_SECRET</code> backend (Xendit). Payload terotentikasi dan anti-tampering.
+              {payment.signatureVerified
+                ? 'Keaslian laporan pembayaran ini sudah diperiksa secara otomatis oleh sistem sehingga aman dari perubahan tidak sah.'
+                : 'Keaslian data akan diperiksa otomatis oleh sistem setelah pembayaran dikonfirmasi oleh penyedia pembayaran.'}
             </span>
           </div>
         </div>
@@ -57,7 +60,7 @@ export function RawWebhookModal({
             style={{ backgroundColor: 'var(--nb-yellow)', minHeight: '38px', padding: '0 18px' }}
             onClick={onCopyJson}
           >
-            <span>Salin JSON Payload</span>
+            <span>Salin Data</span>
           </button>
           <button
             type="button"

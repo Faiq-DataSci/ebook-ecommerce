@@ -31,7 +31,7 @@ type SortOrder = 'asc' | 'desc'
 function renderPaymentStatusBadge(status: PaymentAuditRecord['status']) {
   switch (status) {
     case 'VERIFIED':
-      return <StatusBadge status="TERVERIFIKASI" fill="var(--nb-green)" textColor="var(--nb-white)" />
+      return <StatusBadge status="SAH / LUNAS" fill="var(--nb-green)" textColor="var(--nb-white)" />
     case 'PENDING':
       return <StatusBadge status="MENUNGGU" fill="var(--nb-yellow)" textColor="var(--nb-black)" />
     case 'EXPIRED':
@@ -41,6 +41,41 @@ function renderPaymentStatusBadge(status: PaymentAuditRecord['status']) {
     default:
       return <StatusBadge status={status} fill="var(--nb-muted)" />
   }
+}
+
+function renderAuthenticityBadge(payment: PaymentAuditRecord) {
+  if (payment.signatureVerified) {
+    const label = payment.provider === 'xendit' ? 'Terverifikasi' : 'Terkonfirmasi'
+    const tooltip =
+      payment.provider === 'xendit'
+        ? 'Keaslian data dikonfirmasi otomatis oleh Xendit'
+        : 'Data terkonfirmasi pada mode simulasi'
+    return (
+      <span className="tf-auth-badge is-verified" title={tooltip}>
+        {label}
+      </span>
+    )
+  }
+
+  if (payment.status === 'PENDING') {
+    return (
+      <span
+        className="tf-auth-badge is-pending"
+        title="Menunggu konfirmasi otomatis dari penyedia pembayaran"
+      >
+        Belum Dicek
+      </span>
+    )
+  }
+
+  return (
+    <span
+      className="tf-auth-badge is-unverified"
+      title="Belum ada konfirmasi keaslian dari penyedia pembayaran"
+    >
+      Belum Sah
+    </span>
+  )
 }
 
 export function PaymentsTablePanel({
@@ -101,31 +136,31 @@ export function PaymentsTablePanel({
         onFireWebhook={onSimulateWebhook}
       />
 
-      {/* KPI Cards for Webhook & Payments */}
+      {/* KPI Cards for Payments */}
       <CatalogKpiGrid
-        ariaLabel="Ringkasan Audit Pembayaran dan Webhook"
+        ariaLabel="Ringkasan Catatan Pembayaran"
         items={[
           {
             id: 'pay-total',
-            label: 'Total Log Pembayaran',
+            label: 'Total Catatan Bayar',
             value: payments.length,
-            unit: 'callback',
-            subtext: 'Tercatat di database',
+            unit: 'transaksi',
+            subtext: 'Semua pembayaran yang tercatat',
             tone: 'lavender',
           },
           {
             id: 'pay-verified',
-            label: 'Terverifikasi',
+            label: 'Pembayaran Sah',
             value: `${verifiedCount} / ${payments.length}`,
-            subtext: 'Lolos verifikasi webhook',
+            subtext: 'Sudah dikonfirmasi penyedia bayar',
             tone: 'green',
           },
           {
             id: 'pay-pending',
-            label: 'Menunggu Callback',
+            label: 'Menunggu Pembayaran',
             value: pendingCount,
             unit: 'transaksi',
-            subtext: 'Menunggu pembayaran QRIS',
+            subtext: 'Pelanggan belum menyelesaikan bayar',
             tone: 'yellow',
           },
         ]}
@@ -138,24 +173,24 @@ export function PaymentsTablePanel({
             <SearchInput
               value={paymentSearch}
               onChange={setPaymentSearch}
-              placeholder="Cari kode payment, nomor pesanan, ref gateway, pelanggan..."
+              placeholder="Cari kode bayar, nomor pesanan, kode referensi, atau pelanggan..."
             />
             <FilterSelect
-              label="Filter Status"
+              label="Status"
               value={paymentStatusFilter}
               onChange={(val) => setPaymentStatusFilter(val as PaymentStatus)}
               options={[
-                { value: 'ALL', label: 'Semua Status Pembayaran' },
-                { value: 'VERIFIED', label: 'Terverifikasi (VERIFIED)' },
-                { value: 'PENDING', label: 'Pending (MENUNGGU)' },
-                { value: 'EXPIRED', label: 'Expired (KEDALUWARSA)' },
-                { value: 'FAILED', label: 'Gagal (FAILED)' },
+                { value: 'ALL', label: 'Semua Status' },
+                { value: 'VERIFIED', label: 'Sah / Lunas' },
+                { value: 'PENDING', label: 'Menunggu Bayar' },
+                { value: 'EXPIRED', label: 'Kedaluwarsa' },
+                { value: 'FAILED', label: 'Gagal' },
               ]}
             />
           </div>
           <div className="tf-filter-right">
             <span className="tf-tab-badge">
-              {sortedPayments.length} dari {payments.length} Callback
+              {sortedPayments.length} dari {payments.length} Catatan
             </span>
           </div>
         </div>
@@ -179,7 +214,7 @@ export function PaymentsTablePanel({
             onClick={() => setPaymentStatusFilter('VERIFIED')}
           >
             <span style={{ color: 'var(--nb-green)', fontSize: '10px' }}>●</span>
-            <span>Terverifikasi</span>
+            <span>Sah / Lunas</span>
             <span className="tf-mono">({verifiedCount})</span>
           </button>
           <button
@@ -188,7 +223,7 @@ export function PaymentsTablePanel({
             onClick={() => setPaymentStatusFilter('PENDING')}
           >
             <span style={{ color: '#D97706', fontSize: '10px' }}>●</span>
-            <span>Pending</span>
+            <span>Menunggu</span>
             <span className="tf-mono">({pendingCount})</span>
           </button>
           <button
@@ -197,7 +232,7 @@ export function PaymentsTablePanel({
             onClick={() => setPaymentStatusFilter('EXPIRED')}
           >
             <span style={{ color: 'var(--nb-text-muted)', fontSize: '10px' }}>●</span>
-            <span>Expired</span>
+            <span>Kedaluwarsa</span>
             <span className="tf-mono">({expiredCount})</span>
           </button>
           <button
@@ -212,10 +247,10 @@ export function PaymentsTablePanel({
         </div>
       </div>
 
-      {/* Table of Payments & Webhook Audits */}
+      {/* Table of Payments */}
       <div className="tf-table-card">
         <div className="tf-table-responsive">
-          <table className="tf-table">
+          <table className="tf-table tf-payments-table">
             <thead>
               <tr>
                 <th
@@ -223,14 +258,14 @@ export function PaymentsTablePanel({
                   aria-sort={sortField === 'paymentCode' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}
                   onClick={() => handleToggleSort('paymentCode')}
                 >
-                  <span>Kode Pembayaran</span>
+                  <span>Kode Bayar</span>
                 </th>
                 <th
                   className="is-sortable"
                   aria-sort={sortField === 'orderNumber' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}
                   onClick={() => handleToggleSort('orderNumber')}
                 >
-                  <span>Nomor Pesanan</span>
+                  <span>No. Pesanan</span>
                 </th>
                 <th
                   className="is-sortable"
@@ -239,8 +274,8 @@ export function PaymentsTablePanel({
                 >
                   <span>Pelanggan</span>
                 </th>
-                <th>Metode &amp; Gateway</th>
-                <th>External Reference</th>
+                <th>Metode Bayar</th>
+                <th>Kode Referensi</th>
                 <th
                   style={{ textAlign: 'right' }}
                   className="is-sortable"
@@ -249,15 +284,15 @@ export function PaymentsTablePanel({
                 >
                   <span>Nominal</span>
                 </th>
-                <th>Status Signature</th>
+                <th className="tf-col-center">Keaslian Data</th>
                 <th
-                  className="is-sortable"
+                  className="is-sortable tf-col-center"
                   aria-sort={sortField === 'status' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}
                   onClick={() => handleToggleSort('status')}
                 >
                   <span>Status</span>
                 </th>
-                <th style={{ textAlign: 'center' }}>Audit Webhook</th>
+                <th className="tf-col-center">Rincian</th>
               </tr>
             </thead>
             <tbody>
@@ -307,12 +342,12 @@ export function PaymentsTablePanel({
                       <td>
                         <div style={{ fontWeight: 600, fontSize: '13px' }}>{pay.paymentMethod}</div>
                         <div className="tf-mono" style={{ fontSize: '10.5px', color: 'var(--nb-text-muted)' }}>
-                          Provider: {pay.provider === 'xendit' ? 'Xendit QRIS' : pay.provider}
+                          Penyedia: {pay.provider === 'xendit' ? 'Xendit' : 'Simulasi'}
                         </div>
                       </td>
 
                       <td>
-                        <span className="tf-mono" style={{ fontSize: '12px' }}>
+                        <span className="tf-mono tf-ref-code" title={pay.externalRef}>
                           {pay.externalRef}
                         </span>
                       </td>
@@ -321,52 +356,22 @@ export function PaymentsTablePanel({
                         <span style={{ fontSize: '13.5px' }}>{pay.amountFormatted}</span>
                       </td>
 
-                      <td>
-                        {pay.signatureVerified ? (
-                          <span
-                            className="tf-mono"
-                            style={{
-                              fontSize: '11px',
-                              backgroundColor: '#E3FAFC',
-                              border: '1.5px solid var(--nb-black)',
-                              padding: '2px 8px',
-                              color: '#0C8599',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                            }}
-                          >
-                            <span>
-                              {pay.provider === 'xendit'
-                                ? 'Xendit Callback Valid'
-                                : 'HMAC SHA512 Valid'}
-                            </span>
-                          </span>
-                        ) : (
-                          <span
-                            className="tf-mono"
-                            style={{
-                              fontSize: '11px',
-                              backgroundColor: 'var(--nb-pink)',
-                              color: 'var(--nb-white)',
-                              border: '1.5px solid var(--nb-black)',
-                              padding: '2px 8px',
-                            }}
-                          >
-                            Unverified
-                          </span>
-                        )}
+                      <td className="tf-col-center tf-col-nowrap">
+                        {renderAuthenticityBadge(pay)}
                       </td>
 
-                      <td>{renderPaymentStatusBadge(pay.status)}</td>
+                      <td className="tf-col-center tf-col-nowrap">
+                        {renderPaymentStatusBadge(pay.status)}
+                      </td>
 
-                      <td style={{ textAlign: 'center' }}>
+                      <td className="tf-col-center tf-col-nowrap">
                         <button
                           type="button"
                           className="tf-action-btn"
                           onClick={() => onSelectPaymentPayload(pay)}
-                          title="Tinjau Raw Payload JSON Webhook Gateway"
+                          title="Lihat rincian data dari penyedia pembayaran"
                         >
-                          <span>Payload JSON</span>
+                          <span>Detail Data</span>
                         </button>
                       </td>
                     </tr>

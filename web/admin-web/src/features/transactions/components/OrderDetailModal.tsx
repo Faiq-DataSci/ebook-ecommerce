@@ -76,7 +76,7 @@ export function OrderDetailModal({
             </div>
             <div>
               <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--nb-text-muted)', textTransform: 'uppercase' }}>
-                Waktu Transaksi:
+                Tanggal Pesan:
               </div>
               <div style={{ fontSize: 13, fontWeight: 700 }}>{order.createdAt}</div>
             </div>
@@ -115,7 +115,7 @@ export function OrderDetailModal({
               </div>
               <div>
                 <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--nb-text-muted)', textTransform: 'uppercase' }}>
-                  EMAIL AKUN
+                  EMAIL
                 </div>
                 <div className="tf-mono" style={{ fontSize: 13 }}>{order.customerEmail}</div>
               </div>
@@ -125,7 +125,7 @@ export function OrderDetailModal({
           {/* Items Purchased */}
           <div>
             <div style={{ fontSize: 12, fontWeight: 800, textTransform: 'uppercase', marginBottom: 8 }}>
-              Daftar E-Book yang Dipesan ({order.items.length})
+              Buku yang Dipesan ({order.items.length})
             </div>
             <div style={{ border: '2px solid var(--nb-black)', backgroundColor: 'var(--nb-white)', boxShadow: '2px 2px 0px var(--nb-black)' }}>
               {order.items.map((item, idx) => (
@@ -184,7 +184,7 @@ export function OrderDetailModal({
           {/* Order Webhook Timeline */}
           <div>
             <div style={{ fontSize: 12, fontWeight: 800, textTransform: 'uppercase', marginBottom: 12 }}>
-              Garis Waktu Siklus Pesanan &amp; Webhook Gateway
+              Riwayat Status Pesanan
             </div>
             <OrderWebhookTimeline timeline={order.timeline} />
           </div>
@@ -197,7 +197,7 @@ export function OrderDetailModal({
             style={{ backgroundColor: 'var(--nb-yellow)', minHeight: '38px', padding: '0 20px' }}
             onClick={onClose}
           >
-            Tutup Dialog
+            Tutup
           </button>
         </div>
       </div>

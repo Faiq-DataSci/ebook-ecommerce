@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
+import { recordAdminActivity } from '../../../app/services/adminActivityBus'
 import {
   ConfirmDialog,
   TableSkeleton,
   Toast,
   type ToastMessage,
 } from '../../../shared/components/ui'
+import { downloadCsv } from '../../../shared/utils/csv'
 import { OrderDetailModal } from '../components/OrderDetailModal'
 import { OrdersTablePanel } from '../components/OrdersTablePanel'
 import { PaymentsTablePanel } from '../components/PaymentsTablePanel'
@@ -26,14 +28,26 @@ import type {
   PaymentStatus,
   TransactionTab,
 } from '../types/transactionFinance'
+import {
+  buildOrdersCsvFilename,
+  buildOrdersCsvRows,
+  buildPaymentsCsvFilename,
+  buildPaymentsCsvRows,
+  buildSelectedOrdersCsvFilename,
+  filterOrdersByPaymentMethod,
+} from '../utils/transactionCsv'
 
 interface TransactionFinancePageProps {
   currentPath?: string
+  initialSearch?: string
+  searchTriggerKey?: number
   onNavigate?: (path: string) => void
 }
 
 export function TransactionFinancePage({
   currentPath = '/admin/transaksi/pesanan',
+  initialSearch,
+  searchTriggerKey,
   onNavigate,
 }: TransactionFinancePageProps) {
   // Derive active tab directly from route path
@@ -55,17 +69,28 @@ export function TransactionFinancePage({
 
   // State: Orders Tab
   const [orders, setOrders] = useState<OrderRecord[]>([])
-  const [orderSearch, setOrderSearch] = useState('')
+  const [orderSearch, setOrderSearch] = useState(initialSearch ?? '')
   const [orderStatusFilter, setOrderStatusFilter] = useState<OrderStatus>('ALL')
+  const [orderPaymentMethodFilter, setOrderPaymentMethodFilter] = useState('ALL')
   const [selectedOrder, setSelectedOrder] = useState<OrderRecord | null>(null)
   const [orderPage, setOrderPage] = useState(1)
   const orderPageSize = 5
 
   // State: Payments Tab
   const [payments, setPayments] = useState<PaymentAuditRecord[]>([])
-  const [paymentSearch, setPaymentSearch] = useState('')
+  const [paymentSearch, setPaymentSearch] = useState(initialSearch ?? '')
   const [paymentStatusFilter, setPaymentStatusFilter] = useState<PaymentStatus>('ALL')
   const [selectedPaymentPayload, setSelectedPaymentPayload] = useState<PaymentAuditRecord | null>(null)
+
+  const [prevSearchTriggerKey, setPrevSearchTriggerKey] = useState(searchTriggerKey)
+  if (searchTriggerKey && searchTriggerKey !== prevSearchTriggerKey) {
+    setPrevSearchTriggerKey(searchTriggerKey)
+    if (typeof initialSearch === 'string') {
+      setOrderSearch(initialSearch)
+      setPaymentSearch(initialSearch)
+      setOrderPage(1)
+    }
+  }
 
   // State: Feedback & Dialogs
   const [toasts, setToasts] = useState<ToastMessage[]>([])
@@ -89,13 +114,13 @@ export function TransactionFinancePage({
         setPayments(res.payments)
         setDataSource('LIVE')
         if (showFeedback) {
-          showToast('info', 'Data transaksi dan audit pembayaran berhasil disinkronkan dari server.')
+          showToast('info', 'Data pesanan dan pembayaran berhasil dimuat ulang.')
         }
       } catch (err: unknown) {
         const msg =
           err instanceof Error
             ? err.message
-            : 'Gagal memuat data transaksi dari server backend.'
+            : 'Gagal memuat data pesanan.'
         setErrorMessage(msg)
         setDataSource('UNAVAILABLE')
         setOrders([])
@@ -125,7 +150,7 @@ export function TransactionFinancePage({
         const msg =
           err instanceof Error
             ? err.message
-            : 'Gagal memuat data transaksi dari server backend.'
+            : 'Gagal memuat data pesanan.'
         setErrorMessage(msg)
         setDataSource('UNAVAILABLE')
         setOrders([])
@@ -191,11 +216,11 @@ export function TransactionFinancePage({
     const isRevoked = order.ebookAccessRevoked
     setConfirmDialog({
       open: true,
-      title: isRevoked ? `Pulihkan Hak Akses #${order.orderNumber}?` : `Cabut Hak Akses #${order.orderNumber}?`,
+      title: isRevoked ? `Aktifkan Izin Baca #${order.orderNumber}?` : `Nonaktifkan Izin Baca #${order.orderNumber}?`,
       description: isRevoked
-        ? `Akses membaca PDF akan diaktifkan kembali untuk pelanggan ${order.customerName}. Pelanggan dapat membuka e-book di perpustakaan digital.`
-        : `Mencabut akses akan menonaktifkan izin unduh/baca PDF pelanggan ${order.customerName} pada buku ini. Tindakan ini dicatat pada audit log.`,
-      confirmLabel: isRevoked ? 'Pulihkan Akses' : 'Cabut Akses',
+        ? `Izin baca e-book untuk ${order.customerName} akan diaktifkan kembali sehingga buku bisa dibuka lagi.`
+        : `Izin baca e-book untuk ${order.customerName} pada pesanan ini akan dinonaktifkan sementara. Pelanggan tidak bisa membuka file PDF sampai izin diaktifkan kembali.`,
+      confirmLabel: isRevoked ? 'Aktifkan Izin Baca' : 'Nonaktifkan Izin Baca',
       confirmVariant: isRevoked ? 'primary' : 'danger',
       onConfirm: async () => {
         setConfirmDialog((prev) => ({ ...prev, open: false }))
@@ -211,11 +236,18 @@ export function TransactionFinancePage({
               setSelectedOrder(res.order)
             }
             showToast(nextRevoked ? 'info' : 'success', res.message)
+            recordAdminActivity({
+              section: 'pesanan',
+              moduleLabel: 'Daftar Pesanan',
+              title: `${nextRevoked ? 'Menonaktifkan' : 'Mengaktifkan'} izin baca ${order.orderNumber}`,
+              description: `Izin baca e-book pelanggan ${order.customerName} telah diperbarui.`,
+              targetPath: '/admin/transaksi/pesanan',
+            })
           } catch (err: unknown) {
             const msg =
               err instanceof Error
                 ? err.message
-                : 'Gagal memperbarui hak akses digital pada server.'
+                : 'Gagal memperbarui izin baca e-book.'
             showToast('error', msg)
           }
           return
@@ -230,11 +262,11 @@ export function TransactionFinancePage({
                   timeline: [
                     ...o.timeline,
                     {
-                      stage: isRevoked ? 'Hak Akses Dipulihkan' : 'Hak Akses Dicabut Admin',
+                      stage: isRevoked ? 'Izin Baca Diaktifkan Kembali' : 'Izin Baca Dinonaktifkan Admin',
                       timestamp: 'Baru saja',
                       description: isRevoked
-                        ? 'Admin memulihkan kembali hak akses membaca PDF (DATA SIMULASI).'
-                        : 'Admin mencabut hak akses EbookAccess (DATA SIMULASI).',
+                        ? 'Admin mengaktifkan kembali izin baca e-book (DATA SIMULASI).'
+                        : 'Admin menonaktifkan izin baca e-book (DATA SIMULASI).',
                       status: isRevoked ? 'completed' : 'failed',
                     },
                   ],
@@ -254,7 +286,7 @@ export function TransactionFinancePage({
         }
         showToast(
           isRevoked ? 'success' : 'info',
-          `Status hak akses digital pesanan ${order.orderNumber} diperbarui (DATA SIMULASI).`,
+          `Status izin baca pesanan ${order.orderNumber} diperbarui (DATA SIMULASI).`,
         )
       },
     })
@@ -292,6 +324,13 @@ export function TransactionFinancePage({
           setSelectedOrder(updatedSelected)
         }
         showToast('success', res.message)
+        recordAdminActivity({
+          section: 'pesanan',
+          moduleLabel: 'Cek Pembayaran',
+          title: `Uji coba bayar ${targetOrder.orderNumber}`,
+          description: res.message,
+          targetPath: '/admin/transaksi/verifikasi',
+        })
         return {
           ok: true,
           message: res.message,
@@ -305,7 +344,7 @@ export function TransactionFinancePage({
         const msg =
           err instanceof Error
             ? err.message
-            : 'Gagal memproses simulasi pembayaran ke backend.'
+            : 'Gagal memproses uji coba pembayaran.'
         showToast('error', msg)
         return {
           ok: false,
@@ -341,9 +380,9 @@ export function TransactionFinancePage({
             timeline: [
               ...o.timeline,
               {
-                stage: 'Webhook Settlement Diterima (DATA SIMULASI)',
+                stage: 'Pembayaran Lunas (DATA SIMULASI)',
                 timestamp: nowFormatted,
-                description: 'Simulasi pembayaran lunas pada pratinjau lokal DATA SIMULASI.',
+                description: 'Uji coba pembayaran lunas pada pratinjau lokal DATA SIMULASI.',
                 status: 'completed',
                 meta: 'DATA SIMULASI Lokal',
               },
@@ -357,7 +396,7 @@ export function TransactionFinancePage({
             timeline: [
               ...o.timeline,
               {
-                stage: 'Webhook Expire Diterima (DATA SIMULASI)',
+                stage: 'Pembayaran Kedaluwarsa (DATA SIMULASI)',
                 timestamp: nowFormatted,
                 description: 'Batas waktu pembayaran habis (DATA SIMULASI).',
                 status: 'failed',
@@ -374,7 +413,7 @@ export function TransactionFinancePage({
             timeline: [
               ...o.timeline,
               {
-                stage: 'Webhook Cancel Diterima (DATA SIMULASI)',
+                stage: 'Pesanan Dibatalkan (DATA SIMULASI)',
                 timestamp: nowFormatted,
                 description: 'Pesanan dibatalkan (DATA SIMULASI).',
                 status: 'failed',
@@ -408,7 +447,13 @@ export function TransactionFinancePage({
       }),
     )
 
-    const msg = `DATA SIMULASI: Callback (${eventType.toUpperCase()}) untuk pesanan ${targetOrder.orderNumber} diperbarui secara lokal.`
+    const eventLabel =
+      eventType === 'settlement'
+        ? 'Lunas'
+        : eventType === 'expire'
+          ? 'Kedaluwarsa'
+          : 'Dibatalkan'
+    const msg = `DATA SIMULASI: Status pesanan ${targetOrder.orderNumber} diubah menjadi ${eventLabel} secara lokal.`
     showToast('success', msg)
     return {
       ok: true,
@@ -420,35 +465,75 @@ export function TransactionFinancePage({
     }
   }
 
+  const exportableOrders = filterOrdersByPaymentMethod(
+    filteredOrders,
+    orderPaymentMethodFilter,
+  )
+
   // Action: Export CSV
   const handleExportCSV = () => {
-    const headers = ['Nomor Pesanan', 'Pelanggan', 'Email', 'Item Buku', 'Total (Rp)', 'Metode Bayar', 'Status']
-    const rows = orders.map((o) => [
-      o.orderNumber,
-      `"${o.customerName}"`,
-      o.customerEmail,
-      `"${o.items.map((i) => i.title).join('; ')}"`,
-      o.totalAmount,
-      `"${o.paymentMethod}"`,
-      o.status,
-    ])
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n')
-    const encodedUri = encodeURI(csvContent)
-    const link = document.createElement('a')
-    link.setAttribute('href', encodedUri)
-    link.setAttribute('download', `rekap-transaksi-${Date.now()}.csv`)
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
+    const generatedAt = new Date()
 
+    if (activeTab === 'pesanan') {
+      if (exportableOrders.length === 0) {
+        showToast('info', 'Tidak ada pesanan yang sesuai filter untuk diekspor.')
+        return
+      }
+
+      downloadCsv(
+        buildOrdersCsvFilename(dataSource, generatedAt),
+        buildOrdersCsvRows(exportableOrders, {
+          dataSource,
+          generatedAt,
+          search: orderSearch,
+          statusFilter: orderStatusFilter,
+          paymentMethodFilter: orderPaymentMethodFilter,
+        }),
+      )
+      showToast(
+        'success',
+        `Laporan daftar pesanan (${exportableOrders.length} baris) berhasil diunduh.`,
+      )
+      return
+    }
+
+    if (filteredPayments.length === 0) {
+      showToast('info', 'Tidak ada catatan pembayaran yang sesuai filter untuk diekspor.')
+      return
+    }
+
+    downloadCsv(
+      buildPaymentsCsvFilename(dataSource, generatedAt),
+      buildPaymentsCsvRows(filteredPayments, {
+        dataSource,
+        generatedAt,
+        search: paymentSearch,
+        statusFilter: paymentStatusFilter,
+      }),
+    )
     showToast(
       'success',
-      'Berkas rekap transaksi CSV berhasil diunduh ke komputer Anda.',
+      `Laporan cek pembayaran (${filteredPayments.length} baris) berhasil diunduh.`,
     )
   }
 
-  const pendingPaymentsCount = payments.filter((p) => p.status === 'PENDING').length
-  const pendingOrdersCount = orders.filter((o) => o.status === 'PENDING').length
+  const handleExportSelectedOrders = (selectedOrders: OrderRecord[]) => {
+    if (selectedOrders.length === 0) return
+    const generatedAt = new Date()
+
+    downloadCsv(
+      buildSelectedOrdersCsvFilename(dataSource, generatedAt),
+      buildOrdersCsvRows(selectedOrders, {
+        dataSource,
+        generatedAt,
+        selectionOnly: true,
+      }),
+    )
+    showToast(
+      'success',
+      `Laporan ${selectedOrders.length} pesanan terpilih (CSV) berhasil diunduh.`,
+    )
+  }
 
   return (
     <div className="tf-page-container">
@@ -460,9 +545,9 @@ export function TransactionFinancePage({
               <span className="tf-badge-simulation">DATA SIMULASI</span>
             </div>
           )}
-          <h1 className="tf-page-title">Transaksi &amp; Pemenuhan Pesanan</h1>
+          <h1 className="tf-page-title">Pesanan &amp; Pembayaran</h1>
           <p className="tf-page-subtitle">
-            Pelacakan Pesanan B2C, Hak Akses E-Book Digital (<code>EbookAccess</code>), &amp; Audit Webhook Payment Gateway
+            Pantau pesanan masuk, status pembayaran pelanggan, dan izin baca e-book.
           </p>
         </div>
 
@@ -473,9 +558,9 @@ export function TransactionFinancePage({
             style={{ minHeight: '40px', padding: '0 16px', backgroundColor: 'var(--nb-white)' }}
             onClick={() => void loadTransactions(true)}
             disabled={isLoading}
-            title="Segarkan Data Transaksi dari Backend"
+            title="Muat ulang daftar pesanan dan pembayaran"
           >
-            <span>{isLoading ? 'Memuat...' : 'Segarkan'}</span>
+            <span>{isLoading ? 'Memuat...' : 'Muat Ulang'}</span>
           </button>
 
           <button
@@ -483,10 +568,18 @@ export function TransactionFinancePage({
             className="tf-action-btn"
             style={{ minHeight: '40px', padding: '0 16px', backgroundColor: 'var(--nb-yellow)' }}
             onClick={handleExportCSV}
-            disabled={orders.length === 0}
-            title="Ekspor CSV Pesanan"
+            disabled={
+              activeTab === 'pesanan'
+                ? exportableOrders.length === 0
+                : filteredPayments.length === 0
+            }
+            title={
+              activeTab === 'pesanan'
+                ? 'Unduh daftar pesanan sesuai filter aktif dalam format CSV'
+                : 'Unduh catatan cek pembayaran sesuai filter aktif dalam format CSV'
+            }
           >
-            <span>Unduh Rekap CSV</span>
+            <span>Unduh Laporan (CSV)</span>
           </button>
         </div>
       </div>
@@ -495,7 +588,7 @@ export function TransactionFinancePage({
         <section className="sys-banner is-error" role="alert">
           <div className="sys-banner-body">
             <h2 className="sys-banner-title">
-              Gagal memuat data transaksi dari backend
+              Data pesanan belum bisa dimuat
             </h2>
             <p className="sys-banner-text">{errorMessage}</p>
           </div>
@@ -519,7 +612,7 @@ export function TransactionFinancePage({
       )}
 
       {/* Sub-Navigation Tabs Strip */}
-      <div className="tf-nav-tabs" role="tablist" aria-label="Navigasi Submenu Transaksi">
+      <div className="tf-nav-tabs" role="tablist" aria-label="Navigasi Submenu Pesanan">
         <button
           type="button"
           role="tab"
@@ -527,13 +620,7 @@ export function TransactionFinancePage({
           className={`tf-tab-btn ${activeTab === 'pesanan' ? 'is-active' : ''}`}
           onClick={() => handleTabChange('pesanan')}
         >
-          <span>Semua Pesanan</span>
-          <span className="tf-tab-badge">{orders.length} Pesanan</span>
-          {pendingOrdersCount > 0 && (
-            <span className="tf-tab-badge tf-tab-badge-pending">
-              {pendingOrdersCount} Menunggu
-            </span>
-          )}
+          <span>Daftar Pesanan</span>
         </button>
 
         <button
@@ -543,20 +630,7 @@ export function TransactionFinancePage({
           className={`tf-tab-btn ${activeTab === 'verifikasi' ? 'is-active' : ''}`}
           onClick={() => handleTabChange('verifikasi')}
         >
-          <span>Verifikasi &amp; Webhook</span>
-          <span className="tf-tab-badge">{payments.length} Callback</span>
-          {pendingPaymentsCount > 0 ? (
-            <span className="tf-tab-badge tf-tab-badge-pending">
-              {pendingPaymentsCount} Pending
-            </span>
-          ) : (
-            <span
-              className="tf-tab-badge"
-              style={{ backgroundColor: 'var(--nb-green)', color: 'var(--nb-white)' }}
-            >
-              100% Valid
-            </span>
-          )}
+          <span>Cek Pembayaran</span>
         </button>
       </div>
 
@@ -570,12 +644,15 @@ export function TransactionFinancePage({
             filteredOrders={filteredOrders}
             orderSearch={orderSearch}
             orderStatusFilter={orderStatusFilter}
+            paymentMethodFilter={orderPaymentMethodFilter}
             orderPage={orderPage}
             orderPageSize={orderPageSize}
             setOrderSearch={setOrderSearch}
             setOrderStatusFilter={setOrderStatusFilter}
+            setPaymentMethodFilter={setOrderPaymentMethodFilter}
             setOrderPage={setOrderPage}
             onSelectOrder={setSelectedOrder}
+            onExportSelected={handleExportSelectedOrders}
           />
         ))}
 
@@ -616,7 +693,7 @@ export function TransactionFinancePage({
             navigator.clipboard.writeText(
               JSON.stringify(selectedPaymentPayload.rawWebhookPayload, null, 2),
             )
-            showToast('success', 'Payload webhook berhasil disalin ke clipboard.')
+            showToast('success', 'Rincian data pembayaran berhasil disalin.')
           }}
         />
       )}

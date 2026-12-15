@@ -25,7 +25,7 @@ export function OrdersBatchActionBar({
         >
           {selectedCount}
         </span>
-        <span>Pesanan Terpilih dari Tabel</span>
+        <span>Pesanan Dipilih</span>
       </div>
 
       <div className="tf-batch-actions">
@@ -35,7 +35,7 @@ export function OrdersBatchActionBar({
           style={{ backgroundColor: 'var(--nb-yellow)', color: 'var(--nb-black)' }}
           onClick={onExportSelected}
         >
-          <span>Ekspor CSV Terpilih</span>
+          <span>Unduh CSV Terpilih</span>
         </button>
 
         <button
@@ -44,7 +44,7 @@ export function OrdersBatchActionBar({
           style={{ backgroundColor: 'transparent', color: 'var(--nb-white)', borderColor: 'var(--nb-white)' }}
           onClick={onClearSelection}
         >
-          <span>Batalkan Pilihan</span>
+          <span>Batal Pilih</span>
         </button>
       </div>
     </div>

@@ -90,9 +90,9 @@ function buildOrderTimeline(raw: RawAdminOrder): WebhookTimelineNode[] {
 
   if (raw.status === 'PAID') {
     nodes.push({
-      stage: 'Pembayaran Terverifikasi',
+      stage: 'Pembayaran Diterima',
       timestamp: formatDateTimeId(raw.paidAt ?? raw.updatedAt),
-      description: `Pembayaran via ${raw.paymentMethod} berhasil diverifikasi backend.`,
+      description: `Pembayaran melalui ${raw.paymentMethod} berhasil dikonfirmasi.`,
       status: 'completed',
       meta: raw.paymentGatewayRef ?? raw.transactionCode ?? undefined,
     })
@@ -100,12 +100,12 @@ function buildOrderTimeline(raw: RawAdminOrder): WebhookTimelineNode[] {
     if (raw.ebookAccessGranted) {
       nodes.push({
         stage: raw.ebookAccessRevoked
-          ? 'Hak Akses E-Book Dicabut Admin'
-          : 'Hak Akses E-Book Aktif',
+          ? 'Izin Baca Dinonaktifkan Admin'
+          : 'Izin Baca E-Book Aktif',
         timestamp: formatDateTimeId(raw.updatedAt),
         description: raw.ebookAccessRevoked
-          ? 'Hak akses membaca PDF untuk pesanan ini sedang dicabut oleh administrator.'
-          : 'EbookAccess aktif di database. Pelanggan dapat mengakses PDF via signed URL.',
+          ? 'Izin baca e-book untuk pesanan ini sedang dinonaktifkan oleh admin.'
+          : 'Izin baca aktif. Pelanggan sudah bisa membaca e-book di perpustakaan.',
         status: raw.ebookAccessRevoked ? 'failed' : 'completed',
       })
     }
@@ -345,8 +345,8 @@ export async function toggleAdminOrderAccess(
       message:
         res.message ||
         (isRevoked
-          ? 'Hak akses e-book berhasil dicabut di database.'
-          : 'Hak akses e-book berhasil dipulihkan di database.'),
+          ? 'Izin baca e-book berhasil dinonaktifkan.'
+          : 'Izin baca e-book berhasil diaktifkan kembali.'),
     }
   } catch (err: unknown) {
     if (err instanceof ApiError) {
@@ -354,7 +354,7 @@ export async function toggleAdminOrderAccess(
     }
     throw err instanceof Error
       ? err
-      : new Error('Gagal mengubah status hak akses e-book pada server.', {
+      : new Error('Gagal mengubah status izin baca e-book.', {
           cause: err,
         })
   }
@@ -395,7 +395,7 @@ export async function simulateAdminOrderPayment(
       message:
         res.message ||
         res.data?.webhookResult?.message ||
-        'Simulasi pembayaran berhasil diproses ke database.',
+        'Uji coba pembayaran berhasil diproses.',
     }
   } catch (err: unknown) {
     if (err instanceof ApiError) {
@@ -403,7 +403,7 @@ export async function simulateAdminOrderPayment(
     }
     throw err instanceof Error
       ? err
-      : new Error('Gagal menjalankan simulasi pembayaran ke backend.', {
+      : new Error('Gagal menjalankan uji coba pembayaran.', {
           cause: err,
         })
   }
