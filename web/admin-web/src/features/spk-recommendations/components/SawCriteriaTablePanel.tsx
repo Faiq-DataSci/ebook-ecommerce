@@ -18,7 +18,7 @@ interface SawCriteriaTablePanelProps {
   criteria: SawCriterionAdminRecord[];
   onOpenEditModal: (criterion: SawCriterionAdminRecord) => void;
   onSaveAllWeights: (updatedCriteria: SawCriterionAdminRecord[]) => void;
-  onResetWeights: () => void;
+  onReloadWeights: () => void;
   isSaving: boolean;
 }
 
@@ -26,7 +26,7 @@ export function SawCriteriaTablePanel({
   criteria,
   onOpenEditModal,
   onSaveAllWeights,
-  onResetWeights,
+  onReloadWeights,
   isSaving,
 }: SawCriteriaTablePanelProps) {
   const [isBulkEditing, setIsBulkEditing] = useState(false);
@@ -155,7 +155,7 @@ export function SawCriteriaTablePanel({
         onEnterBulkEdit={enterBulkEdit}
         onAddCriterion={handleAddCriterion}
         onSaveViewWeights={() => onSaveAllWeights(criteria)}
-        onResetWeights={onResetWeights}
+        onReloadWeights={onReloadWeights}
         onDistributeEvenly={handleDistributeEvenly}
         onSaveBulk={handleSaveBulk}
         onCancelBulkEdit={handleCancelBulkEdit}

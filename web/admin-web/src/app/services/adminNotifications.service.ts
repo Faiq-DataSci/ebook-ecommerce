@@ -263,7 +263,7 @@ export async function fetchLiveAdminNotifications(
   }
 
   // 6. Rekomendasi (Atur Penilaian & Hasil Peringkat)
-  if (sawWeightsRes.status === 'fulfilled' && !sawWeightsRes.value.isSimulation) {
+  if (sawWeightsRes.status === 'fulfilled') {
     liveSourceHits += 1
     const activeCriteria = sawWeightsRes.value.criteria.filter((c) => c.isActive)
     const totalWeight = activeCriteria.reduce((sum, c) => sum + c.weight, 0)

@@ -47,9 +47,6 @@ export function SawLiveMatrixAuditor({
             {auditData.dataSource === 'BACKEND_EMPTY' && (
               <span className="saw-badge">BELUM ADA DATA</span>
             )}
-            {auditData.dataSource === 'SIMULATION_FALLBACK' && (
-              <span className="saw-badge is-yellow">DATA SIMULASI</span>
-            )}
           </div>
 
           <h2 className="saw-header-title">

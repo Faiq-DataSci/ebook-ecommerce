@@ -71,11 +71,14 @@ export async function authenticate(
       return
     }
 
-    // Kill-switch akun: tolak segera apabila akun dinonaktifkan di database (isActive = false)
+    // Kill-switch akun + resolusi role otoritatif dari tabel `users` di database.
+    // app_metadata Supabase Auth hanya menjadi fallback untuk akun yang belum
+    // tersinkronkan ke database (mis. login pertama sebelum /auth/sync).
+    let dbUser: { role: 'ADMIN' | 'CUSTOMER'; isActive: boolean } | null = null
     if (env.NODE_ENV !== 'test') {
-      const dbUser = await prisma.user.findUnique({
+      dbUser = await prisma.user.findUnique({
         where: { supabaseUserId: data.user.id },
-        select: { isActive: true },
+        select: { role: true, isActive: true },
       })
       if (dbUser && !dbUser.isActive) {
         recordSecurityEvent({
@@ -89,7 +92,7 @@ export async function authenticate(
       }
     }
 
-    const rawRole = data.user.app_metadata?.role
+    const rawRole = dbUser?.role ?? data.user.app_metadata?.role
     const role: UserRole = rawRole === 'ADMIN' ? 'ADMIN' : 'CUSTOMER'
 
     const authenticatedUser: AuthenticatedUser = {

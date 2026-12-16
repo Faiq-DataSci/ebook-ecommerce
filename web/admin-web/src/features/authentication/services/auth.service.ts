@@ -1,5 +1,5 @@
 import type { Session, User } from '@supabase/supabase-js'
-import { API_BASE_URL, apiClient } from '../../../services/api/apiClient'
+import { API_BASE_URL, ApiError, apiClient } from '../../../services/api/apiClient'
 import { isSupabaseConfigured, supabase } from '../../../services/supabase/client'
 import type { AdminUser, LoginCredentials } from '../types/auth.types'
 
@@ -25,20 +25,47 @@ function displayNameFromEmail(email: string): string {
 
 export class AuthService {
   /**
+   * Mengambil profil pengguna dari backend, menyinkronkan akun baru bila perlu.
+   *
+   * Mengembalikan null ketika backend menyatakan akun bukan ADMIN atau
+   * dinonaktifkan, dan `undefined` ketika backend tidak dapat dihubungi
+   * (jaringan gagal) sehingga pemanggil dapat jatuh ke metadata sesi.
+   */
+  private async fetchBackendProfile(): Promise<BackendProfileResponse | null | undefined> {
+    try {
+      const res = await apiClient.get<BackendProfileResponse>('/users/me')
+      return res.data ?? null
+    } catch (err) {
+      if (err instanceof ApiError && err.statusCode === 404) {
+        // Profil belum tersinkronkan ke database: buat lewat /auth/sync.
+        try {
+          const syncRes = await apiClient.post<BackendProfileResponse>('/auth/sync', {})
+          return syncRes.data ?? null
+        } catch (syncErr) {
+          if (syncErr instanceof ApiError && syncErr.statusCode !== 0) {
+            return null
+          }
+          return undefined
+        }
+      }
+      if (err instanceof ApiError && err.statusCode === 403) {
+        return null
+      }
+      // Backend tidak terjangkau (NETWORK_ERROR/status 0): gunakan fallback metadata.
+      return undefined
+    }
+  }
+
+  /**
    * Menyusun identitas admin dari sesi Supabase Auth aktif.
    *
-   * Nama dan email diambil dari profil backend `GET /users/me` milik akun yang
-   * sedang masuk (sumber paling otoritatif). Bila backend tidak terjangkau,
-   * turun ke metadata Supabase, lalu terakhir ke nama yang diturunkan dari
-   * email supaya kartu akun di sidebar tidak pernah menampilkan identitas dummy.
+   * Role diverifikasi terhadap kolom `users.role` di database Supabase melalui
+   * `GET /users/me` (sumber otoritatif). `app_metadata.role` dari Supabase Auth
+   * hanya menjadi fallback saat backend tidak terjangkau.
    */
   async getAdminFromSession(session: Session | null): Promise<AdminUser | null> {
     const authUser: User | undefined = session?.user
     if (!session || !authUser) return null
-
-    if (authUser.app_metadata?.role !== 'ADMIN') {
-      return null
-    }
 
     const sessionEmail = authUser.email ?? ''
     let fullName =
@@ -46,15 +73,24 @@ export class AuthService {
       (authUser.user_metadata?.name as string | undefined) ||
       ''
     let email = sessionEmail
+    let role: 'ADMIN' | 'CUSTOMER' =
+      authUser.app_metadata?.role === 'ADMIN' ? 'ADMIN' : 'CUSTOMER'
 
-    try {
-      const res = await apiClient.get<BackendProfileResponse>('/users/me')
-      if (res.data && res.data.role === 'ADMIN') {
-        fullName = res.data.fullName?.trim() || fullName
-        email = res.data.email?.trim() || sessionEmail
-      }
-    } catch {
-      // Backend belum terjangkau: identitas tetap berasal dari sesi akun masuk.
+    const backendProfile = await this.fetchBackendProfile()
+    if (backendProfile) {
+      role = backendProfile.role === 'ADMIN' ? 'ADMIN' : 'CUSTOMER'
+    } else if (backendProfile === null) {
+      // Backend menyatakan akun ini bukan ADMIN atau dinonaktifkan.
+      return null
+    }
+
+    if (role !== 'ADMIN') {
+      return null
+    }
+
+    if (backendProfile) {
+      fullName = backendProfile.fullName?.trim() || fullName
+      email = backendProfile.email?.trim() || sessionEmail
     }
 
     return {
@@ -82,14 +118,9 @@ export class AuthService {
         })
 
         if (!error && data.user && data.session) {
-          // Strict Role Verification (Backend app_metadata)
-          const role = data.user.app_metadata?.role
-          if (role !== 'ADMIN') {
-            await supabase.auth.signOut()
-            throw new Error('Kamu tidak memiliki akses ke halaman ini.')
-          }
-
-          // Optional live verification against Express backend /api/v1/admin/ping
+          // Optional live verification against Express backend /api/v1/admin/ping.
+          // Backend memverifikasi role ADMIN dari kolom `users.role` di database
+          // Supabase (dengan fallback app_metadata), bukan sebaliknya.
           if (API_BASE_URL) {
             try {
               const res = await fetch(`${API_BASE_URL}/admin/ping`, {

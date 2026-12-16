@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { recordAdminActivity } from '../../../app/services/adminActivityBus';
 import {
   ConfirmDialog,
+  EmptyState,
   PageContentSkeleton,
   Toast,
   type ToastMessage,
@@ -10,10 +11,7 @@ import { useAuth } from '../../authentication/hooks/useAuth';
 import { SawCriteriaTablePanel } from '../components/SawCriteriaTablePanel';
 import { SawLiveMatrixAuditor } from '../components/SawLiveMatrixAuditor';
 import { SawWeightEditModal } from '../components/SawWeightEditModal';
-import {
-  INITIAL_ADMIN_CRITERIA,
-  spkAdminService,
-} from '../services/spkAdmin.service';
+import { spkAdminService } from '../services/spkAdmin.service';
 import type {
   SawCriterionAdminRecord,
   SawMatrixAuditData,
@@ -39,14 +37,16 @@ export function SpkRecommendationPage({
   };
 
   // State Criteria & Bobot
-  const [criteria, setCriteria] = useState<SawCriterionAdminRecord[]>(INITIAL_ADMIN_CRITERIA);
+  const [criteria, setCriteria] = useState<SawCriterionAdminRecord[]>([]);
+  const [isLoadingCriteria, setIsLoadingCriteria] = useState(true);
+  const [criteriaError, setCriteriaError] = useState<string | null>(null);
   const [selectedCriterionForEdit, setSelectedCriterionForEdit] = useState<SawCriterionAdminRecord | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [isSimulation, setIsSimulation] = useState(true);
 
   // State Audit Matriks
   const [auditData, setAuditData] = useState<SawMatrixAuditData | null>(null);
   const [isLoadingMatrix, setIsLoadingMatrix] = useState(false);
+  const [matrixError, setMatrixError] = useState<string | null>(null);
 
   // Feedback Toasts & Dialogs
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -75,42 +75,109 @@ export function SpkRecommendationPage({
   const { session } = useAuth();
   const accessToken = session?.access_token;
 
-  // Load Criteria & Weights from Backend on Mount
+  // Load Criteria & Weights from Backend
+  const loadCriteria = useCallback(async () => {
+    setIsLoadingCriteria(true);
+    setCriteriaError(null);
+    try {
+      const res = await spkAdminService.getActiveSawWeights(accessToken);
+      setCriteria(res.criteria);
+    } catch (err: unknown) {
+      setCriteria([]);
+      setAuditData(null);
+      setCriteriaError(
+        err instanceof Error
+          ? err.message
+          : 'Gagal memuat kriteria penilaian dari server.',
+      );
+    } finally {
+      setIsLoadingCriteria(false);
+    }
+  }, [accessToken]);
+
   useEffect(() => {
-    let isMounted = true;
-    spkAdminService.getActiveSawWeights(accessToken).then((res) => {
-      if (isMounted) {
-        setCriteria(res.criteria);
-        setIsSimulation(res.isSimulation);
-      }
-    });
+    let isCancelled = false;
+    spkAdminService
+      .getActiveSawWeights(accessToken)
+      .then((res) => {
+        if (!isCancelled) {
+          setCriteria(res.criteria);
+          setCriteriaError(null);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!isCancelled) {
+          setCriteria([]);
+          setAuditData(null);
+          setCriteriaError(
+            err instanceof Error
+              ? err.message
+              : 'Gagal memuat kriteria penilaian dari server.',
+          );
+        }
+      })
+      .finally(() => {
+        if (!isCancelled) {
+          setIsLoadingCriteria(false);
+        }
+      });
+
     return () => {
-      isMounted = false;
+      isCancelled = true;
     };
   }, [accessToken]);
 
   // Load Matrix Audit Data when criteria change
   const refreshMatrix = async (targetCriteria: SawCriterionAdminRecord[] = criteria) => {
     setIsLoadingMatrix(true);
+    setMatrixError(null);
     try {
       const data = await spkAdminService.getLiveMatrixAuditData(targetCriteria, accessToken);
       setAuditData(data);
+    } catch (err: unknown) {
+      setAuditData(null);
+      setMatrixError(
+        err instanceof Error
+          ? err.message
+          : 'Gagal memuat hasil perhitungan rekomendasi dari server.',
+      );
     } finally {
       setIsLoadingMatrix(false);
     }
   };
 
   useEffect(() => {
+    if (isLoadingCriteria || criteriaError) return;
+
     let isCancelled = false;
-    spkAdminService.getLiveMatrixAuditData(criteria, accessToken).then((data) => {
-      if (!isCancelled) {
-        setAuditData(data);
-      }
-    });
+    spkAdminService
+      .getLiveMatrixAuditData(criteria, accessToken)
+      .then((data) => {
+        if (!isCancelled) {
+          setAuditData(data);
+          setMatrixError(null);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!isCancelled) {
+          setAuditData(null);
+          setMatrixError(
+            err instanceof Error
+              ? err.message
+              : 'Gagal memuat hasil perhitungan rekomendasi dari server.',
+          );
+        }
+      })
+      .finally(() => {
+        if (!isCancelled) {
+          setIsLoadingMatrix(false);
+        }
+      });
+
     return () => {
       isCancelled = true;
     };
-  }, [criteria, accessToken]);
+  }, [criteria, criteriaError, isLoadingCriteria, accessToken]);
 
   // Handler: Update Bobot Kriteria Lokal dari Modal
   const handleUpdateCriterionWeight = (id: string, newWeight: number) => {
@@ -162,7 +229,9 @@ export function SpkRecommendationPage({
             },
             accessToken,
           );
-          setCriteria(weightsToSave);
+          const nextCriteria =
+            res.criteria && res.criteria.length > 0 ? res.criteria : weightsToSave;
+          setCriteria(nextCriteria);
           showToast('success', res.message);
           recordAdminActivity({
             section: 'rekomendasi',
@@ -171,8 +240,7 @@ export function SpkRecommendationPage({
             description: 'Pengaturan bobot rekomendasi e-book telah disimpan.',
             targetPath: '/admin/spk/kriteria',
           });
-          setIsSimulation(res.isSimulation);
-          await refreshMatrix(weightsToSave);
+          await refreshMatrix(nextCriteria);
         } catch (err: unknown) {
           const msg = err instanceof Error ? err.message : 'Gagal menyimpan bobot';
           showToast('error', msg);
@@ -183,10 +251,21 @@ export function SpkRecommendationPage({
     });
   };
 
-  // Handler: Reset Default
-  const handleResetWeights = () => {
-    setCriteria(INITIAL_ADMIN_CRITERIA);
-    showToast('info', 'Pengaturan bobot dikembalikan ke nilai bawaan.');
+  // Handler: Muat ulang kriteria & bobot terbaru dari server
+  const handleReloadWeights = async () => {
+    try {
+      const res = await spkAdminService.getActiveSawWeights(accessToken);
+      setCriteria(res.criteria);
+      setCriteriaError(null);
+      showToast('success', 'Kriteria dan bobot terbaru berhasil dimuat dari server.');
+      await refreshMatrix(res.criteria);
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Gagal memuat ulang kriteria penilaian dari server.';
+      showToast('error', msg);
+    }
   };
 
   return (
@@ -197,11 +276,6 @@ export function SpkRecommendationPage({
       {/* Page Header (Neubrutalism Zona C) */}
       <div className="tf-page-header">
         <div className="tf-title-group">
-          {isSimulation && (
-            <div className="tf-header-title-row">
-              <span className="tf-badge-simulation">DATA SIMULASI</span>
-            </div>
-          )}
           <h1 className="tf-page-title">Rekomendasi E-Book</h1>
           <p className="tf-page-subtitle">
             Atur faktor penilaian dan lihat urutan rekomendasi buku terbaik untuk pelanggan (metode SAW).
@@ -232,28 +306,49 @@ export function SpkRecommendationPage({
         </button>
       </div>
 
-      {/* TAB 1: KRITERIA & BOBOT PANEL */}
-      {activeTab === 'kriteria' && (
-        <SawCriteriaTablePanel
-          criteria={criteria}
-          onOpenEditModal={(c) => setSelectedCriterionForEdit(c)}
-          onSaveAllWeights={handleRequestSaveWeights}
-          onResetWeights={handleResetWeights}
-          isSaving={isSaving}
+      {criteriaError ? (
+        <EmptyState
+          title="Gagal memuat kriteria penilaian"
+          description={criteriaError}
+          actionLabel="Coba Lagi"
+          onAction={() => void loadCriteria()}
         />
-      )}
+      ) : (
+        <>
+          {/* TAB 1: KRITERIA & BOBOT PANEL */}
+          {activeTab === 'kriteria' &&
+            (isLoadingCriteria ? (
+              <PageContentSkeleton variant="spk" embedded />
+            ) : (
+              <SawCriteriaTablePanel
+                criteria={criteria}
+                onOpenEditModal={(c) => setSelectedCriterionForEdit(c)}
+                onSaveAllWeights={handleRequestSaveWeights}
+                onReloadWeights={() => void handleReloadWeights()}
+                isSaving={isSaving}
+              />
+            ))}
 
-      {/* TAB 2: AUDIT MATRIKS SAW PANEL */}
-      {activeTab === 'matriks' &&
-        (!auditData || isLoadingMatrix ? (
-          <PageContentSkeleton variant="spk" embedded />
-        ) : (
-          <SawLiveMatrixAuditor
-            auditData={auditData}
-            onRefreshMatrix={() => void refreshMatrix()}
-            isLoading={isLoadingMatrix}
-          />
-        ))}
+          {/* TAB 2: AUDIT MATRIKS SAW PANEL */}
+          {activeTab === 'matriks' &&
+            (matrixError ? (
+              <EmptyState
+                title="Gagal memuat hasil peringkat"
+                description={matrixError}
+                actionLabel="Coba Lagi"
+                onAction={() => void refreshMatrix()}
+              />
+            ) : !auditData || isLoadingMatrix ? (
+              <PageContentSkeleton variant="spk" embedded />
+            ) : (
+              <SawLiveMatrixAuditor
+                auditData={auditData}
+                onRefreshMatrix={() => void refreshMatrix()}
+                isLoading={isLoadingMatrix}
+              />
+            ))}
+        </>
+      )}
 
       {/* EDIT WEIGHT MODAL */}
       <SawWeightEditModal

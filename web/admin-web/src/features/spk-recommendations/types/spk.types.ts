@@ -77,8 +77,7 @@ export interface SawLiveMatrixCandidate {
 
 export type SawMatrixDataSource =
   | 'BACKEND_LIVE'
-  | 'BACKEND_EMPTY'
-  | 'SIMULATION_FALLBACK';
+  | 'BACKEND_EMPTY';
 
 export interface SawMatrixAuditData {
   criteriaVersion: string;
@@ -87,7 +86,6 @@ export interface SawMatrixAuditData {
   activeCriteriaCount: number;
   totalWeight: number;
   isWeightValid: boolean;
-  isSimulation: boolean;
   dataSource: SawMatrixDataSource;
   sourceMessage?: string;
   criteria: SawCriterionAdminRecord[];

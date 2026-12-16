@@ -10,7 +10,7 @@ interface SawWeightSummaryBarProps {
   onEnterBulkEdit: () => void;
   onAddCriterion: () => void;
   onSaveViewWeights: () => void;
-  onResetWeights: () => void;
+  onReloadWeights: () => void;
   onDistributeEvenly: () => void;
   onSaveBulk: () => void;
   onCancelBulkEdit: () => void;
@@ -28,7 +28,7 @@ export function SawWeightSummaryBar({
   onEnterBulkEdit,
   onAddCriterion,
   onSaveViewWeights,
-  onResetWeights,
+  onReloadWeights,
   onDistributeEvenly,
   onSaveBulk,
   onCancelBulkEdit,
@@ -147,10 +147,10 @@ export function SawWeightSummaryBar({
               type="button"
               className="tf-action-btn"
               style={{ minHeight: '38px', padding: '0 14px' }}
-              onClick={onResetWeights}
-              title="Kembalikan bobot ke pengaturan bawaan"
+              onClick={onReloadWeights}
+              title="Muat ulang kriteria dan bobot terbaru dari server"
             >
-              <span>Kembalikan Bawaan</span>
+              <span>Muat Ulang</span>
             </button>
           </>
         ) : (

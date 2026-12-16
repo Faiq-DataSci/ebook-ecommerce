@@ -21,214 +21,80 @@ function normalizeField(field: string): SawCriterionField {
     : 'price';
 }
 
-/**
- * Data awal kriteria simulasi berdasarkan backend SIMULATION_SAW_CRITERIA & perhitungan-manual.md
- */
-export const INITIAL_ADMIN_CRITERIA: SawCriterionAdminRecord[] = [
-  {
-    id: 'C1',
-    name: 'Harga E-Book',
-    field: 'price',
-    type: 'COST',
-    weight: 0.4,
-    isActive: true,
-    description: 'Semakin terjangkau harga buku, semakin tinggi nilainya bagi pembeli.',
-  },
-  {
-    id: 'C2',
-    name: 'Rating Pembaca',
-    field: 'ratingAvg',
-    type: 'BENEFIT',
-    weight: 0.35,
-    isActive: true,
-    description: 'Nilai ulasan dari pembeli sebelumnya. Semakin tinggi rating, semakin baik.',
-  },
-  {
-    id: 'C3',
-    name: 'Jumlah Terjual',
-    field: 'salesCount',
-    type: 'BENEFIT',
-    weight: 0.25,
-    isActive: true,
-    description: 'Seberapa laris buku dibeli pelanggan. Semakin banyak terjual, semakin baik.',
-  },
-];
-
-interface SimulationBookSeed {
+interface BackendCriterion {
   id: string;
-  title: string;
-  author: string;
-  priceFormatted: string;
-  categoryName: string;
-  fields: Record<SawCriterionField, number>;
+  name: string;
+  field: string;
+  type: 'BENEFIT' | 'COST';
+  weight: number;
+  isActive?: boolean;
+  description?: string;
 }
 
-const SIMULATION_AUDIT_SEEDS: SimulationBookSeed[] = [
-  {
-    id: 'ebook-sim-003',
-    title: 'Panduan Praktis Flutter & Clean Architecture',
-    author: 'Ahmad Dahlan, S.Kom.',
-    priceFormatted: 'Rp 75.000',
-    categoryName: 'Mobile Development',
-    fields: { price: 75000, ratingAvg: 4.9, salesCount: 420, pageCount: 340, publishedYear: 2025 },
-  },
-  {
-    id: 'ebook-sim-001',
-    title: 'Arsitektur Backend Modern dengan Node.js & Prisma',
-    author: 'Budi Santoso, M.T.',
-    priceFormatted: 'Rp 120.000',
-    categoryName: 'Backend & Cloud',
-    fields: { price: 120000, ratingAvg: 4.8, salesCount: 310, pageCount: 410, publishedYear: 2025 },
-  },
-  {
-    id: 'ebook-sim-002',
-    title: 'Dasar Basis Data Relasional PostgreSQL & SQL Lanjut',
-    author: 'Citra Permata, Ph.D.',
-    priceFormatted: 'Rp 95.000',
-    categoryName: 'Basis Data',
-    fields: { price: 95000, ratingAvg: 4.2, salesCount: 140, pageCount: 280, publishedYear: 2023 },
-  },
-  {
-    id: 'ebook-sim-004',
-    title: 'Keamanan Siber & Ethical Hacking Praktis',
-    author: 'Dian Nugraha, S.T.',
-    priceFormatted: 'Rp 135.000',
-    categoryName: 'Keamanan Sistem',
-    fields: { price: 135000, ratingAvg: 4.6, salesCount: 215, pageCount: 390, publishedYear: 2024 },
-  },
-  {
-    id: 'ebook-sim-005',
-    title: 'Desain Antarmuka Neubrutalism dengan Figma & CSS',
-    author: 'Eka Wijaya, S.Ds.',
-    priceFormatted: 'Rp 88.000',
-    categoryName: 'UI/UX Design',
-    fields: { price: 88000, ratingAvg: 4.7, salesCount: 275, pageCount: 245, publishedYear: 2026 },
-  },
-];
+function mapBackendCriteria(items: BackendCriterion[]): SawCriterionAdminRecord[] {
+  return items.map((c) => ({
+    id: c.id,
+    name: c.name,
+    field: normalizeField(c.field),
+    type: c.type,
+    weight: c.weight,
+    isActive: c.isActive !== false,
+    description:
+      c.description ||
+      (c.type === 'COST'
+        ? 'Semakin rendah nilainya, semakin menguntungkan pembeli.'
+        : 'Semakin tinggi nilainya, semakin menguntungkan pembeli.'),
+  }));
+}
 
-function computeDynamicAuditMatrix(
-  criteriaList: SawCriterionAdminRecord[],
-): Pick<SawMatrixAuditData, 'extremeValues' | 'candidates'> {
-  const enabledCriteria = criteriaList.filter((c) => c.isActive);
-  const extremeValues: Record<string, { max: number; min: number; type: 'BENEFIT' | 'COST' }> = {};
-
-  for (const crit of enabledCriteria) {
-    const vals = SIMULATION_AUDIT_SEEDS.map((s) => s.fields[crit.field] ?? 0);
-    extremeValues[crit.id] = {
-      min: vals.length > 0 ? Math.min(...vals) : 0,
-      max: vals.length > 0 ? Math.max(...vals) : 0,
-      type: crit.type,
-    };
+function toFriendlyApiError(err: unknown, fallbackMessage: string): Error {
+  if (err instanceof ApiError) {
+    if (err.statusCode === 0) {
+      return new Error(
+        `${fallbackMessage}: server tidak dapat dihubungi. Coba lagi beberapa saat.`,
+        { cause: err },
+      );
+    }
+    if (err.statusCode === 401 || err.statusCode === 403) {
+      return new Error(
+        `${fallbackMessage}: sesi masuk sudah berakhir atau akun tidak memiliki akses admin.`,
+        { cause: err },
+      );
+    }
+    return new Error(err.message || fallbackMessage, { cause: err });
   }
-
-  const computed: SawLiveMatrixCandidate[] = SIMULATION_AUDIT_SEEDS.map((seed) => {
-    const rawValues: Record<string, number> = {};
-    const normalizedValues: Record<string, number> = {};
-    const weightedContributions: Record<string, number> = {};
-    let finalScore = 0;
-
-    for (const crit of enabledCriteria) {
-      const val = seed.fields[crit.field] ?? 0;
-      const ext = extremeValues[crit.id];
-      rawValues[crit.id] = val;
-
-      let norm: number;
-      if (crit.type === 'BENEFIT') {
-        norm = ext.max > 0 ? val / ext.max : 0;
-      } else {
-        if (ext.min === 0 && ext.max === 0) norm = 0;
-        else if (val === 0) norm = 1;
-        else if (ext.min === 0) norm = 0;
-        else norm = ext.min / val;
-      }
-
-      const contrib = crit.weight * norm;
-      normalizedValues[crit.id] = norm;
-      weightedContributions[crit.id] = contrib;
-      finalScore += contrib;
-    }
-
-    return {
-      id: seed.id,
-      title: seed.title,
-      author: seed.author,
-      priceFormatted: seed.priceFormatted,
-      categoryName: seed.categoryName,
-      rawValues,
-      normalizedValues,
-      weightedContributions,
-      finalScore,
-      displayScore: finalScore.toFixed(3),
-      rank: 0,
-      isEligible: true,
-    };
-  });
-
-  computed.sort((a, b) => {
-    if (Math.abs(b.finalScore - a.finalScore) > 1e-12) {
-      return b.finalScore - a.finalScore;
-    }
-    return a.title.localeCompare(b.title, 'id', { sensitivity: 'base' });
-  });
-
-  computed.forEach((item, idx) => {
-    item.rank = idx + 1;
-  });
-
-  return { extremeValues, candidates: computed };
+  return err instanceof Error
+    ? err
+    : new Error(fallbackMessage, { cause: err });
 }
 
 export const spkAdminService = {
-  // Ambil daftar kriteria dan bobot aktif
+  // Ambil daftar kriteria dan bobot aktif langsung dari backend
   async getActiveSawWeights(token?: string): Promise<{
     criteria: SawCriterionAdminRecord[];
     updatedAt: string;
-    isSimulation: boolean;
   }> {
     try {
       const json = await apiClient.get<{
-        criteria?: Array<{
-          id: string;
-          name: string;
-          field: string;
-          type: 'BENEFIT' | 'COST';
-          weight: number;
-          isActive?: boolean;
-          description?: string;
-        }>;
+        criteria?: BackendCriterion[];
         updatedAt?: string;
       }>('/admin/saw/weights', {
         headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       });
 
-      const backendCriteria = json.data?.criteria || [];
-
-      const mapped: SawCriterionAdminRecord[] = backendCriteria.map((c) => ({
-        id: c.id,
-        name: c.name,
-        field: normalizeField(c.field),
-        type: c.type,
-        weight: c.weight,
-        isActive: c.isActive !== false,
-        description:
-          c.description ||
-          (c.type === 'COST'
-            ? 'Semakin rendah nilainya, semakin menguntungkan pembeli.'
-            : 'Semakin tinggi nilainya, semakin menguntungkan pembeli.'),
-      }));
+      const mapped = mapBackendCriteria(json.data?.criteria || []);
+      if (mapped.length === 0) {
+        throw new Error(
+          'Kriteria penilaian belum tersedia di server. Simpan konfigurasi kriteria terlebih dahulu.',
+        );
+      }
 
       return {
-        criteria: mapped.length > 0 ? mapped : INITIAL_ADMIN_CRITERIA,
+        criteria: mapped,
         updatedAt: json.data?.updatedAt || new Date().toISOString(),
-        isSimulation: false,
       };
-    } catch {
-      // Fallback data simulasi terverifikasi saat backend offline / belum terautentikasi
-      return {
-        criteria: INITIAL_ADMIN_CRITERIA,
-        updatedAt: new Date().toISOString(),
-        isSimulation: true,
-      };
+    } catch (err) {
+      throw toFriendlyApiError(err, 'Gagal memuat kriteria penilaian');
     }
   },
 
@@ -236,7 +102,12 @@ export const spkAdminService = {
   async updateSawWeights(
     payload: UpdateWeightsPayload,
     token?: string,
-  ): Promise<{ success: boolean; message: string; isSimulation: boolean }> {
+  ): Promise<{
+    success: boolean;
+    message: string;
+    criteria?: SawCriterionAdminRecord[];
+    updatedAt?: string;
+  }> {
     const activeItems = payload.criteria.filter((c) => c.isActive !== false);
     const totalWeight = activeItems.reduce((acc, c) => acc + c.weight, 0);
     if (activeItems.length === 0) {
@@ -249,46 +120,29 @@ export const spkAdminService = {
     }
 
     try {
-      const json = await apiClient.put<{ criteria?: unknown[]; updatedAt?: string }>(
-        '/admin/saw/weights',
-        payload,
-        {
-          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-        },
-      );
+      const json = await apiClient.put<{
+        criteria?: BackendCriterion[];
+        updatedAt?: string;
+      }>('/admin/saw/weights', payload, {
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      });
 
       return {
         success: true,
         message:
           json.message ||
           'Pengaturan kriteria dan bobot rekomendasi berhasil disimpan.',
-        isSimulation: false,
+        criteria: json.data?.criteria
+          ? mapBackendCriteria(json.data.criteria)
+          : undefined,
+        updatedAt: json.data?.updatedAt,
       };
-    } catch (err: unknown) {
-      if (err instanceof ApiError) {
-        if (err.statusCode === 0) {
-          throw new Error(
-            'Gagal menyimpan pengaturan: server tidak dapat dihubungi. Coba lagi beberapa saat.',
-            { cause: err },
-          );
-        }
-        if (err.statusCode === 401 || err.statusCode === 403) {
-          throw new Error(
-            'Gagal menyimpan pengaturan: sesi masuk sudah berakhir atau akun tidak memiliki akses admin.',
-            { cause: err },
-          );
-        }
-        throw new Error(err.message, { cause: err });
-      }
-      throw err instanceof Error
-        ? err
-        : new Error('Gagal menyimpan pengaturan kriteria dan bobot.', {
-            cause: err,
-          });
+    } catch (err) {
+      throw toFriendlyApiError(err, 'Gagal menyimpan pengaturan');
     }
   },
 
-  // Dapatkan dataset audit matriks SAW otomatis dari backend (/recommendations/saw) jika tersedia
+  // Dapatkan dataset audit matriks SAW otomatis dari backend (/recommendations/saw)
   async getLiveMatrixAuditData(
     allCriteria: SawCriterionAdminRecord[],
     token?: string,
@@ -299,7 +153,6 @@ export const spkAdminService = {
       second: '2-digit',
     });
 
-    // 1. Coba ambil hasil perhitungan SAW otomatis langsung dari backend Express + PostgreSQL
     try {
       const json = (await apiClient.get<
         Array<{
@@ -331,15 +184,7 @@ export const spkAdminService = {
           normalizedValues?: Record<string, number>;
         }>;
         meta?: {
-          activeCriteria?: Array<{
-            id: string;
-            name: string;
-            field: string;
-            type: 'BENEFIT' | 'COST';
-            weight: number;
-            isActive?: boolean;
-            description?: string;
-          }>;
+          activeCriteria?: BackendCriterion[];
         };
       };
 
@@ -347,17 +192,7 @@ export const spkAdminService = {
       const backendCriteriaRaw = json.meta?.activeCriteria;
       const activeCriteria: SawCriterionAdminRecord[] =
         backendCriteriaRaw && backendCriteriaRaw.length > 0
-          ? backendCriteriaRaw
-              .filter((c) => c.isActive !== false)
-              .map((c) => ({
-                id: c.id,
-                name: c.name,
-                field: normalizeField(c.field),
-                type: c.type,
-                weight: c.weight,
-                isActive: true,
-                description: c.description,
-              }))
+          ? mapBackendCriteria(backendCriteriaRaw).filter((c) => c.isActive)
           : allCriteria.filter((c) => c.isActive);
 
       const totalWeight = activeCriteria.reduce((acc, c) => acc + c.weight, 0);
@@ -373,7 +208,6 @@ export const spkAdminService = {
           activeCriteriaCount: activeCriteria.length,
           totalWeight,
           isWeightValid,
-          isSimulation: false,
           dataSource: 'BACKEND_EMPTY',
           sourceMessage:
             'Belum ada e-book aktif yang bisa dihitung. Tambahkan atau aktifkan e-book di menu Katalog terlebih dahulu.',
@@ -441,7 +275,6 @@ export const spkAdminService = {
         activeCriteriaCount: activeCriteria.length,
         totalWeight,
         isWeightValid,
-        isSimulation: false,
         dataSource: 'BACKEND_LIVE',
         sourceMessage:
           'Dihitung otomatis dari data e-book aktif di toko menggunakan kriteria penilaian saat ini.',
@@ -449,29 +282,8 @@ export const spkAdminService = {
         extremeValues,
         candidates,
       };
-    } catch {
-      // 2. Fallback DATA SIMULASI jika backend sedang offline / tidak terjangkau
-      const enabledCriteria = allCriteria.filter((c) => c.isActive);
-      const totalWeight = enabledCriteria.reduce((acc, c) => acc + c.weight, 0);
-      const isWeightValid =
-        enabledCriteria.length > 0 && Math.abs(totalWeight - 1.0) <= 1e-4;
-      const { extremeValues, candidates } = computeDynamicAuditMatrix(allCriteria);
-
-      return {
-        criteriaVersion: 'SIMULATION_FALLBACK_V1',
-        calculatedAt,
-        totalAlternatives: candidates.length,
-        activeCriteriaCount: enabledCriteria.length,
-        totalWeight,
-        isWeightValid,
-        isSimulation: true,
-        dataSource: 'SIMULATION_FALLBACK',
-        sourceMessage:
-          'Koneksi server belum tersedia. Menampilkan contoh perhitungan menggunakan DATA SIMULASI.',
-        criteria: enabledCriteria,
-        extremeValues,
-        candidates,
-      };
+    } catch (err) {
+      throw toFriendlyApiError(err, 'Gagal memuat hasil perhitungan rekomendasi');
     }
   },
 };

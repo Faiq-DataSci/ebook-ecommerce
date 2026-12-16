@@ -41,7 +41,9 @@ export class UserRepository {
         email: data.email,
         ...(data.fullName !== undefined ? { fullName: data.fullName } : {}),
         ...(data.phone !== undefined ? { phone: data.phone } : {}),
-        ...(data.role !== undefined ? { role: data.role } : {}),
+        // Role tidak ikut diperbarui: kolom `users.role` di database adalah
+        // sumber otoritatif, sehingga sinkronisasi tidak boleh menurunkan
+        // ADMIN menjadi CUSTOMER hanya karena app_metadata belum memuat role.
       },
       create: {
         supabaseUserId: data.supabaseUserId,
