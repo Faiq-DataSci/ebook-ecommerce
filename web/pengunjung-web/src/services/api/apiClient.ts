@@ -89,20 +89,107 @@ export async function fetchPublicApi<T>(
 }
 
 const ACCESS_TOKEN_KEY = 'ebook_store_access_token';
+const REFRESH_TOKEN_KEY = 'ebook_store_refresh_token';
 
-const RAW_SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL || '').trim();
-const RAW_SUPABASE_ANON_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
+function stripQuotes(raw: string): string {
+  let value = raw.trim();
+  if (
+    value.length >= 2 &&
+    ((value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'")))
+  ) {
+    value = value.slice(1, -1).trim();
+  }
+  return value;
+}
+
+function isUsableSupabaseValue(value: string): boolean {
+  const trimmed = stripQuotes(value);
+  if (!trimmed) return false;
+  if (
+    trimmed.includes('PROJECT_REF') ||
+    trimmed.includes('your-project-ref') ||
+    trimmed.includes('ganti_dengan') ||
+    trimmed.includes('your-public')
+  ) {
+    return false;
+  }
+  return true;
+}
+
+const RAW_SUPABASE_URL = stripQuotes(import.meta.env.VITE_SUPABASE_URL || '');
+const RAW_SUPABASE_ANON_KEY = stripQuotes(
+  import.meta.env.VITE_SUPABASE_ANON_KEY || '',
+);
 
 export const SUPABASE_AUTH_CONFIG = {
   url: RAW_SUPABASE_URL.replace(/\/+$/, ''),
   anonKey: RAW_SUPABASE_ANON_KEY,
   isConfigured: Boolean(
-    RAW_SUPABASE_URL &&
-      RAW_SUPABASE_ANON_KEY &&
-      !RAW_SUPABASE_URL.includes('PROJECT_REF') &&
-      !RAW_SUPABASE_ANON_KEY.includes('ganti_dengan'),
+    isUsableSupabaseValue(RAW_SUPABASE_URL) &&
+      isUsableSupabaseValue(RAW_SUPABASE_ANON_KEY),
   ),
 } as const;
+
+export interface ResolvedSupabaseConfig {
+  url: string;
+  anonKey: string;
+}
+
+let cachedSupabaseConfig: ResolvedSupabaseConfig | null =
+  SUPABASE_AUTH_CONFIG.isConfigured
+    ? { url: SUPABASE_AUTH_CONFIG.url, anonKey: SUPABASE_AUTH_CONFIG.anonKey }
+    : null;
+let inFlightPublicConfig: Promise<ResolvedSupabaseConfig | null> | null = null;
+
+/**
+ * Mengembalikan konfigurasi publik Supabase Auth dari build env (`VITE_*`),
+ * atau otomatis mengambilnya dari `GET /api/v1/auth/public-config` pada backend
+ * agar pengunjung-web selalu selaras dengan proyek Supabase Auth backend.
+ */
+export async function resolveSupabaseAuthConfig(): Promise<ResolvedSupabaseConfig | null> {
+  if (cachedSupabaseConfig) {
+    return cachedSupabaseConfig;
+  }
+
+  if (inFlightPublicConfig) {
+    return inFlightPublicConfig;
+  }
+
+  inFlightPublicConfig = (async () => {
+    try {
+      const res = await fetchPublicApi<{
+        supabaseUrl?: string;
+        supabaseAnonKey?: string;
+        isConfigured?: boolean;
+      }>(API_ENDPOINTS.AUTH_PUBLIC_CONFIG);
+
+      if (res.ok && res.body?.data) {
+        const remoteUrl = stripQuotes(res.body.data.supabaseUrl || '').replace(
+          /\/+$/,
+          '',
+        );
+        const remoteAnonKey = stripQuotes(res.body.data.supabaseAnonKey || '');
+        if (
+          isUsableSupabaseValue(remoteUrl) &&
+          isUsableSupabaseValue(remoteAnonKey)
+        ) {
+          cachedSupabaseConfig = { url: remoteUrl, anonKey: remoteAnonKey };
+          return cachedSupabaseConfig;
+        }
+      }
+    } catch {
+      // Backend tidak terjangkau -> biarkan pemanggil menangani fallback
+    }
+    return null;
+  })();
+
+  try {
+    return await inFlightPublicConfig;
+  } finally {
+    inFlightPublicConfig = null;
+  }
+}
 
 export function getStoredAccessToken(): string | null {
   try {
@@ -124,19 +211,99 @@ export function setStoredAccessToken(token: string | null): void {
   }
 }
 
-export async function fetchAuthenticatedApi<T>(
+export function getStoredRefreshToken(): string | null {
+  try {
+    return window.localStorage.getItem(REFRESH_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredRefreshToken(token: string | null): void {
+  try {
+    if (token) {
+      window.localStorage.setItem(REFRESH_TOKEN_KEY, token);
+    } else {
+      window.localStorage.removeItem(REFRESH_TOKEN_KEY);
+    }
+  } catch {
+    // Ignore storage quota or private browsing errors
+  }
+}
+
+export function clearStoredAuthTokens(): void {
+  setStoredAccessToken(null);
+  setStoredRefreshToken(null);
+}
+
+let inFlightRefresh: Promise<string | null> | null = null;
+
+async function refreshAccessToken(failedToken: string): Promise<string | null> {
+  const currentStored = getStoredAccessToken();
+  if (currentStored && currentStored !== failedToken) {
+    return currentStored;
+  }
+
+  if (inFlightRefresh) {
+    return inFlightRefresh;
+  }
+
+  inFlightRefresh = (async () => {
+    const refreshToken = getStoredRefreshToken();
+    if (!refreshToken) return null;
+
+    const config = await resolveSupabaseAuthConfig();
+    if (!config) return null;
+
+    try {
+      const response = await fetch(
+        `${config.url}/auth/v1/token?grant_type=refresh_token`,
+        {
+          method: 'POST',
+          headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+            apikey: config.anonKey,
+          },
+          body: JSON.stringify({ refresh_token: refreshToken }),
+        },
+      );
+
+      const data = (await response.json().catch(() => null)) as {
+        access_token?: string;
+        refresh_token?: string;
+      } | null;
+
+      if (!response.ok || !data?.access_token) {
+        return null;
+      }
+
+      setStoredAccessToken(data.access_token);
+      if (data.refresh_token) {
+        setStoredRefreshToken(data.refresh_token);
+      }
+      return data.access_token;
+    } catch {
+      return null;
+    }
+  })();
+
+  try {
+    return await inFlightRefresh;
+  } finally {
+    inFlightRefresh = null;
+  }
+}
+
+async function executeAuthenticatedRequest<T>(
   path: string,
+  token: string,
   options?: {
     method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
     body?: unknown;
     timeoutMs?: number;
   },
 ): Promise<{ status: number; ok: boolean; body: PublicApiEnvelope<T> | null }> {
-  const token = getStoredAccessToken();
-  if (!token) {
-    return { status: 401, ok: false, body: null };
-  }
-
   const controller = new AbortController();
   const timeoutId = window.setTimeout(
     () => controller.abort(),
@@ -164,4 +331,32 @@ export async function fetchAuthenticatedApi<T>(
     window.clearTimeout(timeoutId);
     throw err;
   }
+}
+
+export async function fetchAuthenticatedApi<T>(
+  path: string,
+  options?: {
+    method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+    body?: unknown;
+    timeoutMs?: number;
+    accessTokenOverride?: string;
+    skipAutoRefresh?: boolean;
+  },
+): Promise<{ status: number; ok: boolean; body: PublicApiEnvelope<T> | null }> {
+  const token = options?.accessTokenOverride ?? getStoredAccessToken();
+  if (!token) {
+    return { status: 401, ok: false, body: null };
+  }
+
+  const firstResult = await executeAuthenticatedRequest<T>(path, token, options);
+  if (firstResult.status !== 401 || options?.skipAutoRefresh) {
+    return firstResult;
+  }
+
+  const refreshedToken = await refreshAccessToken(token);
+  if (!refreshedToken) {
+    return firstResult;
+  }
+
+  return executeAuthenticatedRequest<T>(path, refreshedToken, options);
 }

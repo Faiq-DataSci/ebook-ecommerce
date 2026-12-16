@@ -24,7 +24,46 @@ export const apiRateLimiter = rateLimit({
 })
 
 /**
- * Stricter rate limiter for authentication, payment, and admin endpoints.
+ * Rate limiter khusus endpoint autentikasi (/api/v1/auth/*) agar tidak
+ * berbagi kuota dengan polling dasbor admin atau pembayaran.
+ */
+export const authEndpointLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: isDev ? 300 : 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: skipInTest,
+  message: {
+    success: false,
+    error: {
+      code: 'RATE_LIMITED',
+      message: 'Terlalu banyak percobaan autentikasi dari IP ini, silakan coba lagi beberapa menit lagi',
+    },
+  },
+})
+
+/**
+ * Rate limiter khusus rute konsol admin (/api/v1/admin/*).
+ * Kuota produksi lebih longgar daripada endpoint sensitif publik karena
+ * satu muatan dasbor admin memicu beberapa permintaan paralel.
+ */
+export const adminEndpointLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: isDev ? 600 : 180,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: skipInTest,
+  message: {
+    success: false,
+    error: {
+      code: 'RATE_LIMITED',
+      message: 'Terlalu banyak permintaan admin dari IP ini, silakan coba lagi nanti',
+    },
+  },
+})
+
+/**
+ * Stricter rate limiter for sensitive payment endpoints.
  */
 export const sensitiveEndpointLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,

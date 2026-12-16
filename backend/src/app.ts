@@ -5,7 +5,9 @@ import { env } from './config/env.js'
 import { errorHandler } from './middlewares/error.middleware.js'
 import { notFoundHandler } from './middlewares/not-found.middleware.js'
 import {
+  adminEndpointLimiter,
   apiRateLimiter,
+  authEndpointLimiter,
   sensitiveEndpointLimiter,
 } from './middlewares/rate-limit.middleware.js'
 import {
@@ -102,9 +104,9 @@ app.get('/api/v1/health', (_req, res) => {
 app.use('/api/v1', apiRateLimiter)
 app.get('/api/v1/internal/bi/etl/run', noStoreCacheHeaders, runScheduledDwEtl)
 app.post('/api/v1/internal/bi/etl/run', noStoreCacheHeaders, runScheduledDwEtl)
-app.use('/api/v1/admin', noStoreCacheHeaders, sensitiveEndpointLimiter, adminRouter)
+app.use('/api/v1/admin', noStoreCacheHeaders, adminEndpointLimiter, adminRouter)
 
-app.use('/api/v1/auth', noStoreCacheHeaders, sensitiveEndpointLimiter, authRouter)
+app.use('/api/v1/auth', noStoreCacheHeaders, authEndpointLimiter, authRouter)
 app.use('/api/v1/users', noStoreCacheHeaders, userRouter)
 app.use('/api/v1/categories', noStoreCacheHeaders, categoriesRouter)
 app.use('/api/v1/ebooks', noStoreCacheHeaders, ebooksRouter)

@@ -59,6 +59,7 @@ export const authCache = new TtlCache<{
   id: string
   email: string
   role: 'CUSTOMER' | 'ADMIN'
+  emailVerified?: boolean
 }>(30_000, 500)
 
 export const catalogCache = new TtlCache<unknown>(45_000, 300)

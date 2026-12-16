@@ -90,6 +90,7 @@ export class ReviewService {
         supabaseUserId: authUser.id,
         email: authUser.email,
         role: authUser.role,
+        emailVerified: authUser.emailVerified,
       })
     }
 

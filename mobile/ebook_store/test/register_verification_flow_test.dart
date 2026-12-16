@@ -176,6 +176,56 @@ void main() {
         );
       },
     );
+
+    test(
+      '3b. login() menyinkronkan profil via /auth/sync dengan skipAuth=true dan memetakan 409 sebagai ERR-409 non-password',
+      () async {
+        bool? syncSkipAuth;
+        String? syncAuthHeader;
+
+        final dio = Dio(BaseOptions(baseUrl: 'http://127.0.0.1:3000/api/v1'));
+        dio.httpClientAdapter = _MockAdapter((options) async {
+          if (options.uri.path.endsWith('/auth/v1/token')) {
+            return _json(<String, dynamic>{
+              'access_token': 'fresh-login-jwt',
+              'refresh_token': 'fresh-refresh-jwt',
+            }, 200);
+          }
+          if (options.uri.path.endsWith('/auth/sync')) {
+            syncSkipAuth = options.extra['skipAuth'] as bool?;
+            syncAuthHeader = options.headers['Authorization']?.toString();
+            return _json(<String, dynamic>{
+              'success': false,
+              'error': <String, dynamic>{
+                'code': 'CONFLICT',
+                'message':
+                    'Email sudah terdaftar. Verifikasi email Anda terlebih dahulu sebelum masuk.',
+              },
+            }, 409);
+          }
+          return _json(<String, dynamic>{}, 404);
+        });
+
+        final ds = AuthRemoteDataSourceImpl(
+          dio: dio,
+          supabaseUrl: 'https://demo.supabase.co',
+          supabaseAnonKey: 'anon-key-123',
+        );
+
+        await expectLater(
+          () => ds.login(email: 'user@gmail.com', password: 'password123'),
+          throwsA(
+            isA<AuthFailure>()
+                .having((f) => f.code, 'code', 'ERR-409')
+                .having((f) => f.title, 'title', 'Sinkronisasi Akun Gagal')
+                .having((f) => f.field, 'field', isNull),
+          ),
+        );
+
+        expect(syncSkipAuth, isTrue);
+        expect(syncAuthHeader, 'Bearer fresh-login-jwt');
+      },
+    );
   });
 
   group('RegisterScreen — Modal Verifikasi Email & Pre-fill LoginScreen', () {

@@ -13,6 +13,7 @@ export interface AuthenticatedUser {
   id: string
   email: string
   role: UserRole
+  emailVerified?: boolean
 }
 
 declare global {
@@ -71,6 +72,9 @@ export async function authenticate(
       return
     }
 
+    const normalizedEmail = (data.user.email ?? '').trim().toLowerCase()
+    const emailVerified = Boolean(data.user.email_confirmed_at || data.user.confirmed_at)
+
     // Kill-switch akun + resolusi role otoritatif dari tabel `users` di database.
     // app_metadata Supabase Auth hanya menjadi fallback untuk akun yang belum
     // tersinkronkan ke database (mis. login pertama sebelum /auth/sync).
@@ -80,6 +84,17 @@ export async function authenticate(
         where: { supabaseUserId: data.user.id },
         select: { role: true, isActive: true },
       })
+      if (!dbUser && normalizedEmail && emailVerified) {
+        dbUser = await prisma.user.findFirst({
+          where: {
+            email: {
+              equals: normalizedEmail,
+              mode: 'insensitive',
+            },
+          },
+          select: { role: true, isActive: true },
+        })
+      }
       if (dbUser && !dbUser.isActive) {
         recordSecurityEvent({
           action: 'AUTH_BLOCKED_INACTIVE_USER',
@@ -97,8 +112,9 @@ export async function authenticate(
 
     const authenticatedUser: AuthenticatedUser = {
       id: data.user.id,
-      email: data.user.email ?? '',
+      email: normalizedEmail,
       role,
+      emailVerified,
     }
 
     if (env.NODE_ENV !== 'test') {

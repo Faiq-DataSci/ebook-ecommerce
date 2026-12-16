@@ -40,6 +40,11 @@ export function AppProviders({ children }: { children: ReactNode }) {
         setApiHealth(status);
       }
     });
+    authService.validateStoredSession().then((validated) => {
+      if (active) {
+        setCustomer(validated);
+      }
+    });
     return () => {
       active = false;
     };

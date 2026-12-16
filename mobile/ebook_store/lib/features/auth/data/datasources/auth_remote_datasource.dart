@@ -300,6 +300,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       data: payload.isEmpty ? null : payload,
       options: Options(
         headers: <String, dynamic>{'Authorization': 'Bearer $accessToken'},
+        extra: const <String, dynamic>{'skipAuth': true},
       ),
     );
 
@@ -353,6 +354,16 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         message:
             _extractServerMessage(e.response?.data) ??
             'Akun Anda tidak aktif atau tidak memiliki izin akses.',
+      );
+    }
+    if (statusCode == 409) {
+      return AuthFailure.requestError(
+        title: 'Sinkronisasi Akun Gagal',
+        message:
+            serverMessage ??
+            'Terjadi konflik data akun saat masuk. Silakan coba kembali beberapa saat lagi.',
+        code: 'ERR-409',
+        ribbon: 'KONFLIK AKUN',
       );
     }
     if (statusCode != null && statusCode >= 500) {

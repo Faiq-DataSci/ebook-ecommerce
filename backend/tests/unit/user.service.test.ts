@@ -1,15 +1,21 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AuthenticatedUser } from '../../src/middlewares/auth.middleware.js'
 import type { UserRepository } from '../../src/modules/users/user.repository.js'
 import { UserService } from '../../src/modules/users/user.service.js'
 import { AppError } from '../../src/utils/app-error.js'
+import * as ttlCache from '../../src/utils/ttl-cache.js'
 
 describe('UserService Unit Tests', () => {
   const mockAuthUser: AuthenticatedUser = {
     id: 'supabase-user-001',
     email: 'customer@example.com',
     role: 'CUSTOMER',
+    emailVerified: true,
   }
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
 
   const mockDbUser = {
     id: '00000000-0000-4000-8000-000000000001',
@@ -40,8 +46,23 @@ describe('UserService Unit Tests', () => {
       fullName: 'DATA SIMULASI - Customer',
       phone: '08123456789',
       role: 'CUSTOMER',
+      emailVerified: true,
     })
     expect(result).toEqual(mockDbUser)
+  })
+
+  it('syncUser invalidates authCache when authoritative database role differs from token role', async () => {
+    const invalidateSpy = vi.spyOn(ttlCache, 'invalidateAuthCache')
+    const adminDbUser = { ...mockDbUser, role: 'ADMIN' as const }
+    const mockRepo: Partial<UserRepository> = {
+      upsertFromSupabase: vi.fn().mockResolvedValue(adminDbUser),
+    }
+
+    const service = new UserService(mockRepo as UserRepository)
+    const result = await service.syncUser(mockAuthUser)
+
+    expect(result.role).toBe('ADMIN')
+    expect(invalidateSpy).toHaveBeenCalledTimes(1)
   })
 
   it('syncUser throws 403 if user account is deactivated', async () => {

@@ -178,9 +178,7 @@ class _LoginFormZoneCState extends State<LoginFormZoneC> {
   Widget build(BuildContext context) {
     final showPasswordError =
         _passwordError != null ||
-        (widget.isErrorState &&
-            (widget.externalErrorField == 'password' ||
-                widget.externalErrorField == null));
+        (widget.isErrorState && widget.externalErrorField == 'password');
 
     final showEmailError =
         _emailError != null ||

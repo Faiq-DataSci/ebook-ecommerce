@@ -1,5 +1,6 @@
 import type { AuthenticatedUser } from '../../middlewares/auth.middleware.js'
 import { AppError } from '../../utils/app-error.js'
+import { invalidateAuthCache } from '../../utils/ttl-cache.js'
 import { userRepository, type UserRepository } from './user.repository.js'
 import type { SyncUserInput, UpdateProfileInput } from './user.schema.js'
 
@@ -13,10 +14,16 @@ export class UserService {
       fullName: input?.fullName,
       phone: input?.phone,
       role: authUser.role,
+      emailVerified: authUser.emailVerified,
     })
 
     if (!user.isActive) {
+      invalidateAuthCache()
       throw new AppError(403, 'FORBIDDEN', 'Akun pengguna telah dinonaktifkan')
+    }
+
+    if (user.role !== authUser.role) {
+      invalidateAuthCache()
     }
 
     return user

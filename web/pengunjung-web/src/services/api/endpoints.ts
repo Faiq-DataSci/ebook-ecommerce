@@ -1,5 +1,6 @@
 export const API_ENDPOINTS = {
   HEALTH: '/health',
+  AUTH_PUBLIC_CONFIG: '/auth/public-config',
   AUTH_SYNC: '/auth/sync',
   AUTH_LOGIN: '/auth/login',
   AUTH_REGISTER: '/auth/register',
