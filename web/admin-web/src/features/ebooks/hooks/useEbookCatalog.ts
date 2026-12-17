@@ -338,38 +338,46 @@ export function useEbookCatalog({
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const handleOpenEdit = (ebook: EbookListItem) => {
-    const matchedAuthor =
-      authors.find((a) => a.id === ebook.authorId) ??
-      authors.find((a) => a.name.toLowerCase() === ebook.author.trim().toLowerCase())
+  const handleOpenEdit = useCallback(
+    (ebook: EbookListItem) => {
+      const matchedAuthor =
+        authors.find((a) => a.id === ebook.authorId) ??
+        authors.find((a) => a.name.toLowerCase() === ebook.author.trim().toLowerCase())
 
-    clearCoverPreviewUrl()
-    clearPdfInspectionState()
-    setEditingEbook(ebook)
-    setFormData({
-      categoryId: ebook.categoryId,
-      authorId: ebook.authorId || matchedAuthor?.id || '',
-      title: ebook.title,
-      author: matchedAuthor?.name || ebook.author,
-      description:
-        ebook.description ||
-        `Deskripsi lengkap untuk e-book ${ebook.title}. Membahas studi kasus praktis dan penerapan teruji.`,
-      price: ebook.priceNumeric.toString(),
-      pageCount: ebook.pageCount ? ebook.pageCount.toString() : '200',
-      publishedYear: ebook.publishedYear ? ebook.publishedYear.toString() : '2025',
-      isActive: ebook.isActive,
-      coverFileName: ebook.coverUrl ? ebook.coverUrl.split('/').pop() || 'sampul-terpasang.png' : '',
-      coverUrl: ebook.coverUrl ?? null,
-      pdfFileName: ebook.storagePath
-        ? ebook.storagePath.replace('ebooks-private/', '')
-        : 'naskah-digital-privat.pdf',
-    })
-    setFormErrors({})
-    setIsFormDirty(false)
-    setViewMode('FORM')
-    onBreadcrumbChange?.('KATALOG / DAFTAR E-BOOK / UBAH E-BOOK')
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
+      clearCoverPreviewUrl()
+      clearPdfInspectionState()
+      setEditingEbook(ebook)
+      setFormData({
+        categoryId: ebook.categoryId,
+        authorId: ebook.authorId || matchedAuthor?.id || '',
+        title: ebook.title,
+        author: matchedAuthor?.name || ebook.author,
+        description:
+          ebook.description ||
+          `Deskripsi lengkap untuk e-book ${ebook.title}. Membahas studi kasus praktis dan penerapan teruji.`,
+        price: ebook.priceNumeric.toString(),
+        pageCount: ebook.pageCount ? ebook.pageCount.toString() : '200',
+        publishedYear: ebook.publishedYear ? ebook.publishedYear.toString() : '2025',
+        isActive: ebook.isActive,
+        coverFileName: ebook.coverUrl ? ebook.coverUrl.split('/').pop() || 'sampul-terpasang.png' : '',
+        coverUrl: ebook.coverUrl ?? null,
+        pdfFileName: ebook.storagePath
+          ? ebook.storagePath.replace('ebooks-private/', '')
+          : 'naskah-digital-privat.pdf',
+      })
+      setFormErrors({})
+      setIsFormDirty(false)
+      setViewMode('FORM')
+      onBreadcrumbChange?.('KATALOG / DAFTAR E-BOOK / UBAH E-BOOK')
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    },
+    [
+      authors,
+      clearCoverPreviewUrl,
+      clearPdfInspectionState,
+      onBreadcrumbChange,
+    ],
+  )
 
   const handleCancelForm = () => {
     if (isFormDirty) {

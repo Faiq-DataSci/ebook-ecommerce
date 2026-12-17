@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import { AdminLayout } from './app/layouts/AdminLayout'
@@ -68,6 +68,19 @@ function AdminAppContent() {
     sidebar.navigateTo(result.targetPath)
   }
 
+  // Callback breadcrumb stabil agar effect di halaman anak tidak terpanggil
+  // ulang setiap render dan memicu loop pembaruan state tanpa henti.
+  const handleBreadcrumbChange = useCallback(
+    (text: string) => {
+      const path = sidebar.activePath
+      setCustomBreadcrumb((prev) => {
+        if (prev && prev.path === path && prev.text === text) return prev
+        return { path, text }
+      })
+    },
+    [sidebar.activePath],
+  )
+
   // Auto-redirect from /admin/login to /admin/dashboard if already authenticated as ADMIN
   useEffect(() => {
     if (sidebar.activePath === '/admin/login' && isAuthenticated && user?.role === 'ADMIN') {
@@ -116,9 +129,7 @@ function AdminAppContent() {
               ? targetedPageSearch.nonce
               : undefined
           }
-          onBreadcrumbChange={(text) =>
-            setCustomBreadcrumb({ path: sidebar.activePath, text })
-          }
+          onBreadcrumbChange={handleBreadcrumbChange}
           onNavigate={sidebar.navigateTo}
         />
       )
@@ -128,9 +139,7 @@ function AdminAppContent() {
         <EbookCatalogPage
           initialView="FORM"
           currentPath={sidebar.activePath}
-          onBreadcrumbChange={(text) =>
-            setCustomBreadcrumb({ path: sidebar.activePath, text })
-          }
+          onBreadcrumbChange={handleBreadcrumbChange}
           onNavigate={sidebar.navigateTo}
         />
       )
