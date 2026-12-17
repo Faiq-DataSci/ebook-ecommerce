@@ -1,5 +1,3 @@
-import { BookOpen } from 'lucide-react';
-
 interface HomeSkeletonProps {
   featuredCount?: number;
   categoryCount?: number;
@@ -129,18 +127,15 @@ export function HomeSkeleton({
       role="status"
       aria-live="polite"
       aria-busy="true"
-      aria-label="Memuat halaman beranda BUKU KITA"
+      aria-label="Memuat beranda"
     >
+      <span className="nb-sr-only">Memuat beranda</span>
+
       {/* 1. Hero Editorial Skeleton */}
       <section className="nb-hero-editorial-section nb-home-skeleton-hero">
         <div className="nb-hero-grid-pattern" aria-hidden="true" />
 
         <div className="nb-hero-editorial-container">
-          <div className="nb-home-skeleton-status-badge">
-            <BookOpen size={15} strokeWidth={2.5} aria-hidden="true" />
-            <span>Memuat halaman beranda BUKU KITA...</span>
-          </div>
-
           <div className="nb-hero-badge-cluster" aria-hidden="true">
             <div
               className="nb-skeleton"
