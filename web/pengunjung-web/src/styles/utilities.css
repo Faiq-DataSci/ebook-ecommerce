@@ -6629,5 +6629,221 @@ body::-webkit-scrollbar {
   }
 }
 
+/* ==========================================================================
+   HOME PAGE SKELETON (Neubrutalism Loading State - design.md bagian 5.8)
+   ========================================================================== */
+.nb-hero-editorial-section.nb-home-skeleton-hero {
+  min-height: clamp(320px, 46vh, 450px);
+  padding-block: clamp(2rem, 4.5vh, 3.5rem);
+}
+
+.nb-home-skeleton-status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 14px;
+  margin-bottom: var(--nb-space-4);
+  background-color: var(--nb-yellow);
+  color: var(--nb-black);
+  border: var(--nb-border-thin);
+  box-shadow: var(--nb-shadow-sm);
+  font-family: var(--nb-font-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  max-width: 100%;
+  text-align: center;
+}
+
+.nb-home-skeleton-hero-title {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.nb-home-skeleton-hero-desc {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: clamp(0.875rem, 1.5vh, 1.25rem);
+}
+
+.nb-home-skeleton-trust-bar {
+  width: min(760px, 100%);
+}
+
+.nb-home-skeleton-trust-item {
+  width: 152px;
+  max-width: 100%;
+  height: 18px;
+}
+
+.nb-home-skeleton-section-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--nb-space-4);
+  margin-bottom: clamp(1.75rem, 3.5vw, 2.75rem);
+}
+
+.nb-home-skeleton-section-heading {
+  flex: 1 1 260px;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nb-home-skeleton-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.nb-home-skeleton-book-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background-color: var(--nb-white);
+  border: var(--nb-border);
+  box-shadow: var(--nb-shadow);
+  border-radius: var(--nb-radius);
+  padding: 1.25rem;
+  height: 100%;
+  min-width: 0;
+}
+
+.nb-home-skeleton-cover {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  box-shadow: var(--nb-shadow-sm);
+}
+
+.nb-home-skeleton-book-meta {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.nb-home-skeleton-book-title {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 2px 0 8px;
+}
+
+.nb-home-skeleton-cart-btn,
+.nb-home-skeleton-buy-btn {
+  width: 100%;
+  height: 44px;
+}
+
+.nb-home-skeleton-category-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: var(--nb-space-5);
+  min-height: 220px;
+  background-color: var(--nb-white);
+  border: var(--nb-border);
+  box-shadow: var(--nb-shadow);
+  border-radius: var(--nb-radius);
+  min-width: 0;
+}
+
+.nb-home-skeleton-category-icon {
+  width: 48px;
+  height: 48px;
+  margin-bottom: var(--nb-space-4);
+  box-shadow: var(--nb-shadow-sm);
+}
+
+.nb-home-skeleton-category-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: var(--nb-border-thin);
+  padding-top: var(--nb-space-3);
+  margin-top: auto;
+}
+
+.nb-home-skeleton-summary-bar {
+  margin-top: clamp(1.75rem, 3vw, 2.75rem);
+  padding: 14px 18px;
+  background-color: var(--nb-white);
+  border: var(--nb-border);
+  box-shadow: var(--nb-shadow);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+@media (max-width: 639px) {
+  .nb-hero-editorial-section.nb-home-skeleton-hero {
+    min-height: auto;
+    padding-block: clamp(1.75rem, 4svh, 2.5rem);
+    border-bottom-width: 3px;
+  }
+
+  .nb-home-skeleton-status-badge {
+    font-size: 0.75rem;
+    padding: 5px 10px;
+  }
+
+  .nb-home-skeleton-category-card {
+    padding: var(--nb-space-4);
+    border-width: 2.5px;
+    box-shadow: 3px 3px 0 0 var(--nb-black);
+    min-height: 190px;
+  }
+
+  .nb-home-skeleton-summary-bar {
+    padding: 12px 14px;
+    box-shadow: 3px 3px 0 0 var(--nb-black);
+  }
+}
+
+@media (max-width: 540px) {
+  .nb-home-skeleton-trust-item {
+    width: min(210px, 85%);
+  }
+}
+
+@media (min-width: 340px) and (max-width: 599px) {
+  .nb-home-skeleton-book-card {
+    padding: 8px;
+    border-width: 2px;
+    box-shadow: 3px 3px 0 0 var(--nb-black);
+  }
+
+  .nb-home-skeleton-cover {
+    aspect-ratio: 3 / 4;
+    box-shadow: 2px 2px 0 0 var(--nb-black);
+  }
+
+  .nb-home-skeleton-cart-btn {
+    width: 44px;
+    min-width: 44px;
+    flex-shrink: 0;
+  }
+
+  .nb-home-skeleton-buy-btn {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+
 
 

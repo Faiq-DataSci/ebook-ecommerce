@@ -8,8 +8,8 @@ import { BookCard } from '../../../components/shared/BookCard';
 import { EmptyState } from '../../../components/shared/EmptyState';
 import { Badge, SimulationBadge } from '../../../components/ui/Badge';
 import { Card } from '../../../components/ui/Card';
-import { Spinner } from '../../../components/ui/Spinner';
 import { HeroSection } from '../components/HeroSection';
+import { HomeSkeleton } from '../components/HomeSkeleton';
 import { CategorySection } from '../components/CategorySection';
 import { FeaturedBooks } from '../components/FeaturedBooks';
 import { AppDownloadSection } from '../components/AppDownloadSection';
@@ -82,11 +82,7 @@ export function HomePage() {
   }, []);
 
   if (status === 'loading') {
-    return (
-      <div className="nb-container nb-section">
-        <Spinner label="Memuat halaman beranda BUKU KITA..." />
-      </div>
-    );
+    return <HomeSkeleton featuredCount={FEATURED_RECOMMENDATION_LIMIT} />;
   }
 
   if (status === 'error') {
