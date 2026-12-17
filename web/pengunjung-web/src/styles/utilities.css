@@ -6631,37 +6631,63 @@ body::-webkit-scrollbar {
 
 /* ==========================================================================
    HOME PAGE SKELETON (Neubrutalism Loading State - design.md bagian 5.8)
+   Hero skeleton mewarisi penuh tinggi, padding, dan breakpoint .nb-hero-editorial-section
+   agar skala tetap presisi pada zoom 100% maupun perubahan zoom setiap beberapa persen.
    ========================================================================== */
-.nb-hero-editorial-section.nb-home-skeleton-hero {
-  min-height: clamp(320px, 46vh, 450px);
-  padding-block: clamp(2rem, 4.5vh, 3.5rem);
+.nb-home-skeleton-ghost-text {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  user-select: none;
+  pointer-events: none;
 }
 
-.nb-home-skeleton-hero-title {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
+.nb-home-skeleton-badge {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
+  min-height: 28px;
+  max-width: 100%;
+  padding: 3px 10px;
+  box-shadow: var(--nb-shadow-sm);
+  font-family: var(--nb-font-heading);
+  font-weight: 700;
+  font-size: 0.75rem;
+  line-height: 1.2;
 }
 
-.nb-home-skeleton-hero-desc {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  margin-top: clamp(0.875rem, 1.5vh, 1.25rem);
+.nb-home-skeleton-badge-icon {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
 }
 
-.nb-home-skeleton-trust-bar {
-  width: min(760px, 100%);
+.nb-home-skeleton-text-host {
+  position: relative;
+}
+
+.nb-home-skeleton-line-bar {
+  position: absolute;
+  display: block;
+  pointer-events: none;
 }
 
 .nb-home-skeleton-trust-item {
-  width: 152px;
-  max-width: 100%;
-  height: 18px;
+  position: relative;
+}
+
+.nb-home-skeleton-trust-icon {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.nb-home-skeleton-fill {
+  position: absolute;
+  inset: 1px 0;
+  display: block;
+  pointer-events: none;
 }
 
 .nb-home-skeleton-section-header {
@@ -6772,12 +6798,6 @@ body::-webkit-scrollbar {
 }
 
 @media (max-width: 639px) {
-  .nb-hero-editorial-section.nb-home-skeleton-hero {
-    min-height: auto;
-    padding-block: clamp(1.75rem, 4svh, 2.5rem);
-    border-bottom-width: 3px;
-  }
-
   .nb-home-skeleton-category-card {
     padding: var(--nb-space-4);
     border-width: 2.5px;
@@ -6788,12 +6808,6 @@ body::-webkit-scrollbar {
   .nb-home-skeleton-summary-bar {
     padding: 12px 14px;
     box-shadow: 3px 3px 0 0 var(--nb-black);
-  }
-}
-
-@media (max-width: 540px) {
-  .nb-home-skeleton-trust-item {
-    width: min(210px, 85%);
   }
 }
 

@@ -10,6 +10,7 @@ import { useAuth } from '../../auth/hooks/useAuth';
 import { Badge, SimulationBadge } from '../../../components/ui/Badge';
 import { AnimatedSpiralCanvas } from '../../../components/background/AnimatedSpiralCanvas';
 import { usePageTransition } from '../../../components/transition';
+import { HERO_CONTENT } from '../constants/heroContent';
 
 // Motion terorkestrasi hero zona A (design.md bagian 13: maks 500ms, presisi mekanis)
 const heroContainerVariants: Variants = {
@@ -94,16 +95,19 @@ export function HeroSection() {
           <Badge tone="yellow">
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
               <Award size={14} strokeWidth={2.5} aria-hidden="true" />
-              Storefront E-Book Digital Resmi
+              {HERO_CONTENT.primaryBadge}
             </span>
           </Badge>
           {isAuthenticated ? (
             <Badge tone="green">
-              <span>Sesi Aktif: {customer?.fullName ?? 'Pelanggan'}</span>
+              <span>
+                {HERO_CONTENT.activeSessionBadgePrefix}
+                {customer?.fullName ?? HERO_CONTENT.defaultCustomerName}
+              </span>
             </Badge>
           ) : (
             <Badge tone="blue">
-              <span>Akses Katalog Publik Bebas</span>
+              <span>{HERO_CONTENT.guestBadge}</span>
             </Badge>
           )}
         </motion.div>
@@ -113,41 +117,42 @@ export function HeroSection() {
           className="nb-hero-editorial-title"
           variants={headlineContainerVariants}
         >
-          <motion.span className="nb-hero-title-line" variants={headlineLineVariants}>
-            Temukan Inspirasi,
-          </motion.span>
-          <motion.span className="nb-hero-title-line" variants={headlineLineVariants}>
-            Jelajahi Pengetahuan Tanpa Batas
-          </motion.span>
+          {HERO_CONTENT.headlineLines.map((line) => (
+            <motion.span
+              key={line}
+              className="nb-hero-title-line"
+              variants={headlineLineVariants}
+            >
+              {line}
+            </motion.span>
+          ))}
         </motion.h1>
 
         {/* 3. Deskripsi Singkat: Max Width Terukur & Tipografi Inter Nyaman Dibaca */}
         <motion.p className="nb-hero-editorial-description" variants={descriptionVariants}>
-          Koleksi literatur digital teknik komputasi, rekayasa perangkat lunak, dan arsitektur sistem
-          informasi resmi. Akses membaca berkas PDF instan di peramban web setelah verifikasi pembayaran
-          aman.
+          {HERO_CONTENT.description}
         </motion.p>
 
         {/* 4. Bar Nilai & Jaminan Layanan (Space Mono, border-thin 2px) */}
         <motion.div className="nb-hero-trust-bar" variants={trustBarVariants}>
           <div className="nb-hero-trust-item">
             <FileText size={15} strokeWidth={2.5} aria-hidden="true" />
-            <span>Format PDF Digital Lengkap</span>
+            <span>{HERO_CONTENT.trustItems[0]}</span>
           </div>
           <span className="nb-hero-trust-divider" aria-hidden="true">•</span>
           <div className="nb-hero-trust-item">
             <Lock size={15} strokeWidth={2.5} aria-hidden="true" />
-            <span>Akses Pustaka Seumur Hidup</span>
+            <span>{HERO_CONTENT.trustItems[1]}</span>
           </div>
           <span className="nb-hero-trust-divider" aria-hidden="true">•</span>
           <div className="nb-hero-trust-item">
             <CheckCircle2 size={15} strokeWidth={2.5} aria-hidden="true" />
-            <span>Single-Store B2C Terpercaya</span>
+            <span>{HERO_CONTENT.trustItems[2]}</span>
           </div>
           <span className="nb-hero-trust-divider" aria-hidden="true">•</span>
           <div className="nb-hero-trust-item">
             <ShieldCheck size={15} strokeWidth={2.5} aria-hidden="true" />
-            <span>Bebas Biaya Langganan</span>
+            <span>{HERO_CONTENT.trustItems[3]}</span>
           </div>
         </motion.div>
       </motion.div>
