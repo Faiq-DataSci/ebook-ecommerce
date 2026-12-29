@@ -6,16 +6,20 @@ import '../../domain/entities/cart_item.dart';
 
 class CartItemCard extends StatelessWidget {
   final CartItem item;
+  final bool isOwned;
   final VoidCallback onToggleSelect;
   final VoidCallback onDelete;
   final VoidCallback onTapDetail;
+  final VoidCallback? onReadTap;
 
   const CartItemCard({
     super.key,
     required this.item,
+    this.isOwned = false,
     required this.onToggleSelect,
     required this.onDelete,
     required this.onTapDetail,
+    this.onReadTap,
   });
 
   @override
@@ -35,12 +39,15 @@ class CartItemCard extends StatelessWidget {
         children: <Widget>[
           // Checkbox with minimum 44x44 tap target
           Semantics(
-            checked: item.isSelected,
-            button: true,
-            label: 'Pilih ${item.title}',
+            checked: !isOwned && item.isSelected,
+            enabled: !isOwned,
+            button: !isOwned,
+            label: isOwned
+                ? '${item.title} sudah dibeli'
+                : 'Pilih ${item.title}',
             child: InkWell(
               key: Key('cart_item_checkbox_${item.id}'),
-              onTap: onToggleSelect,
+              onTap: isOwned ? null : onToggleSelect,
               child: Container(
                 width: 36,
                 height: 44,
@@ -51,7 +58,9 @@ class CartItemCard extends StatelessWidget {
                   height: 22,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: item.isSelected
+                    color: isOwned
+                        ? AppColors.nbGreen
+                        : item.isSelected
                         ? AppColors.nbYellow
                         : AppColors.nbPaper,
                     border: Border.all(
@@ -59,7 +68,13 @@ class CartItemCard extends StatelessWidget {
                       width: AppTheme.borderDefault,
                     ),
                   ),
-                  child: item.isSelected
+                  child: isOwned
+                      ? const Icon(
+                          Icons.check_circle,
+                          size: 14,
+                          color: AppColors.nbBlack,
+                        )
+                      : item.isSelected
                       ? const Icon(
                           Icons.check,
                           size: 15,
@@ -123,23 +138,66 @@ class CartItemCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                // Category Badge
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceContainer,
-                    border: Border.all(
-                      color: AppColors.nbBlack,
-                      width: AppTheme.borderDefault,
+                // Category Badge + Owned Indicator
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceContainer,
+                        border: Border.all(
+                          color: AppColors.nbBlack,
+                          width: AppTheme.borderDefault,
+                        ),
+                      ),
+                      child: Text(
+                        item.category.toUpperCase(),
+                        style: AppTheme.labelSm(
+                          AppColors.nbBlack,
+                          fontSize: 10.5,
+                        ),
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    item.category.toUpperCase(),
-                    style: AppTheme.labelSm(AppColors.nbBlack, fontSize: 10.5),
-                  ),
+                    if (isOwned)
+                      Container(
+                        key: Key('cart_item_owned_badge_${item.id}'),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.nbGreen,
+                          border: Border.all(
+                            color: AppColors.nbBlack,
+                            width: 1.5,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            const Icon(
+                              Icons.check_circle,
+                              size: 11,
+                              color: AppColors.nbBlack,
+                            ),
+                            const SizedBox(width: 3),
+                            Text(
+                              'SUDAH DIBELI',
+                              style: AppTheme.dataMono(
+                                AppColors.nbBlack,
+                                fontSize: 9.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 6),
 
@@ -230,6 +288,41 @@ class CartItemCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
+                    if (isOwned && onReadTap != null) ...<Widget>[
+                      Semantics(
+                        button: true,
+                        label: 'Baca ${item.title}',
+                        child: InkWell(
+                          key: Key('cart_item_read_${item.id}'),
+                          onTap: onReadTap,
+                          child: Container(
+                            height: 44,
+                            alignment: Alignment.center,
+                            child: Container(
+                              height: 36,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                              ),
+                              alignment: Alignment.center,
+                              decoration: AppTheme.brutalBox(
+                                color: AppColors.nbGreen,
+                                borderColor: AppColors.nbBlack,
+                                borderWidth: AppTheme.borderDefault,
+                                shadowOffset: 2,
+                              ),
+                              child: Text(
+                                'BACA',
+                                style: AppTheme.labelSm(
+                                  AppColors.nbBlack,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                    ],
                     Semantics(
                       button: true,
                       label: 'Hapus ${item.title} dari keranjang',

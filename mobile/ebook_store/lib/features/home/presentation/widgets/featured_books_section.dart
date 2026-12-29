@@ -12,16 +12,20 @@ import 'section_header.dart';
 class FeaturedBooksSection extends StatelessWidget {
   final Ebook book;
   final NbPalette palette;
+  final bool isOwned;
   final VoidCallback onDetailTap;
   final VoidCallback onAddToCartTap;
+  final VoidCallback? onReadTap;
   final VoidCallback onSeeAllTap;
 
   const FeaturedBooksSection({
     super.key,
     required this.book,
     required this.palette,
+    this.isOwned = false,
     required this.onDetailTap,
     required this.onAddToCartTap,
+    this.onReadTap,
     required this.onSeeAllTap,
   });
 
@@ -50,7 +54,10 @@ class FeaturedBooksSection extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               // Top badge row
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: <Widget>[
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -68,14 +75,43 @@ class FeaturedBooksSection extends StatelessWidget {
                       style: AppTheme.dataMono(AppColors.nbBlack, fontSize: 10),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: StorefrontCategoryBadge(
-                      categoryId: book.categoryId,
-                      categoryName: book.category,
-                      compact: true,
-                    ),
+                  StorefrontCategoryBadge(
+                    categoryId: book.categoryId,
+                    categoryName: book.category,
+                    compact: true,
                   ),
+                  if (isOwned)
+                    Container(
+                      key: const Key('featured_book_owned_badge'),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 3,
+                      ),
+                      decoration: AppTheme.brutalBox(
+                        color: AppColors.nbGreen,
+                        borderColor: AppColors.nbBlack,
+                        borderWidth: 1.5,
+                        shadowOffset: 2,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          const Icon(
+                            Icons.check_circle,
+                            size: 11.5,
+                            color: AppColors.nbBlack,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'SUDAH DIBELI',
+                            style: AppTheme.dataMono(
+                              AppColors.nbBlack,
+                              fontSize: 9.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                 ],
               ),
               const SizedBox(height: 12),
@@ -207,43 +243,82 @@ class FeaturedBooksSection extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Semantics(
-                    button: true,
-                    label: 'Tambah ${book.title} ke Keranjang',
-                    child: InkWell(
-                      key: const Key('featured_book_add_cart_button'),
-                      onTap: onAddToCartTap,
-                      child: Container(
-                        height: 44,
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        alignment: Alignment.center,
-                        decoration: AppTheme.brutalBox(
-                          color: AppColors.nbYellow,
-                          borderColor: AppColors.nbBlack,
-                          borderWidth: AppTheme.borderDefault,
-                          shadowOffset: 2,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            const Icon(
-                              Icons.add_shopping_cart,
-                              size: 16,
-                              color: AppColors.nbBlack,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              '+ BELI',
-                              style: AppTheme.labelSm(
-                                AppColors.nbBlack,
-                                fontSize: 12,
+                  if (isOwned)
+                    Semantics(
+                      button: true,
+                      label: 'Baca ${book.title}',
+                      child: InkWell(
+                        key: const Key('featured_book_read_button'),
+                        onTap: onReadTap ?? onDetailTap,
+                        child: Container(
+                          height: 44,
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          alignment: Alignment.center,
+                          decoration: AppTheme.brutalBox(
+                            color: AppColors.nbGreen,
+                            borderColor: AppColors.nbBlack,
+                            borderWidth: AppTheme.borderDefault,
+                            shadowOffset: 2,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              const Icon(
+                                Icons.auto_stories_outlined,
+                                size: 16,
+                                color: AppColors.nbBlack,
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 5),
+                              Text(
+                                'BACA',
+                                style: AppTheme.labelSm(
+                                  AppColors.nbBlack,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    Semantics(
+                      button: true,
+                      label: 'Tambah ${book.title} ke Keranjang',
+                      child: InkWell(
+                        key: const Key('featured_book_add_cart_button'),
+                        onTap: onAddToCartTap,
+                        child: Container(
+                          height: 44,
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          alignment: Alignment.center,
+                          decoration: AppTheme.brutalBox(
+                            color: AppColors.nbYellow,
+                            borderColor: AppColors.nbBlack,
+                            borderWidth: AppTheme.borderDefault,
+                            shadowOffset: 2,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              const Icon(
+                                Icons.add_shopping_cart,
+                                size: 16,
+                                color: AppColors.nbBlack,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '+ BELI',
+                                style: AppTheme.labelSm(
+                                  AppColors.nbBlack,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
                 ],
               ),
             ],

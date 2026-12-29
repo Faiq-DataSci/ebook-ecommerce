@@ -10,7 +10,9 @@ import '../../../cart/presentation/providers/cart_provider.dart';
 import '../../../catalog/presentation/pages/catalog_screen.dart';
 import '../../../catalog/presentation/pages/ebook_detail_screen.dart';
 import '../../../checkout/presentation/pages/checkout_screen.dart';
+import '../../../library/presentation/pages/in_app_pdf_reader_screen.dart';
 import '../../../library/presentation/pages/library_screen.dart';
+import '../../../library/presentation/providers/library_provider.dart';
 import '../../../profile_transactions/presentation/pages/profile_transactions_screen.dart';
 import '../../../recommendations/presentation/pages/best_recommendations_screen.dart';
 import '../../domain/models/ebook.dart';
@@ -47,7 +49,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.dispose();
   }
 
-  void _showNeubrutalistSnackBar(NbPalette palette, String message) {
+  void _showNeubrutalistSnackBar(
+    NbPalette palette,
+    String message, {
+    Color? backgroundColor,
+  }) {
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger == null) return;
     messenger.hideCurrentSnackBar();
@@ -60,7 +66,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         content: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: AppTheme.brutalBox(
-            color: palette.yellow,
+            color: backgroundColor ?? palette.yellow,
             borderColor: palette.ink,
             borderWidth: AppTheme.borderDefault,
             shadowOffset: 3,
@@ -105,7 +111,49 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
+  void _openOwnedBookReader(Ebook book) {
+    final access = ref.read(ownedEbookAccessMapProvider)[book.id];
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => InAppPdfReaderScreen(
+          ebookId: book.id,
+          title: book.title,
+          totalPages: access?.totalPages ?? book.pageCount ?? 0,
+        ),
+      ),
+    );
+  }
+
+  Future<bool> _handleAlreadyOwnedAfterLogin(
+    NbPalette palette,
+    Ebook book,
+  ) async {
+    await ref.read(libraryProvider.notifier).refresh();
+    if (!mounted) return true;
+    final ownedIds = ref.read(ownedEbookIdsProvider);
+    if (ownedIds.contains(book.id)) {
+      _showNeubrutalistSnackBar(
+        palette,
+        '"${book.title}" sudah Anda beli. Membuka e-book...',
+        backgroundColor: AppColors.nbGreen,
+      );
+      _openOwnedBookReader(book);
+      return true;
+    }
+    return false;
+  }
+
   void _performAddBookToCart(NbPalette palette, Ebook book) {
+    if (ref.read(ownedEbookIdsProvider).contains(book.id)) {
+      _showNeubrutalistSnackBar(
+        palette,
+        '"${book.title}" sudah Anda beli. Membuka e-book...',
+        backgroundColor: AppColors.nbGreen,
+      );
+      _openOwnedBookReader(book);
+      return;
+    }
+
     final cartState = ref.read(cartProvider);
     final alreadyInCart = cartState.items.any((item) => item.id == book.id);
     if (alreadyInCart) {
@@ -123,9 +171,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   void _openQuickCheckout(Ebook book) {
+    if (ref.read(ownedEbookIdsProvider).contains(book.id)) {
+      _showNeubrutalistSnackBar(
+        const NbPalette(isDark: false),
+        '"${book.title}" sudah Anda beli. Membuka e-book...',
+        backgroundColor: AppColors.nbGreen,
+      );
+      _openOwnedBookReader(book);
+      return;
+    }
+
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => CheckoutScreen(checkoutItems: <CartItem>[_toCartItem(book)]),
+        builder: (_) =>
+            CheckoutScreen(checkoutItems: <CartItem>[_toCartItem(book)]),
       ),
     );
   }
@@ -137,7 +196,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         featureName: 'Pembelian E-Book',
         description:
             'Masuk dengan akun pelanggan BUKUKITA terlebih dahulu untuk membeli "${book.title}".',
-        onAuthenticated: () => _openQuickCheckout(book),
+        onAuthenticated: () async {
+          final owned = await _handleAlreadyOwnedAfterLogin(
+            const NbPalette(isDark: false),
+            book,
+          );
+          if (!owned && mounted) {
+            _openQuickCheckout(book);
+          }
+        },
       );
       return;
     }
@@ -155,7 +222,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         featureName: 'Keranjang Belanja',
         description:
             'Masuk dengan akun pelanggan BUKUKITA terlebih dahulu untuk menambahkan "${book.title}" ke keranjang belanja.',
-        onAuthenticated: () => _performAddBookToCart(palette, book),
+        onAuthenticated: () async {
+          final owned = await _handleAlreadyOwnedAfterLogin(palette, book);
+          if (!owned && mounted) {
+            _performAddBookToCart(palette, book);
+          }
+        },
       );
       return;
     }
@@ -188,6 +260,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final notifier = ref.read(homeProvider.notifier);
     final authState = ref.watch(authNotifierProvider);
     final isAuthenticated = authState.isAuthenticated && authState.user != null;
+    final ownedBookIds = ref.watch(ownedEbookIdsProvider);
     final cartState = ref.watch(cartProvider);
     final cartCount = isAuthenticated ? cartState.totalItemsCount : 0;
     final activeNavIndex = (!isAuthenticated && state.selectedNavIndex >= 2)
@@ -267,7 +340,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   child: RefreshIndicator(
                     color: AppColors.nbBlack,
                     backgroundColor: AppColors.nbYellow,
-                    onRefresh: notifier.refresh,
+                    onRefresh: () async {
+                      await Future.wait<void>(<Future<void>>[
+                        notifier.refresh(),
+                        if (isAuthenticated)
+                          ref.read(libraryProvider.notifier).refresh(),
+                      ]);
+                    },
                     child: SingleChildScrollView(
                       key: const Key('home_scroll_view'),
                       physics: const AlwaysScrollableScrollPhysics(),
@@ -339,6 +418,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               FeaturedBooksSection(
                                 book: state.featuredRecommendedBook!,
                                 palette: palette,
+                                isOwned: ownedBookIds.contains(
+                                  state.featuredRecommendedBook!.id,
+                                ),
                                 onDetailTap: () => _openBookDetail(
                                   state.featuredRecommendedBook!.id,
                                 ),
@@ -346,6 +428,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   palette,
                                   state.featuredRecommendedBook!,
                                   isAuthenticated: isAuthenticated,
+                                ),
+                                onReadTap: () => _openOwnedBookReader(
+                                  state.featuredRecommendedBook!,
                                 ),
                                 onSeeAllTap: () {
                                   Navigator.of(context).push(
@@ -364,6 +449,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               cartBookIds: isAuthenticated
                                   ? cartState.items.map((i) => i.id).toSet()
                                   : const <String>{},
+                              ownedBookIds: ownedBookIds,
                               onAddBookToCart: (book) => _addBookToCart(
                                 palette,
                                 book,
@@ -373,6 +459,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 book,
                                 isAuthenticated: isAuthenticated,
                               ),
+                              onReadOwnedBook: _openOwnedBookReader,
                             ),
                           ],
                         ],
@@ -420,8 +507,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     required NbPalette palette,
     required List<Ebook> books,
     required Set<String> cartBookIds,
+    required Set<String> ownedBookIds,
     required ValueChanged<Ebook> onAddBookToCart,
     required ValueChanged<Ebook> onBuyBookNow,
+    required ValueChanged<Ebook> onReadOwnedBook,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -455,8 +544,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             palette: palette,
             books: books,
             cartBookIds: cartBookIds,
+            ownedBookIds: ownedBookIds,
             onAddBookToCart: onAddBookToCart,
             onBuyBookNow: onBuyBookNow,
+            onReadOwnedBook: onReadOwnedBook,
           ),
       ],
     );
@@ -466,8 +557,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     required NbPalette palette,
     required List<Ebook> books,
     required Set<String> cartBookIds,
+    required Set<String> ownedBookIds,
     required ValueChanged<Ebook> onAddBookToCart,
     required ValueChanged<Ebook> onBuyBookNow,
+    required ValueChanged<Ebook> onReadOwnedBook,
   }) {
     final rows = <Widget>[];
     for (int i = 0; i < books.length; i += 2) {
@@ -485,9 +578,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 book: first,
                 palette: palette,
                 isInCart: cartBookIds.contains(first.id),
+                isOwned: ownedBookIds.contains(first.id),
                 onCardTap: () => _openBookDetail(first.id),
                 onAddToCartTap: () => onAddBookToCart(first),
                 onBuyTap: () => onBuyBookNow(first),
+                onReadTap: () => onReadOwnedBook(first),
               ),
             ),
             const SizedBox(width: 12),
@@ -497,9 +592,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       book: second,
                       palette: palette,
                       isInCart: cartBookIds.contains(second.id),
+                      isOwned: ownedBookIds.contains(second.id),
                       onCardTap: () => _openBookDetail(second.id),
                       onAddToCartTap: () => onAddBookToCart(second),
                       onBuyTap: () => onBuyBookNow(second),
+                      onReadTap: () => onReadOwnedBook(second),
                     )
                   : const SizedBox.shrink(),
             ),

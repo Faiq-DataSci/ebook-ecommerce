@@ -176,8 +176,42 @@ final libraryProvider = StateNotifierProvider<LibraryNotifier, LibraryState>((
   return LibraryNotifier(useCase);
 });
 
+/// Himpunan ID e-book yang sudah dibeli (akses aktif) oleh pengguna yang login.
+/// Mengembalikan himpunan kosong saat pengguna dalam mode pengunjung (guest).
+final ownedEbookIdsProvider = Provider<Set<String>>((ref) {
+  final authUserId = ref.watch(
+    authNotifierProvider.select((s) => s.isAuthenticated ? s.user?.id : null),
+  );
+  if (authUserId == null) {
+    return const <String>{};
+  }
+  final libraryState = ref.watch(libraryProvider);
+  return libraryState.items
+      .where((item) => item.isActive)
+      .map((item) => item.ebookId)
+      .toSet();
+});
+
+/// Peta akses e-book aktif berdasarkan `ebookId` untuk membuka pembaca PDF secara langsung.
+final ownedEbookAccessMapProvider = Provider<Map<String, EbookAccessEntity>>((
+  ref,
+) {
+  final authUserId = ref.watch(
+    authNotifierProvider.select((s) => s.isAuthenticated ? s.user?.id : null),
+  );
+  if (authUserId == null) {
+    return const <String, EbookAccessEntity>{};
+  }
+  final libraryState = ref.watch(libraryProvider);
+  return <String, EbookAccessEntity>{
+    for (final item in libraryState.items)
+      if (item.isActive) item.ebookId: item,
+  };
+});
+
 /// Family provider untuk mengecek kepemilikan akses aktif e-book (DuplicateOwnershipGuard).
-/// Mengembalikan `false` langsung bila pengguna belum masuk akun.
+/// Mengembalikan `false` langsung bila pengguna belum masuk akun, dan memanfaatkan
+/// cache `libraryProvider` bila sudah termuat agar tidak melakukan request berulang.
 final userOwnershipProvider = FutureProvider.family<bool, String>((
   ref,
   ebookId,
@@ -187,6 +221,13 @@ final userOwnershipProvider = FutureProvider.family<bool, String>((
   );
   if (authUserId == null) {
     return false;
+  }
+  final libraryState = ref.watch(libraryProvider);
+  if (libraryState.status == LibraryStatus.loaded ||
+      libraryState.status == LibraryStatus.empty) {
+    return libraryState.items.any(
+      (item) => item.ebookId == ebookId && item.isActive,
+    );
   }
   final repository = ref.watch(libraryRepositoryProvider);
   return repository.checkOwnership(ebookId);

@@ -170,9 +170,11 @@ class CheckoutNotifier extends StateNotifier<CheckoutState> {
       }
     } on CheckoutFailure catch (f) {
       if (!mounted) return;
+      final isConflict = f.code == 'CONFLICT' || f.statusCode == 409;
       state = state.copyWith(
         status: CheckoutStatus.error,
         errorMessage: f.message,
+        isConflictError: isConflict,
         isSubmitting: false,
       );
     } catch (e) {

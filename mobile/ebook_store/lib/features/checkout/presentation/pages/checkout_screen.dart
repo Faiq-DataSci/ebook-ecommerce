@@ -154,8 +154,21 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       ref.read(libraryProvider.notifier).refresh();
       ref.read(ordersProvider.notifier).load();
     }
+    ref
+        .read(cartProvider.notifier)
+        .removeItemsByIds(paidOrder.items.map((item) => item.ebookId));
     for (final item in paidOrder.items) {
       ref.invalidate(userOwnershipProvider(item.ebookId));
+    }
+  }
+
+  void _syncAfterOwnershipConflict(List<CartItem> conflictedItems) {
+    final authState = ref.read(authNotifierProvider);
+    if (authState.isAuthenticated && authState.user != null) {
+      ref.read(libraryProvider.notifier).refresh();
+    }
+    for (final item in conflictedItems) {
+      ref.invalidate(userOwnershipProvider(item.id));
     }
   }
 
@@ -167,10 +180,18 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       if (!wasPaid && isNowPaid && next.currentOrder != null) {
         _syncAfterOrderPaid(next.currentOrder!);
       }
+      final wasConflict = prev?.isConflictError ?? false;
+      if (!wasConflict && next.isConflictError) {
+        _syncAfterOwnershipConflict(next.items);
+      }
     });
 
     final state = ref.watch(checkoutProvider);
     final notifier = ref.read(checkoutProvider.notifier);
+    final ownedBookIds = ref.watch(ownedEbookIdsProvider);
+    final ownedReviewItems = state.items
+        .where((item) => ownedBookIds.contains(item.id))
+        .toList();
 
     return Scaffold(
       backgroundColor: AppColors.nbPaper,
@@ -263,19 +284,31 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             child: SingleChildScrollView(
               key: const Key('checkout_scroll_view'),
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-              child: _buildStepContent(state, notifier),
+              child: _buildStepContent(
+                state,
+                notifier,
+                ownedReviewItems: ownedReviewItems,
+              ),
             ),
           ),
 
           // Bottom Bar Aksi hanya pada Step 1 (Tinjau) — selaras pengunjung-web
           if (state.currentStep == CheckoutStep.review)
-            _buildBottomActionBar(state, notifier),
+            _buildBottomActionBar(
+              state,
+              notifier,
+              hasOwnedReviewItems: ownedReviewItems.isNotEmpty,
+            ),
         ],
       ),
     );
   }
 
-  Widget _buildStepContent(CheckoutState state, CheckoutNotifier notifier) {
+  Widget _buildStepContent(
+    CheckoutState state,
+    CheckoutNotifier notifier, {
+    required List<CartItem> ownedReviewItems,
+  }) {
     if (state.status == CheckoutStatus.loading && state.items.isEmpty) {
       return const CheckoutLoadingState(
         message: 'Menyiapkan transaksi pesanan Anda...',
@@ -285,6 +318,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     if (state.errorMessage != null && state.status == CheckoutStatus.error) {
       return CheckoutErrorState(
         errorMessage: state.errorMessage!,
+        isConflictError: state.isConflictError,
         onRetry: () {
           if (state.currentStep == CheckoutStep.review) {
             _handleCreateOrder(notifier);
@@ -293,12 +327,21 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           }
         },
         onBackToCart: () => Navigator.of(context).pop(),
+        onOpenLibrary: () {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (_) => const LibraryScreen()),
+          );
+        },
       );
     }
 
     switch (state.currentStep) {
       case CheckoutStep.review:
-        return _buildReviewStep(state, notifier);
+        return _buildReviewStep(
+          state,
+          notifier,
+          ownedReviewItems: ownedReviewItems,
+        );
       case CheckoutStep.payment:
         return _buildPaymentStep(state, notifier);
       case CheckoutStep.completed:
@@ -306,12 +349,79 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     }
   }
 
-  Widget _buildReviewStep(CheckoutState state, CheckoutNotifier notifier) {
+  Widget _buildReviewStep(
+    CheckoutState state,
+    CheckoutNotifier notifier, {
+    required List<CartItem> ownedReviewItems,
+  }) {
     final user = ref.watch(authNotifierProvider).user;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
+        if (ownedReviewItems.isNotEmpty) ...<Widget>[
+          Container(
+            key: const Key('checkout_owned_conflict_banner'),
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: AppTheme.brutalBox(
+              color: AppColors.nbGreen,
+              borderColor: AppColors.nbBlack,
+              borderWidth: AppTheme.borderDefault,
+              shadowOffset: 3,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    const Icon(
+                      Icons.verified_outlined,
+                      size: 20,
+                      color: AppColors.nbBlack,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'E-BOOK SUDAH DIBELI',
+                        style: AppTheme.labelMd(AppColors.nbBlack),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Anda sudah memiliki e-book: ${ownedReviewItems.map((e) => e.title).join(', ')}. Tidak perlu melakukan pembelian ulang.',
+                  style: AppTheme.bodySm(AppColors.nbBlack, fontSize: 12.5),
+                ),
+                const SizedBox(height: 12),
+                NbCheckoutButton(
+                  key: const Key('checkout_review_open_library_button'),
+                  color: AppColors.nbWhite,
+                  height: 44,
+                  shadowOffset: 2,
+                  semanticLabel: 'Buka perpustakaan digital',
+                  onPressed: () {
+                    ref
+                        .read(cartProvider.notifier)
+                        .removeItemsByIds(
+                          ownedReviewItems.map((item) => item.id),
+                        );
+                    Navigator.of(context).pushReplacement(
+                      MaterialPageRoute(builder: (_) => const LibraryScreen()),
+                    );
+                  },
+                  child: Text(
+                    'BUKA PERPUSTAKAAN DIGITAL',
+                    style: AppTheme.labelSm(AppColors.nbBlack, fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+
         // 1. Identitas Pemesan (selaras CheckoutReviewStep.tsx pada pengunjung-web)
         if (user != null) ...<Widget>[
           Container(
@@ -772,9 +882,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     );
   }
 
-  Widget _buildBottomActionBar(CheckoutState state, CheckoutNotifier notifier) {
+  Widget _buildBottomActionBar(
+    CheckoutState state,
+    CheckoutNotifier notifier, {
+    required bool hasOwnedReviewItems,
+  }) {
     final isSubmitting = state.isSubmitting;
-    final canProceed = state.canProceedToPay;
+    final canProceed = state.canProceedToPay && !hasOwnedReviewItems;
     final formattedTotal = formatRupiah(state.calculatedSubtotal);
 
     return Container(
@@ -810,10 +924,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             const SizedBox(height: 10),
             NbCheckoutButton(
               key: const Key('checkout_proceed_to_pay_button'),
-              color: AppColors.nbYellow,
+              color: hasOwnedReviewItems ? AppColors.nbMuted : AppColors.nbYellow,
               height: 52,
-              shadowOffset: 4,
-              semanticLabel: 'Buat pesanan dan lanjut bayar',
+              shadowOffset: hasOwnedReviewItems ? 0 : 4,
+              semanticLabel: hasOwnedReviewItems
+                  ? 'E-book sudah dibeli'
+                  : 'Buat pesanan dan lanjut bayar',
               onPressed: canProceed ? () => _handleCreateOrder(notifier) : null,
               child: isSubmitting
                   ? Row(
@@ -839,7 +955,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       children: <Widget>[
                         Flexible(
                           child: Text(
-                            'BUAT PESANAN & LANJUT BAYAR',
+                            hasOwnedReviewItems
+                                ? 'E-BOOK SUDAH DIBELI'
+                                : 'BUAT PESANAN & LANJUT BAYAR',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppTheme.labelMd(
@@ -851,7 +969,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                         ),
                         const SizedBox(width: 8),
                         Icon(
-                          Icons.arrow_forward,
+                          hasOwnedReviewItems
+                              ? Icons.check_circle_outline
+                              : Icons.arrow_forward,
                           size: 18,
                           color: canProceed
                               ? AppColors.nbBlack

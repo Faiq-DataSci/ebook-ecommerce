@@ -410,13 +410,14 @@ class TestCheckoutRepository implements CheckoutRepository {
 
 class TestLibraryRemoteDataSource implements LibraryRemoteDataSource {
   final Duration delay;
+  final List<EbookAccessModel>? customItems;
   final Set<String> revokedIds = <String>{
     '00000000-0000-0000-0000-000000000103',
   };
   final Set<String> expiredIds = <String>{};
   bool shouldThrow500 = false;
 
-  TestLibraryRemoteDataSource({this.delay = Duration.zero});
+  TestLibraryRemoteDataSource({this.delay = Duration.zero, this.customItems});
 
   void forceExpire(String ebookId) => expiredIds.add(ebookId);
   void forceRevoke(String ebookId) => revokedIds.add(ebookId);
@@ -431,6 +432,15 @@ class TestLibraryRemoteDataSource implements LibraryRemoteDataSource {
   Future<List<EbookAccessModel>> getMyLibrary() async {
     if (delay > Duration.zero) {
       await Future<void>.delayed(delay);
+    }
+    if (customItems != null) {
+      return customItems!
+          .map(
+            (item) => item.copyWith(
+              isRevoked: item.isRevoked || revokedIds.contains(item.ebookId),
+            ),
+          )
+          .toList();
     }
     final now = DateTime.now();
     return <EbookAccessModel>[

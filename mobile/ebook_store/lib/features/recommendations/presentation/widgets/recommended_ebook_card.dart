@@ -10,6 +10,8 @@ import '../../../cart/domain/entities/cart_item.dart';
 import '../../../cart/presentation/providers/cart_provider.dart';
 import '../../../catalog/presentation/pages/ebook_detail_screen.dart';
 import '../../../home/data/models/recommended_ebook_model.dart';
+import '../../../library/presentation/pages/in_app_pdf_reader_screen.dart';
+import '../../../library/presentation/providers/library_provider.dart';
 
 /// Kartu e-book pada halaman `Rekomendasi E-Book Terbaik`.
 /// Tidak menampilkan label SPK SAW, tingkat kecocokan, maupun skor.
@@ -18,7 +20,39 @@ class RecommendedEbookCard extends ConsumerWidget {
 
   const RecommendedEbookCard({super.key, required this.item});
 
+  void _openOwnedReader(BuildContext context, WidgetRef ref) {
+    final access = ref.read(ownedEbookAccessMapProvider)[item.ebookId];
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => InAppPdfReaderScreen(
+          ebookId: item.ebookId,
+          title: item.title,
+          totalPages: access?.totalPages ?? 0,
+        ),
+      ),
+    );
+  }
+
   void _addRecommendedToCart(BuildContext context, WidgetRef ref) {
+    if (ref.read(ownedEbookIdsProvider).contains(item.ebookId)) {
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      messenger?.hideCurrentSnackBar();
+      messenger?.showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.nbGreen,
+          content: Text(
+            '"${item.title}" sudah Anda beli. Membuka e-book...',
+            style: const TextStyle(
+              color: AppColors.nbBlack,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+      );
+      _openOwnedReader(context, ref);
+      return;
+    }
+
     final cartItem = CartItem(
       id: item.ebookId,
       title: item.title,
@@ -53,6 +87,8 @@ class RecommendedEbookCard extends ConsumerWidget {
     final isTopOne = item.rank == 1;
     final authState = ref.watch(authNotifierProvider);
     final isAuthenticated = authState.isAuthenticated && authState.user != null;
+    final ownedIds = ref.watch(ownedEbookIdsProvider);
+    final isOwned = isAuthenticated && ownedIds.contains(item.ebookId);
 
     return Container(
       key: Key('recommended_book_card_${item.rank}'),
@@ -178,6 +214,40 @@ class RecommendedEbookCard extends ConsumerWidget {
                           ),
                         ],
                       ),
+                      if (isOwned) ...<Widget>[
+                        const SizedBox(height: 8),
+                        Container(
+                          key: Key('recommended_owned_badge_${item.rank}'),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2.5,
+                          ),
+                          decoration: AppTheme.brutalBox(
+                            color: AppColors.nbGreen,
+                            borderColor: AppColors.nbBlack,
+                            borderWidth: 1.5,
+                            shadowOffset: 1.5,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              const Icon(
+                                Icons.check_circle,
+                                size: 11.5,
+                                color: AppColors.nbBlack,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'SUDAH DIBELI',
+                                style: AppTheme.dataMono(
+                                  AppColors.nbBlack,
+                                  fontSize: 9.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -221,51 +291,88 @@ class RecommendedEbookCard extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                InkWell(
-                  key: Key('recommended_add_cart_btn_${item.rank}'),
-                  onTap: () {
-                    if (!isAuthenticated) {
-                      showGuestAccessBlockedSheet(
-                        context: context,
-                        featureName: 'Keranjang Belanja',
-                        description:
-                            'Masuk dengan akun pelanggan BUKUKITA terlebih dahulu untuk menambahkan "${item.title}" ke keranjang belanja.',
-                        onAuthenticated: () =>
-                            _addRecommendedToCart(context, ref),
-                      );
-                      return;
-                    }
-                    _addRecommendedToCart(context, ref);
-                  },
-                  child: Container(
-                    height: 44,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    alignment: Alignment.center,
-                    decoration: AppTheme.brutalBox(
-                      color: AppColors.nbYellow,
-                      borderColor: AppColors.nbBlack,
-                      borderWidth: AppTheme.borderDefault,
-                      shadowOffset: 2,
-                    ),
-                    child: Row(
-                      children: <Widget>[
-                        const Icon(
-                          Icons.add_shopping_cart,
-                          size: 16,
-                          color: AppColors.nbBlack,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          '+ BELI',
-                          style: AppTheme.labelSm(
-                            AppColors.nbBlack,
-                            fontSize: 11,
+                if (isOwned)
+                  InkWell(
+                    key: Key('recommended_read_btn_${item.rank}'),
+                    onTap: () => _openOwnedReader(context, ref),
+                    child: Container(
+                      height: 44,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      alignment: Alignment.center,
+                      decoration: AppTheme.brutalBox(
+                        color: AppColors.nbGreen,
+                        borderColor: AppColors.nbBlack,
+                        borderWidth: AppTheme.borderDefault,
+                        shadowOffset: 2,
+                      ),
+                      child: Row(
+                        children: <Widget>[
+                          const Icon(
+                            Icons.auto_stories_outlined,
+                            size: 16,
+                            color: AppColors.nbBlack,
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 5),
+                          Text(
+                            'BACA',
+                            style: AppTheme.labelSm(
+                              AppColors.nbBlack,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else
+                  InkWell(
+                    key: Key('recommended_add_cart_btn_${item.rank}'),
+                    onTap: () {
+                      if (!isAuthenticated) {
+                        showGuestAccessBlockedSheet(
+                          context: context,
+                          featureName: 'Keranjang Belanja',
+                          description:
+                              'Masuk dengan akun pelanggan BUKUKITA terlebih dahulu untuk menambahkan "${item.title}" ke keranjang belanja.',
+                          onAuthenticated: () async {
+                            await ref.read(libraryProvider.notifier).refresh();
+                            if (!context.mounted) return;
+                            _addRecommendedToCart(context, ref);
+                          },
+                        );
+                        return;
+                      }
+                      _addRecommendedToCart(context, ref);
+                    },
+                    child: Container(
+                      height: 44,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      alignment: Alignment.center,
+                      decoration: AppTheme.brutalBox(
+                        color: AppColors.nbYellow,
+                        borderColor: AppColors.nbBlack,
+                        borderWidth: AppTheme.borderDefault,
+                        shadowOffset: 2,
+                      ),
+                      child: Row(
+                        children: <Widget>[
+                          const Icon(
+                            Icons.add_shopping_cart,
+                            size: 16,
+                            color: AppColors.nbBlack,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '+ BELI',
+                            style: AppTheme.labelSm(
+                              AppColors.nbBlack,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
           ),

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../home/presentation/providers/home_provider.dart';
+import '../../../library/presentation/providers/library_provider.dart';
 import '../providers/recommendations_provider.dart';
 import '../widgets/recommended_ebook_card.dart';
 
@@ -17,6 +19,8 @@ class BestRecommendationsScreen extends ConsumerWidget {
     final state = ref.watch(recommendationsProvider);
     final notifier = ref.read(recommendationsProvider.notifier);
     final homeCategories = ref.watch(homeProvider).categories;
+    final authState = ref.watch(authNotifierProvider);
+    final isAuthenticated = authState.isAuthenticated && authState.user != null;
 
     return Scaffold(
       backgroundColor: AppColors.nbPaper,
@@ -28,7 +32,13 @@ class BestRecommendationsScreen extends ConsumerWidget {
               child: RefreshIndicator(
                 color: AppColors.nbBlack,
                 backgroundColor: AppColors.nbYellow,
-                onRefresh: () => notifier.fetchRecommendations(),
+                onRefresh: () async {
+                  await Future.wait<void>(<Future<void>>[
+                    notifier.fetchRecommendations(),
+                    if (isAuthenticated)
+                      ref.read(libraryProvider.notifier).refresh(),
+                  ]);
+                },
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.all(16),

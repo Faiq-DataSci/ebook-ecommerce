@@ -22,21 +22,47 @@ class LibraryRemoteDataSourceImpl implements LibraryRemoteDataSource {
   @override
   Future<List<EbookAccessModel>> getMyLibrary() async {
     try {
-      final response = await dio.get<Map<String, dynamic>>(
-        '/orders/me',
-        queryParameters: const <String, dynamic>{
-          'status': 'PAID',
-          'page': 1,
-          'limit': 50,
-        },
-      );
-      final data = response.data?['data'];
-      if (data is! List) return <EbookAccessModel>[];
+      const int pageLimit = 50;
+      const int maxPages = 20;
+      final allRawOrders = <Map<String, dynamic>>[];
+
+      var currentPage = 1;
+      var totalPages = 1;
+
+      while (currentPage <= totalPages && currentPage <= maxPages) {
+        final response = await dio.get<Map<String, dynamic>>(
+          '/orders/me',
+          queryParameters: <String, dynamic>{
+            'status': 'PAID',
+            'page': currentPage,
+            'limit': pageLimit,
+          },
+        );
+        final data = response.data?['data'];
+        if (data is! List) break;
+
+        allRawOrders.addAll(data.whereType<Map<String, dynamic>>());
+
+        final meta = response.data?['meta'];
+        if (meta is Map<String, dynamic>) {
+          final parsedTotalPages = (meta['totalPages'] as num?)?.toInt();
+          if (parsedTotalPages != null && parsedTotalPages > 0) {
+            totalPages = parsedTotalPages;
+          } else if (data.length < pageLimit) {
+            break;
+          }
+        } else if (data.length < pageLimit) {
+          break;
+        }
+        currentPage++;
+      }
+
+      if (allRawOrders.isEmpty) return <EbookAccessModel>[];
 
       final seenEbookIds = <String>{};
       final accesses = <EbookAccessModel>[];
 
-      for (final rawOrder in data.whereType<Map<String, dynamic>>()) {
+      for (final rawOrder in allRawOrders) {
         final orderId = rawOrder['id']?.toString() ?? '';
         final grantedAtStr =
             rawOrder['updatedAt']?.toString() ??

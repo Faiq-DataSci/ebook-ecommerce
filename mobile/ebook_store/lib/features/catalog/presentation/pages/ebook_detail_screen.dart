@@ -9,6 +9,7 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../auth/presentation/widgets/guest_auth_guard.dart';
 import '../../../cart/presentation/providers/cart_provider.dart';
 import '../../../home/presentation/providers/home_provider.dart';
+import '../../../library/presentation/pages/in_app_pdf_reader_screen.dart';
 import '../../../library/presentation/pages/library_screen.dart';
 import '../../../library/presentation/providers/library_provider.dart';
 import '../../../reviews/presentation/providers/review_provider.dart';
@@ -30,8 +31,13 @@ class EbookDetailScreen extends ConsumerWidget {
     final detailAsync = ref.watch(ebookDetailProvider(ebookId));
     final authState = ref.watch(authNotifierProvider);
     final isAuthenticated = authState.isAuthenticated && authState.user != null;
+    final ownedIds = ref.watch(ownedEbookIdsProvider);
     final ownershipAsync = ref.watch(userOwnershipProvider(ebookId));
-    final isAlreadyOwned = isAuthenticated && (ownershipAsync.value ?? false);
+    final isAlreadyOwned =
+        isAuthenticated &&
+        (ownedIds.contains(ebookId) || (ownershipAsync.value ?? false));
+    final isCheckingOwnership =
+        isAuthenticated && !isAlreadyOwned && ownershipAsync.isLoading;
     final wishlist = ref.watch(wishlistProvider);
     final isWishlisted = wishlist.contains(ebookId);
 
@@ -224,8 +230,68 @@ class EbookDetailScreen extends ConsumerWidget {
               detailAsync.valueOrNull!,
               isAuthenticated: isAuthenticated,
               isAlreadyOwned: isAlreadyOwned,
+              isCheckingOwnership: isCheckingOwnership,
             )
           : null,
+    );
+  }
+
+  void _openOwnedReader(
+    BuildContext context,
+    WidgetRef ref,
+    CatalogEbook book,
+  ) {
+    final access = ref.read(ownedEbookAccessMapProvider)[book.id];
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => InAppPdfReaderScreen(
+          ebookId: book.id,
+          title: book.title,
+          totalPages: access?.totalPages ?? book.pageCount ?? 0,
+        ),
+      ),
+    );
+  }
+
+  void _showStatusSnackBar(
+    BuildContext context,
+    String message, {
+    Color backgroundColor = AppColors.nbGreen,
+  }) {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return;
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        behavior: SnackBarBehavior.floating,
+        content: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: AppTheme.brutalBox(
+            color: backgroundColor,
+            borderColor: AppColors.nbBlack,
+            borderWidth: AppTheme.borderDefault,
+            shadowOffset: 3,
+          ),
+          child: Row(
+            children: <Widget>[
+              const Icon(
+                Icons.check_circle,
+                size: 18,
+                color: AppColors.nbBlack,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  message,
+                  style: AppTheme.labelSm(AppColors.nbBlack, fontSize: 11),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -234,43 +300,18 @@ class EbookDetailScreen extends ConsumerWidget {
     WidgetRef ref,
     CatalogEbook book,
   ) {
-    ref.read(cartProvider.notifier).addCatalogEbook(book);
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    if (messenger != null) {
-      messenger.hideCurrentSnackBar();
-      messenger.showSnackBar(
-        SnackBar(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          behavior: SnackBarBehavior.floating,
-          content: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: AppTheme.brutalBox(
-              color: AppColors.nbGreen,
-              borderColor: AppColors.nbBlack,
-              borderWidth: AppTheme.borderDefault,
-              shadowOffset: 3,
-            ),
-            child: Row(
-              children: <Widget>[
-                const Icon(
-                  Icons.check_circle,
-                  size: 18,
-                  color: AppColors.nbBlack,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    '"${book.title}" berhasil dimasukkan ke keranjang!',
-                    style: AppTheme.labelSm(AppColors.nbBlack, fontSize: 11),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+    if (ref.read(ownedEbookIdsProvider).contains(book.id)) {
+      _showStatusSnackBar(
+        context,
+        '"${book.title}" sudah Anda beli dan tersedia di Perpustakaan Digital.',
       );
+      return;
     }
+    ref.read(cartProvider.notifier).addCatalogEbook(book);
+    _showStatusSnackBar(
+      context,
+      '"${book.title}" berhasil dimasukkan ke keranjang!',
+    );
   }
 
   Widget _buildBottomActionBar(
@@ -279,6 +320,7 @@ class EbookDetailScreen extends ConsumerWidget {
     CatalogEbook book, {
     required bool isAuthenticated,
     bool isAlreadyOwned = false,
+    bool isCheckingOwnership = false,
   }) {
     return Container(
       padding: const EdgeInsets.symmetric(
@@ -298,66 +340,144 @@ class EbookDetailScreen extends ConsumerWidget {
         top: false,
         child: Row(
           children: <Widget>[
-            // Price Tag
+            // Price Tag / Status Akses
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 Text(
-                  'HARGA TOTAL',
+                  isAlreadyOwned ? 'STATUS AKSES' : 'HARGA TOTAL',
                   style: AppTheme.labelSm(AppColors.nbTextMuted, fontSize: 10),
                 ),
-                Text(
-                  book.formattedPrice,
-                  style: AppTheme.dataMono(AppColors.nbBlack, fontSize: 15),
-                ),
+                if (isAlreadyOwned)
+                  Container(
+                    margin: const EdgeInsets.only(top: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.nbGreen,
+                      border: Border.all(
+                        color: AppColors.nbBlack,
+                        width: 1.5,
+                      ),
+                    ),
+                    child: Text(
+                      'SUDAH DIBELI',
+                      style: AppTheme.dataMono(AppColors.nbBlack, fontSize: 11),
+                    ),
+                  )
+                else
+                  Text(
+                    book.formattedPrice,
+                    style: AppTheme.dataMono(AppColors.nbBlack, fontSize: 15),
+                  ),
               ],
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 12),
             // Tombol Aksi: DuplicateOwnershipGuard (design.md §5 & §8.5)
             Expanded(
               child: isAlreadyOwned
-                  ? Semantics(
-                      button: true,
-                      label: 'Buka di perpustakaan',
-                      child: InkWell(
-                        key: const Key('detail_open_in_library_button'),
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const LibraryScreen(),
-                            ),
-                          );
-                        },
-                        child: Container(
-                          height: 44,
-                          alignment: Alignment.center,
-                          decoration: AppTheme.brutalBox(
-                            color: AppColors.nbGreen,
-                            borderColor: AppColors.nbBlack,
-                            borderWidth: AppTheme.borderDefault,
-                            shadowOffset: 2,
-                          ),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: <Widget>[
-                                const Icon(
-                                  Icons.local_library_outlined,
-                                  size: 18,
-                                  color: AppColors.nbBlack,
+                  ? Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Semantics(
+                            button: true,
+                            label: 'Baca ${book.title} sekarang',
+                            child: InkWell(
+                              key: const Key('detail_read_now_button'),
+                              onTap: () =>
+                                  _openOwnedReader(context, ref, book),
+                              child: Container(
+                                height: 44,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
                                 ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'BUKA DI PERPUSTAKAAN',
-                                  style: AppTheme.labelSm(
-                                    AppColors.nbBlack,
-                                    fontSize: 12,
+                                alignment: Alignment.center,
+                                decoration: AppTheme.brutalBox(
+                                  color: AppColors.nbGreen,
+                                  borderColor: AppColors.nbBlack,
+                                  borderWidth: AppTheme.borderDefault,
+                                  shadowOffset: 2,
+                                ),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: <Widget>[
+                                      const Icon(
+                                        Icons.auto_stories_outlined,
+                                        size: 18,
+                                        color: AppColors.nbBlack,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        'BACA SEKARANG',
+                                        style: AppTheme.labelSm(
+                                          AppColors.nbBlack,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                              ],
+                              ),
                             ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Semantics(
+                          button: true,
+                          label: 'Buka di perpustakaan',
+                          child: InkWell(
+                            key: const Key('detail_open_in_library_button'),
+                            onTap: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const LibraryScreen(),
+                                ),
+                              );
+                            },
+                            child: Container(
+                              width: 44,
+                              height: 44,
+                              alignment: Alignment.center,
+                              decoration: AppTheme.brutalBox(
+                                color: AppColors.nbWhite,
+                                borderColor: AppColors.nbBlack,
+                                borderWidth: AppTheme.borderDefault,
+                                shadowOffset: 2,
+                              ),
+                              child: const Icon(
+                                Icons.local_library_outlined,
+                                size: 20,
+                                color: AppColors.nbBlack,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : isCheckingOwnership
+                  ? Container(
+                      key: const Key('detail_checking_ownership_button'),
+                      height: 44,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      alignment: Alignment.center,
+                      decoration: AppTheme.brutalBox(
+                        color: AppColors.nbMuted,
+                        borderColor: AppColors.nbBlack,
+                        borderWidth: AppTheme.borderDefault,
+                        shadowOffset: 0,
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          'MEMERIKSA AKSES...',
+                          style: AppTheme.labelSm(
+                            AppColors.nbDisabledText,
+                            fontSize: 11.5,
                           ),
                         ),
                       ),
@@ -374,8 +494,22 @@ class EbookDetailScreen extends ConsumerWidget {
                               featureName: 'Keranjang Belanja',
                               description:
                                   'Masuk dengan akun pelanggan BUKUKITA terlebih dahulu untuk menambahkan "${book.title}" ke keranjang belanja.',
-                              onAuthenticated: () =>
-                                  _addBookAndShowSnackBar(context, ref, book),
+                              onAuthenticated: () async {
+                                await ref
+                                    .read(libraryProvider.notifier)
+                                    .refresh();
+                                if (!context.mounted) return;
+                                if (ref
+                                    .read(ownedEbookIdsProvider)
+                                    .contains(book.id)) {
+                                  _showStatusSnackBar(
+                                    context,
+                                    '"${book.title}" sudah Anda beli dan tersedia di Perpustakaan Digital.',
+                                  );
+                                  return;
+                                }
+                                _addBookAndShowSnackBar(context, ref, book);
+                              },
                             );
                             return;
                           }
@@ -461,12 +595,53 @@ class EbookDetailScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 20),
 
-          // Kategori Chip (warna & ikon identik pengunjung-web)
-          if ((book.categoryName ?? '').isNotEmpty) ...<Widget>[
-            StorefrontCategoryBadge(
-              categoryId: book.categoryId,
-              categoryName: book.categoryName,
-              compact: false,
+          // Kategori Chip + Badge Status Kepemilikan
+          if ((book.categoryName ?? '').isNotEmpty ||
+              isAlreadyOwned) ...<Widget>[
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: <Widget>[
+                if ((book.categoryName ?? '').isNotEmpty)
+                  StorefrontCategoryBadge(
+                    categoryId: book.categoryId,
+                    categoryName: book.categoryName,
+                    compact: false,
+                  ),
+                if (isAlreadyOwned)
+                  Container(
+                    key: const Key('detail_owned_badge'),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: AppTheme.brutalBox(
+                      color: AppColors.nbGreen,
+                      borderColor: AppColors.nbBlack,
+                      borderWidth: AppTheme.borderDefault,
+                      shadowOffset: 2,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        const Icon(
+                          Icons.check_circle,
+                          size: 14,
+                          color: AppColors.nbBlack,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          'SUDAH DIBELI',
+                          style: AppTheme.dataMono(
+                            AppColors.nbBlack,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
             ),
             const SizedBox(height: 8),
           ],
@@ -567,6 +742,38 @@ class EbookDetailScreen extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 20),
+
+          if (isAlreadyOwned) ...<Widget>[
+            Container(
+              key: const Key('detail_owned_notice'),
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: AppTheme.brutalBox(
+                color: AppColors.nbGreen,
+                borderColor: AppColors.nbBlack,
+                borderWidth: AppTheme.borderDefault,
+                shadowOffset: 3,
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const Icon(
+                    Icons.verified_outlined,
+                    size: 20,
+                    color: AppColors.nbBlack,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'E-book ini sudah Anda beli dan aktif di Perpustakaan Digital. Anda dapat langsung membacanya tanpa perlu membeli ulang.',
+                      style: AppTheme.labelSm(AppColors.nbBlack, fontSize: 12),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
 
           // Metadata Grid (halaman, tahun terbit, penjualan - jika ada data)
           _buildMetadataRow(book),

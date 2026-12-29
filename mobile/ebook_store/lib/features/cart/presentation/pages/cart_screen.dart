@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/utils/rupiah_formatter.dart';
 import '../../../../theme/app_colors.dart';
 import '../../../../theme/app_theme.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -7,6 +8,10 @@ import '../../../auth/presentation/widgets/guest_auth_guard.dart';
 import '../../../catalog/presentation/pages/catalog_screen.dart';
 import '../../../catalog/presentation/pages/ebook_detail_screen.dart';
 import '../../../checkout/presentation/pages/checkout_screen.dart';
+import '../../../library/domain/entities/ebook_access_entity.dart';
+import '../../../library/presentation/pages/in_app_pdf_reader_screen.dart';
+import '../../../library/presentation/providers/library_provider.dart';
+import '../../domain/entities/cart_item.dart';
 import '../providers/cart_provider.dart';
 import '../widgets/cart_bottom_checkout_bar.dart';
 import '../widgets/cart_bulk_selection_bar.dart';
@@ -199,20 +204,45 @@ class CartScreen extends ConsumerWidget {
     );
   }
 
-  void _proceedToCheckout(BuildContext context, CartState state) {
-    if (state.selectedCount == 0) {
+  void _openOwnedBookReader(
+    BuildContext context,
+    CartItem item,
+    Map<String, EbookAccessEntity> accessMap,
+  ) {
+    final access = accessMap[item.id];
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => InAppPdfReaderScreen(
+          ebookId: item.id,
+          title: item.title,
+          totalPages: access?.totalPages ?? item.pageCount,
+        ),
+      ),
+    );
+  }
+
+  void _proceedToCheckout(
+    BuildContext context,
+    List<CartItem> purchasableSelectedItems, {
+    required bool hasOwnedItems,
+  }) {
+    if (purchasableSelectedItems.isEmpty) {
       _showNeubrutalistSnackBar(
         context,
-        'Pilih minimal 1 e-book terlebih dahulu sebelum checkout.',
-        backgroundColor: AppColors.nbOrange,
-        icon: Icons.warning_amber_outlined,
+        hasOwnedItems
+            ? 'E-book yang dipilih sudah Anda beli. Hapus dari keranjang atau buka di Perpustakaan Digital.'
+            : 'Pilih minimal 1 e-book terlebih dahulu sebelum checkout.',
+        backgroundColor: hasOwnedItems ? AppColors.nbGreen : AppColors.nbOrange,
+        icon: hasOwnedItems
+            ? Icons.check_circle_outline
+            : Icons.warning_amber_outlined,
       );
       return;
     }
 
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => CheckoutScreen(checkoutItems: state.selectedItems),
+        builder: (_) => CheckoutScreen(checkoutItems: purchasableSelectedItems),
       ),
     );
   }
@@ -263,6 +293,19 @@ class CartScreen extends ConsumerWidget {
 
     final state = ref.watch(cartProvider);
     final notifier = ref.read(cartProvider.notifier);
+    final ownedBookIds = ref.watch(ownedEbookIdsProvider);
+    final ownedAccessMap = ref.watch(ownedEbookAccessMapProvider);
+    final ownedCartItems = state.items
+        .where((item) => ownedBookIds.contains(item.id))
+        .toList();
+    final purchasableSelectedItems = state.selectedItems
+        .where((item) => !ownedBookIds.contains(item.id))
+        .toList();
+    final purchasableSubtotal = purchasableSelectedItems.fold<int>(
+      0,
+      (sum, item) => sum + item.price,
+    );
+    final formattedPurchasableTotal = formatRupiah(purchasableSubtotal);
 
     final showStickyCheckoutBar =
         state.status == CartStatus.loaded && state.items.isNotEmpty;
@@ -292,15 +335,28 @@ class CartScreen extends ConsumerWidget {
                   AppTheme.marginMobile,
                   showStickyCheckoutBar ? 28 : 24,
                 ),
-                child: _buildBodyContent(context, state, notifier),
+                child: _buildBodyContent(
+                  context,
+                  state,
+                  notifier,
+                  ownedBookIds: ownedBookIds,
+                  ownedAccessMap: ownedAccessMap,
+                  ownedCartItems: ownedCartItems,
+                  purchasableSelectedCount: purchasableSelectedItems.length,
+                  formattedPurchasableTotal: formattedPurchasableTotal,
+                ),
               ),
             ),
 
             if (showStickyCheckoutBar)
               CartBottomCheckoutBar(
-                selectedCount: state.selectedCount,
-                formattedTotalPayable: state.formattedTotalPayable,
-                onCheckoutTap: () => _proceedToCheckout(context, state),
+                selectedCount: purchasableSelectedItems.length,
+                formattedTotalPayable: formattedPurchasableTotal,
+                onCheckoutTap: () => _proceedToCheckout(
+                  context,
+                  purchasableSelectedItems,
+                  hasOwnedItems: ownedCartItems.isNotEmpty,
+                ),
               ),
           ],
         ),
@@ -311,8 +367,13 @@ class CartScreen extends ConsumerWidget {
   Widget _buildBodyContent(
     BuildContext context,
     CartState state,
-    CartNotifier notifier,
-  ) {
+    CartNotifier notifier, {
+    required Set<String> ownedBookIds,
+    required Map<String, EbookAccessEntity> ownedAccessMap,
+    required List<CartItem> ownedCartItems,
+    required int purchasableSelectedCount,
+    required String formattedPurchasableTotal,
+  }) {
     if (state.status == CartStatus.loading) {
       return CartStateViews.buildLoadingSkeleton();
     }
@@ -339,6 +400,84 @@ class CartScreen extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
+        if (ownedCartItems.isNotEmpty) ...<Widget>[
+          Container(
+            key: const Key('cart_owned_items_notice'),
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: AppTheme.brutalBox(
+              color: AppColors.nbGreen,
+              borderColor: AppColors.nbBlack,
+              borderWidth: AppTheme.borderDefault,
+              shadowOffset: 3,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const Icon(
+                      Icons.verified_outlined,
+                      size: 20,
+                      color: AppColors.nbBlack,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '${ownedCartItems.length} e-book di keranjang sudah Anda beli dan otomatis dilewati saat checkout.',
+                        style: AppTheme.labelSm(
+                          AppColors.nbBlack,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Semantics(
+                  button: true,
+                  label: 'Hapus e-book yang sudah dibeli dari keranjang',
+                  child: InkWell(
+                    key: const Key('cart_remove_owned_button'),
+                    onTap: () {
+                      final count = ownedCartItems.length;
+                      notifier.removeItemsByIds(
+                        ownedCartItems.map((item) => item.id),
+                      );
+                      _showNeubrutalistSnackBar(
+                        context,
+                        '$count e-book yang sudah dibeli dihapus dari keranjang.',
+                        backgroundColor: AppColors.nbGreen,
+                        icon: Icons.check_circle_outline,
+                      );
+                    },
+                    child: Container(
+                      height: 44,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      alignment: Alignment.center,
+                      decoration: AppTheme.brutalBox(
+                        color: AppColors.nbWhite,
+                        borderColor: AppColors.nbBlack,
+                        borderWidth: AppTheme.borderDefault,
+                        shadowOffset: 2,
+                      ),
+                      child: Text(
+                        'HAPUS YANG SUDAH DIBELI',
+                        style: AppTheme.labelSm(
+                          AppColors.nbBlack,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppTheme.spaceMd),
+        ],
+
         const CartDigitalNotice(),
         const SizedBox(height: AppTheme.spaceMd),
 
@@ -372,6 +511,7 @@ class CartScreen extends ConsumerWidget {
         for (final item in state.items) ...<Widget>[
           CartItemCard(
             item: item,
+            isOwned: ownedBookIds.contains(item.id),
             onToggleSelect: () => notifier.toggleItemSelection(item.id),
             onDelete: () {
               notifier.removeItem(item.id);
@@ -383,14 +523,17 @@ class CartScreen extends ConsumerWidget {
               );
             },
             onTapDetail: () => _openBookDetail(context, item.id),
+            onReadTap: ownedBookIds.contains(item.id)
+                ? () => _openOwnedBookReader(context, item, ownedAccessMap)
+                : null,
           ),
           const SizedBox(height: AppTheme.spaceMd),
         ],
 
         CartSummarySection(
-          selectedCount: state.selectedCount,
-          formattedSubtotal: state.formattedSubtotal,
-          formattedTotalPayable: state.formattedTotalPayable,
+          selectedCount: purchasableSelectedCount,
+          formattedSubtotal: formattedPurchasableTotal,
+          formattedTotalPayable: formattedPurchasableTotal,
         ),
       ],
     );

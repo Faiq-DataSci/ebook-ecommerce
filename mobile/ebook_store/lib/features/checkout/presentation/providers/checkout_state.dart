@@ -24,6 +24,7 @@ class CheckoutState {
   final String selectedPaymentMethod;
   final bool isSubmitting;
   final String? errorMessage;
+  final bool isConflictError;
 
   const CheckoutState({
     this.currentStep = CheckoutStep.review,
@@ -33,6 +34,7 @@ class CheckoutState {
     this.selectedPaymentMethod = 'QRIS Dinamis (Xendit)',
     this.isSubmitting = false,
     this.errorMessage,
+    this.isConflictError = false,
   });
 
   int get totalItemsCount => items.length;
@@ -54,6 +56,7 @@ class CheckoutState {
     bool? isSubmitting,
     String? errorMessage,
     bool clearErrorMessage = false,
+    bool? isConflictError,
   }) {
     return CheckoutState(
       currentStep: currentStep ?? this.currentStep,
@@ -68,6 +71,9 @@ class CheckoutState {
       errorMessage: clearErrorMessage
           ? null
           : (errorMessage ?? this.errorMessage),
+      isConflictError: clearErrorMessage
+          ? false
+          : (isConflictError ?? this.isConflictError),
     );
   }
 }

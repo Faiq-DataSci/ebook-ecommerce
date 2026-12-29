@@ -9,18 +9,22 @@ class EbookCard extends StatelessWidget {
   final CatalogEbook book;
   final CatalogViewMode mode;
   final bool isInCart;
+  final bool isOwned;
   final VoidCallback onTap;
   final VoidCallback? onAddToCartTap;
   final VoidCallback? onBuyTap;
+  final VoidCallback? onReadTap;
 
   const EbookCard({
     super.key,
     required this.book,
     this.mode = CatalogViewMode.grid,
     this.isInCart = false,
+    this.isOwned = false,
     required this.onTap,
     this.onAddToCartTap,
     this.onBuyTap,
+    this.onReadTap,
   });
 
   @override
@@ -38,12 +42,14 @@ class EbookCard extends StatelessWidget {
       salesCount: book.salesCount,
       publishedYear: book.publishedYear,
       isInCart: isInCart,
+      isOwned: isOwned,
       mode: isList
           ? StorefrontEbookCardMode.list
           : StorefrontEbookCardMode.grid,
       onCardTap: onTap,
       onAddToCartTap: onAddToCartTap,
       onBuyTap: onBuyTap,
+      onReadTap: onReadTap,
       detailKey: Key(
         isList ? 'ebook_card_list_${book.id}' : 'ebook_card_${book.id}',
       ),
@@ -52,6 +58,16 @@ class EbookCard extends StatelessWidget {
       ),
       buyKey: Key(
         isList ? 'ebook_card_list_buy_${book.id}' : 'ebook_card_buy_${book.id}',
+      ),
+      ownedBadgeKey: Key(
+        isList
+            ? 'ebook_card_list_owned_${book.id}'
+            : 'ebook_card_owned_${book.id}',
+      ),
+      readKey: Key(
+        isList
+            ? 'ebook_card_list_read_${book.id}'
+            : 'ebook_card_read_${book.id}',
       ),
     );
   }

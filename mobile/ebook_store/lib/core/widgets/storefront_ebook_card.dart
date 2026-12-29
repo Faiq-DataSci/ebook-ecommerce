@@ -23,13 +23,17 @@ class StorefrontEbookCard extends StatelessWidget {
   final int? publishedYear;
   final int? rank;
   final bool isInCart;
+  final bool isOwned;
   final StorefrontEbookCardMode mode;
   final VoidCallback onCardTap;
   final VoidCallback? onAddToCartTap;
   final VoidCallback? onBuyTap;
+  final VoidCallback? onReadTap;
   final Key? detailKey;
   final Key? addToCartKey;
   final Key? buyKey;
+  final Key? ownedBadgeKey;
+  final Key? readKey;
 
   const StorefrontEbookCard({
     super.key,
@@ -45,13 +49,17 @@ class StorefrontEbookCard extends StatelessWidget {
     this.publishedYear,
     this.rank,
     this.isInCart = false,
+    this.isOwned = false,
     this.mode = StorefrontEbookCardMode.grid,
     required this.onCardTap,
     this.onAddToCartTap,
     this.onBuyTap,
+    this.onReadTap,
     this.detailKey,
     this.addToCartKey,
     this.buyKey,
+    this.ownedBadgeKey,
+    this.readKey,
   });
 
   bool get _hasRating => ratingAvg > 0;
@@ -116,6 +124,40 @@ class StorefrontEbookCard extends StatelessWidget {
               style: AppTheme.dataMono(AppColors.nbTextMuted, fontSize: 9.5),
             ),
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOwnedBadge({bool compact = false}) {
+    return Container(
+      key: ownedBadgeKey,
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 5 : 6,
+        vertical: compact ? 2 : 2.5,
+      ),
+      decoration: AppTheme.brutalBox(
+        color: AppColors.nbGreen,
+        borderColor: AppColors.nbBlack,
+        borderWidth: 1.5,
+        shadowOffset: compact ? 1.5 : 2,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(
+            Icons.check_circle,
+            size: compact ? 10.5 : 11.5,
+            color: AppColors.nbBlack,
+          ),
+          const SizedBox(width: 3),
+          Text(
+            'SUDAH DIBELI',
+            style: AppTheme.dataMono(
+              AppColors.nbBlack,
+              fontSize: compact ? 9 : 9.5,
+            ),
+          ),
         ],
       ),
     );
@@ -210,13 +252,32 @@ class StorefrontEbookCard extends StatelessWidget {
                   // 2. Cover (3:4 compact grid, sama seperti pengunjung-web mobile)
                   AspectRatio(
                     aspectRatio: 3 / 4,
-                    child: StorefrontBookCover(
-                      bookId: id,
-                      title: title,
-                      author: author,
-                      coverUrl: coverUrl,
-                      compact: true,
-                      shadowOffset: 2,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: <Widget>[
+                        StorefrontBookCover(
+                          bookId: id,
+                          title: title,
+                          author: author,
+                          coverUrl: coverUrl,
+                          compact: true,
+                          shadowOffset: 2,
+                        ),
+                        if (isOwned)
+                          Positioned(
+                            top: 6,
+                            left: 6,
+                            right: 6,
+                            child: Align(
+                              alignment: Alignment.topLeft,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.topLeft,
+                                child: _buildOwnedBadge(compact: true),
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 7),
@@ -278,7 +339,50 @@ class StorefrontEbookCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 _buildPriceStamp(fontSize: 12.5),
-                if (onAddToCartTap != null ||
+                if (isOwned) ...<Widget>[
+                  const SizedBox(height: 8),
+                  Semantics(
+                    button: true,
+                    label: 'Baca $title',
+                    child: InkWell(
+                      key: readKey,
+                      onTap: onReadTap ?? onCardTap,
+                      child: Container(
+                        width: double.infinity,
+                        height: 44,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        alignment: Alignment.center,
+                        decoration: AppTheme.brutalBox(
+                          color: AppColors.nbGreen,
+                          borderColor: AppColors.nbBlack,
+                          borderWidth: AppTheme.borderDefault,
+                          shadowOffset: 2,
+                        ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: <Widget>[
+                              const Icon(
+                                Icons.auto_stories_outlined,
+                                size: 16,
+                                color: AppColors.nbBlack,
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                'BACA',
+                                style: AppTheme.labelSm(
+                                  AppColors.nbBlack,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ] else if (onAddToCartTap != null ||
                     effectiveBuyTap != null) ...<Widget>[
                   const SizedBox(height: 8),
                   Row(
@@ -418,6 +522,7 @@ class StorefrontEbookCard extends StatelessWidget {
                               compact: true,
                             ),
                             _buildRatingPill(showSalesCount: true),
+                            if (isOwned) _buildOwnedBadge(),
                           ],
                         ),
                         const SizedBox(height: 6),
@@ -484,25 +589,21 @@ class StorefrontEbookCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (onAddToCartTap != null) ...<Widget>[
+                if (isOwned) ...<Widget>[
                   const SizedBox(width: 6),
                   Expanded(
                     child: Semantics(
                       button: true,
-                      label: isInCart
-                          ? '$title sudah di keranjang'
-                          : 'Tambah $title ke keranjang',
+                      label: 'Baca $title',
                       child: InkWell(
-                        key: addToCartKey,
-                        onTap: onAddToCartTap,
+                        key: readKey,
+                        onTap: onReadTap ?? onCardTap,
                         child: Container(
                           height: 44,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
                           alignment: Alignment.center,
                           decoration: AppTheme.brutalBox(
-                            color: isInCart
-                                ? AppColors.nbGreen
-                                : AppColors.nbWhite,
+                            color: AppColors.nbGreen,
                             borderColor: AppColors.nbBlack,
                             borderWidth: AppTheme.borderDefault,
                             shadowOffset: 2,
@@ -512,19 +613,17 @@ class StorefrontEbookCard extends StatelessWidget {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: <Widget>[
-                                Icon(
-                                  isInCart
-                                      ? Icons.check
-                                      : Icons.add_shopping_cart,
-                                  size: 15,
+                                const Icon(
+                                  Icons.auto_stories_outlined,
+                                  size: 16,
                                   color: AppColors.nbBlack,
                                 ),
-                                const SizedBox(width: 4),
+                                const SizedBox(width: 6),
                                 Text(
-                                  isInCart ? 'DI TROLI' : '+ TROLI',
+                                  'BACA E-BOOK',
                                   style: AppTheme.labelSm(
                                     AppColors.nbBlack,
-                                    fontSize: 11,
+                                    fontSize: 11.5,
                                   ),
                                 ),
                               ],
@@ -534,40 +633,92 @@ class StorefrontEbookCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                ],
-                if (effectiveBuyTap != null) ...<Widget>[
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Semantics(
-                      button: true,
-                      label: 'Beli $title sekarang',
-                      child: InkWell(
-                        key: buyKey,
-                        onTap: effectiveBuyTap,
-                        child: Container(
-                          height: 44,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          alignment: Alignment.center,
-                          decoration: AppTheme.brutalBox(
-                            color: AppColors.nbYellow,
-                            borderColor: AppColors.nbBlack,
-                            borderWidth: AppTheme.borderDefault,
-                            shadowOffset: 2,
-                          ),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              'BELI',
-                              style: AppTheme.labelSm(
-                                AppColors.nbBlack,
-                                fontSize: 11.5,
+                ] else ...<Widget>[
+                  if (onAddToCartTap != null) ...<Widget>[
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Semantics(
+                        button: true,
+                        label: isInCart
+                            ? '$title sudah di keranjang'
+                            : 'Tambah $title ke keranjang',
+                        child: InkWell(
+                          key: addToCartKey,
+                          onTap: onAddToCartTap,
+                          child: Container(
+                            height: 44,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            alignment: Alignment.center,
+                            decoration: AppTheme.brutalBox(
+                              color: isInCart
+                                  ? AppColors.nbGreen
+                                  : AppColors.nbWhite,
+                              borderColor: AppColors.nbBlack,
+                              borderWidth: AppTheme.borderDefault,
+                              shadowOffset: 2,
+                            ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: <Widget>[
+                                  Icon(
+                                    isInCart
+                                        ? Icons.check
+                                        : Icons.add_shopping_cart,
+                                    size: 15,
+                                    color: AppColors.nbBlack,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    isInCart ? 'DI TROLI' : '+ TROLI',
+                                    style: AppTheme.labelSm(
+                                      AppColors.nbBlack,
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
+                  ],
+                  if (effectiveBuyTap != null) ...<Widget>[
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Semantics(
+                        button: true,
+                        label: 'Beli $title sekarang',
+                        child: InkWell(
+                          key: buyKey,
+                          onTap: effectiveBuyTap,
+                          child: Container(
+                            height: 44,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            alignment: Alignment.center,
+                            decoration: AppTheme.brutalBox(
+                              color: AppColors.nbYellow,
+                              borderColor: AppColors.nbBlack,
+                              borderWidth: AppTheme.borderDefault,
+                              shadowOffset: 2,
+                            ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                'BELI',
+                                style: AppTheme.labelSm(
+                                  AppColors.nbBlack,
+                                  fontSize: 11.5,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ],
             ),

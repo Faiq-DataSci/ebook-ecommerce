@@ -11,7 +11,9 @@ import '../../../checkout/presentation/pages/checkout_screen.dart';
 import '../../../home/presentation/pages/home_screen.dart';
 import '../../../home/presentation/widgets/home_bottom_navigation.dart';
 import '../../../home/presentation/widgets/home_header.dart';
+import '../../../library/presentation/pages/in_app_pdf_reader_screen.dart';
 import '../../../library/presentation/pages/library_screen.dart';
+import '../../../library/presentation/providers/library_provider.dart';
 import '../../../profile_transactions/presentation/pages/profile_transactions_screen.dart';
 import '../../domain/entities/catalog_category.dart';
 import '../../domain/entities/catalog_ebook.dart';
@@ -100,7 +102,76 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     );
   }
 
+  void _openOwnedBookReader(CatalogEbook book) {
+    final access = ref.read(ownedEbookAccessMapProvider)[book.id];
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => InAppPdfReaderScreen(
+          ebookId: book.id,
+          title: book.title,
+          totalPages: access?.totalPages ?? book.pageCount ?? 0,
+        ),
+      ),
+    );
+  }
+
+  void _showAlreadyOwnedSnackBar(CatalogEbook book) {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return;
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 2),
+        content: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: AppTheme.brutalBox(
+            color: AppColors.nbGreen,
+            borderColor: AppColors.nbBlack,
+            borderWidth: AppTheme.borderDefault,
+            shadowOffset: 3,
+          ),
+          child: Row(
+            children: <Widget>[
+              const Icon(
+                Icons.check_circle,
+                color: AppColors.nbBlack,
+                size: 18,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '"${book.title}" sudah Anda beli. Membuka e-book...',
+                  style: AppTheme.labelSm(AppColors.nbBlack, fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<bool> _handleAlreadyOwnedAfterLogin(CatalogEbook book) async {
+    await ref.read(libraryProvider.notifier).refresh();
+    if (!mounted) return true;
+    if (ref.read(ownedEbookIdsProvider).contains(book.id)) {
+      _showAlreadyOwnedSnackBar(book);
+      _openOwnedBookReader(book);
+      return true;
+    }
+    return false;
+  }
+
   void _performAddToCart(CatalogEbook book) {
+    if (ref.read(ownedEbookIdsProvider).contains(book.id)) {
+      _showAlreadyOwnedSnackBar(book);
+      _openOwnedBookReader(book);
+      return;
+    }
+
     final cartState = ref.read(cartProvider);
     final alreadyInCart = cartState.items.any((item) => item.id == book.id);
     if (alreadyInCart) {
@@ -171,6 +242,12 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   }
 
   void _openQuickCheckout(CatalogEbook book) {
+    if (ref.read(ownedEbookIdsProvider).contains(book.id)) {
+      _showAlreadyOwnedSnackBar(book);
+      _openOwnedBookReader(book);
+      return;
+    }
+
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) =>
@@ -186,7 +263,12 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
         featureName: 'Pembelian E-Book',
         description:
             'Masuk dengan akun pelanggan BUKUKITA terlebih dahulu untuk membeli "${book.title}".',
-        onAuthenticated: () => _openQuickCheckout(book),
+        onAuthenticated: () async {
+          final owned = await _handleAlreadyOwnedAfterLogin(book);
+          if (!owned && mounted) {
+            _openQuickCheckout(book);
+          }
+        },
       );
       return;
     }
@@ -200,7 +282,12 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
         featureName: 'Keranjang Belanja',
         description:
             'Masuk dengan akun pelanggan BUKUKITA terlebih dahulu untuk menambahkan "${book.title}" ke keranjang belanja.',
-        onAuthenticated: () => _performAddToCart(book),
+        onAuthenticated: () async {
+          final owned = await _handleAlreadyOwnedAfterLogin(book);
+          if (!owned && mounted) {
+            _performAddToCart(book);
+          }
+        },
       );
       return;
     }
@@ -219,6 +306,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     final notifier = ref.read(catalogProvider.notifier);
     final authState = ref.watch(authNotifierProvider);
     final isAuthenticated = authState.isAuthenticated && authState.user != null;
+    final ownedBookIds = ref.watch(ownedEbookIdsProvider);
     final cartState = ref.watch(cartProvider);
     final cartCount = isAuthenticated ? cartState.totalItemsCount : 0;
     final cartBookIds = isAuthenticated
@@ -239,7 +327,12 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
       key: const Key('catalog_refresh_indicator'),
       color: AppColors.nbBlack,
       backgroundColor: AppColors.nbYellow,
-      onRefresh: () => ref.read(catalogProvider.notifier).refresh(),
+      onRefresh: () async {
+        await Future.wait<void>(<Future<void>>[
+          ref.read(catalogProvider.notifier).refresh(),
+          if (isAuthenticated) ref.read(libraryProvider.notifier).refresh(),
+        ]);
+      },
       child: SingleChildScrollView(
         key: const Key('catalog_scroll_view'),
         controller: _scrollController,
@@ -327,12 +420,14 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                   state.ebooks,
                   isAuthenticated: isAuthenticated,
                   cartBookIds: cartBookIds,
+                  ownedBookIds: ownedBookIds,
                 )
               else
                 _buildListColumn(
                   state.ebooks,
                   isAuthenticated: isAuthenticated,
                   cartBookIds: cartBookIds,
+                  ownedBookIds: ownedBookIds,
                 ),
 
               // Footer Infinite Scroll
@@ -490,6 +585,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     List<CatalogEbook> books, {
     required bool isAuthenticated,
     required Set<String> cartBookIds,
+    required Set<String> ownedBookIds,
   }) {
     final rows = <Widget>[];
     for (var i = 0; i < books.length; i += 2) {
@@ -508,11 +604,13 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                 book: first,
                 mode: CatalogViewMode.grid,
                 isInCart: cartBookIds.contains(first.id),
+                isOwned: ownedBookIds.contains(first.id),
                 onTap: () => _navigateToDetail(first.id),
                 onAddToCartTap: () =>
                     _handleAddToCart(first, isAuthenticated: isAuthenticated),
                 onBuyTap: () =>
                     _handleBuyNow(first, isAuthenticated: isAuthenticated),
+                onReadTap: () => _openOwnedBookReader(first),
               ),
             ),
             const SizedBox(width: 12),
@@ -522,6 +620,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                       book: second,
                       mode: CatalogViewMode.grid,
                       isInCart: cartBookIds.contains(second.id),
+                      isOwned: ownedBookIds.contains(second.id),
                       onTap: () => _navigateToDetail(second.id),
                       onAddToCartTap: () => _handleAddToCart(
                         second,
@@ -531,6 +630,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                         second,
                         isAuthenticated: isAuthenticated,
                       ),
+                      onReadTap: () => _openOwnedBookReader(second),
                     )
                   : const SizedBox.shrink(),
             ),
@@ -546,6 +646,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     List<CatalogEbook> books, {
     required bool isAuthenticated,
     required Set<String> cartBookIds,
+    required Set<String> ownedBookIds,
   }) {
     return Column(
       children: [
@@ -554,11 +655,13 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
             book: book,
             mode: CatalogViewMode.list,
             isInCart: cartBookIds.contains(book.id),
+            isOwned: ownedBookIds.contains(book.id),
             onTap: () => _navigateToDetail(book.id),
             onAddToCartTap: () =>
                 _handleAddToCart(book, isAuthenticated: isAuthenticated),
             onBuyTap: () =>
                 _handleBuyNow(book, isAuthenticated: isAuthenticated),
+            onReadTap: () => _openOwnedBookReader(book),
           ),
           const SizedBox(height: 12),
         ],
